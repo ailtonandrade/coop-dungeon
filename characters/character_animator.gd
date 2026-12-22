@@ -273,6 +273,9 @@ func _clip_for(action: String) -> String:
 	if _anim == null:
 		return ""
 	for candidate: String in _actions.get(action, []):
+		# A mesma animação vinda da Mixamo (se importada) passa na frente da UAL.
+		if candidate.begins_with("ual/") and _anim.has_animation("mixamo/" + candidate.substr(4)):
+			return "mixamo/" + candidate.substr(4)
 		if _anim.has_animation(candidate):
 			return candidate
 	return ""

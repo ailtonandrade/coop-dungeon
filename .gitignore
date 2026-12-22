@@ -3,3 +3,6 @@
 tests/tmp/
 addons/item_editor/ajuste_no_3d.tscn
 __pycache__/
+# Animações baixadas da Mixamo (entrada da ferramenta; o que vai para o jogo é o .res gerado)
+assets/animations/mixamo/*.fbx
+assets/animations/mixamo/*.glb

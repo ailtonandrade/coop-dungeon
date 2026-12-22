@@ -49,9 +49,13 @@ func show_character(data: Dictionary) -> void:
 	var anim: AnimationPlayer = _model.find_child("AnimationPlayer", true, false)
 	if anim:
 		var libraries: Dictionary = _model.get_meta("anim_libraries", AnimSets.HUMANOID.libraries)
-		if not anim.has_animation_library("ual") and ResourceLoader.exists(libraries.ual):
-			anim.add_animation_library("ual", load(libraries.ual))
-		if anim.has_animation("ual/Idle_Loop"):
+		for library_name: String in libraries:
+			if not anim.has_animation_library(library_name) and ResourceLoader.exists(libraries[library_name]):
+				anim.add_animation_library(library_name, load(libraries[library_name]))
+		if anim.has_animation("mixamo/Idle_Loop"):
+			anim.get_animation("mixamo/Idle_Loop").loop_mode = Animation.LOOP_LINEAR
+			anim.play("mixamo/Idle_Loop")
+		elif anim.has_animation("ual/Idle_Loop"):
 			anim.get_animation("ual/Idle_Loop").loop_mode = Animation.LOOP_LINEAR
 			anim.play("ual/Idle_Loop")
 		elif anim.has_animation("Idle"):

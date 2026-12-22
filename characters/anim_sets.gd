@@ -14,7 +14,9 @@ extends RefCounted
 ## pacote original (sem "ual/") ficam de reserva.
 const HUMANOID := {
 	"rig": "quaternius_humanoid",
-	"libraries": {"ual": "res://assets/animations/ual_humanoid.res"},
+	# "mixamo": animações baixadas da Mixamo (tools/importar_mixamo.gd); quando existe a mesma
+	# animação nela, passa na frente da "ual/" (CharacterAnimator._clip_for).
+	"libraries": {"ual": "res://assets/animations/ual_humanoid.res", "mixamo": "res://assets/animations/mixamo_humanoid.res"},
 	"loop": ["idle", "idle_aim", "idle_alt", "talk", "sprint", "fall",
 		"move", "move_back", "move_left", "move_right", "move_fl", "move_fr", "move_bl", "move_br", "move_shoot",
 		"move_lean_l", "move_lean_r",

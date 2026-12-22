@@ -1,0 +1,32 @@
+ANIMAÇÕES DA MIXAMO
+===================
+
+1. Em https://www.mixamo.com escolha um personagem qualquer (o "Y Bot" padrão serve).
+2. Escolha a animação. Nas de andar/correr DEIXE "In Place" DESMARCADO: a ferramenta mede a
+   velocidade exata pelo deslocamento e depois tira o deslocamento sozinha (o jogo anda pela
+   física). Com "In Place" marcado funciona, mas a velocidade é estimada e o pé pode deslizar.
+3. Download: Format "FBX Binary (.fbx)", Skin "With Skin" (ou "Without Skin"), 30 fps.
+4. Jogue o arquivo NESTA pasta (assets/animations/mixamo). Pode deixar o nome original da
+   Mixamo ("Walking.fbx", "Jogging.fbx"...) ou dar o nome que o jogo usa (lista abaixo).
+5. No Godot: abra tools/importar_mixamo_editor.gd no editor de script e use
+   Arquivo > Executar (Ctrl+Shift+X). A saída mostra cada animação e a velocidade medida.
+   As animações vão para os dois corpos (homem e mulher) e passam na frente das antigas.
+
+Nome do arquivo -> onde entra no jogo
+  Idle / Breathing Idle .............. parado              (Idle_Loop)
+  Walking ............................ andar para a frente  (Walk_Fwd_Loop)
+  Walking Backwards .................. andar de costas      (Walk_Bwd_Loop)
+  Left Strafe Walking / Right ... .... andar de lado        (Walk_L_Loop / Walk_R_Loop)
+  Jogging ............................ trote (padrão)       (Jog_Fwd_Loop)
+  Jogging Backwards .................. trote de costas      (Jog_Bwd_Loop)
+  Left Strafe / Right Strafe ......... trote de lado        (Jog_Left_Loop / Jog_Right_Loop)
+  Running ............................ corrida (Shift / L3) (Sprint_Loop)
+  Run To Stop ........................ freada da corrida    (Sprint_Exit)
+  Running Turn 180 ................... meia-volta           (Turn180_L)
+  Jump / Falling Idle / Landing ...... pulo, queda, pouso
+  Picking Up ......................... pegar item           (PickUp_Table)
+Qualquer outro nome entra com o próprio nome (para usar depois).
+
+A pasta tem .gdignore: o Godot não importa estes arquivos (só a ferramenta lê). O que vai
+para o jogo é assets/animations/mixamo_humanoid.res e mixamo_humanoid_f.res.
+Os .fbx não precisam ir para o git (licença da Mixamo: uso no jogo, não redistribuir solto).

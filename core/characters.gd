@@ -19,6 +19,7 @@ const FEMALE_MODELS := ["Woman"]
 const MODEL_FILES := {"Woman": "res://assets/characters/Woman.scn"}
 ## Animações do corpo feminino (o mesmo da UAL, transferido para as proporções dela).
 const FEMALE_ANIMS := "res://assets/animations/ual_humanoid_f.res"
+const FEMALE_MIXAMO := "res://assets/animations/mixamo_humanoid_f.res"
 
 ## Aparência ("look" na ficha): cabelo, barba, tom de pele e cor do cabelo. Cabelo e barba são
 ## peças em assets/characters/looks (cabeça com o cabelo, barba presa na cabeça).
@@ -137,7 +138,7 @@ static func apply_look(model: Node3D, model_id: String, look: Dictionary) -> voi
 		node.get_parent().remove_child(node)
 		node.free()
 	if is_female(model_id):
-		model.set_meta("anim_libraries", {"ual": FEMALE_ANIMS})
+		model.set_meta("anim_libraries", {"ual": FEMALE_ANIMS, "mixamo": FEMALE_MIXAMO})
 	var head: MeshInstance3D = null
 	for node in model.find_children("*_Head", "MeshInstance3D", true, false):
 		head = node
