@@ -1,0 +1,7 @@
+# O Godot grava os arquivos de texto (.import, .tscn, .tres, .gd, project.godot) com LF.
+# Sem isto, o git do Windows (core.autocrlf) marca como modificados os .import e cenas que o
+# editor regrava iguais, a cada vez que o projeto abre.
+* text=auto eol=lf
+*.bat text eol=crlf
+# Planilha de textos com fins de linha misturados: fica byte a byte como está.
+locale/textos.csv -text

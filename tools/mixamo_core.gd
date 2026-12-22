@@ -12,9 +12,9 @@ extends RefCounted
 ##   (o jogo anda com a física, não com a animação).
 ## - Velocidade no chão (meta "ground_speed") medida pelo pé que está pisando: é a velocidade com
 ##   que o pé apoiado anda para trás. O jogo toca o clipe nessa proporção (pé sem deslizar).
-## - Nome no jogo: o nome do arquivo. Se for um nome padrão da Mixamo conhecido ("Walking",
-##   "Jogging"...), vira o nome que o jogo procura (CANONICAL). Também dá para nomear o arquivo
-##   direto com o nome do jogo (ex.: "Jog_Fwd_Loop.fbx").
+## - Nome no jogo e tratamento do movimento: na ficha do clipe (assets/animations/clips/, ver
+##   CLIPS_DIR). Arquivo novo ganha ficha sozinho: se o nome é um padrão da Mixamo conhecido
+##   ("Walking", "Jogging"...), vira o nome que o jogo procura (CANONICAL); senão, o nome do arquivo.
 ##
 ## Carregado por caminho (preload/load), sem class_name.
 
@@ -98,24 +98,18 @@ const CANONICAL := {
 	"deathfromthefront": "Death01", "dying": "Death01",
 	"zombiewalk": "Zombie_Walk_Fwd_Loop", "zombierunning": "Zombie_Run_Fwd_Loop", "zombieidle": "Zombie_Idle_Loop",
 }
-## Movimento vertical da bacia que vira movimento do corpo (cápsula), por clipe:
-## - "ground": pulo. A bacia nunca passa da altura de pé (quem sobe é a física) e o clipe marca
-##   `takeoff`, o instante em que o pé sai do chão (depois do agachamento): o jogo dá o impulso ali.
-## - "land": aterrissagem. Corta o começo (ainda no ar) e começa no contato com o chão.
-## - "extract": escalada. A subida da bacia sai do clipe e fica em `root_motion` (y por quadro, a
-##   FPS): a cápsula sobe seguindo essa curva, na escala da borda de verdade.
-## Clipe novo com esse tipo de movimento: só acrescentar aqui.
-const ROOT_MOTION := {
-	"Jump_Up": "ground", "Jump_Run": "ground",
-	"Jump_Land": "land", "Land_Hard": "land",
-	"Hang_ClimbUp": "extract", "Climb_Wall": "extract", "Jump_To_Hang": "extract", "Hang_Grab": "extract",
-	"Hang_Free_ClimbUp": "extract",
-}
+## Fichas dos clipes (characters/anim_clip_def.gd): uma por clipe, com o arquivo de origem, o nome
+## no jogo e o tratamento do movimento do corpo (root motion de pulo/aterrissagem/escalada, giro da
+## virada). Arquivo sem ficha ganha uma na importação.
+const CLIPS_DIR := "res://assets/animations/clips"
+const ClipDef := preload("res://characters/anim_clip_def.gd")
 ## Parte mais baixa da trajetória de cada pé que conta como pisada.
 const STANCE_SHARE := 0.3
 ## Palavras que marcam clipe de locomoção (mede a velocidade no chão).
 const LOCOMOTION_WORDS := ["Walk", "Jog", "Sprint", "Run", "Crouch_", "Strafe"]
 
+## Ligado durante a transferência de uma virada: não tira o deslocamento reto da bacia.
+var _keep_drift := false
 var _tgt: Skeleton3D
 var _target_root: Node3D
 var _skeleton_path := ""
@@ -139,6 +133,7 @@ func build(files: Array, target_model: String, out_path: String) -> int:
 	_skeleton_path = str(_target_root.get_path_to(_tgt))
 	_bind_globals = _binds(_target_root, _tgt)
 	var library := AnimationLibrary.new()
+	var defs := load_clip_defs()
 	for path: String in files:
 		var scene := _open(path)
 		if scene == null:
@@ -169,10 +164,18 @@ func build(files: Array, target_model: String, out_path: String) -> int:
 		var clips := _clips_of(player)
 		for clip_index in clips.size():
 			var source: Animation = clips[clip_index]
-			var game_name := game_name_for(path.get_file().get_basename(), clip_index, clips.size(), player)
+			var key := source_key(path.get_file(), clip_index, clips.size(), player)
+			if not defs.has(key):
+				defs[key] = _new_clip_def(key, game_name_for(path.get_file().get_basename(), clip_index, clips.size(), player), defs)
+			var def: Resource = defs[key]
+			var game_name: String = def.clip
+			# Virada: o caminho da bacia fica inteiro no clipe (vira `root_offset` em _extract_root_yaw).
+			_keep_drift = def.root_yaw
 			var made := _retarget(source, game_name)
-			if ROOT_MOTION.has(game_name):
-				_apply_root_motion(made, ROOT_MOTION[game_name])
+			if def.root_motion != "none":
+				_apply_root_motion(made, def.root_motion)
+			if def.root_yaw:
+				_extract_root_yaw(made)
 			if library.has_animation(game_name):
 				log_lines.append("! %s: já havia um %s (de %s); fica o deste arquivo" % [path.get_file(), game_name, library.get_animation(game_name).get_meta("arquivo", "?")])
 			made.set_meta("arquivo", path.get_file())
@@ -188,6 +191,51 @@ func build(files: Array, target_model: String, out_path: String) -> int:
 		log_lines.append("%d animações -> %s (%s)" % [count, out_path, error_string(err)])
 	_target_root.free()
 	return count
+
+
+## Fichas de clipe existentes: origem ("arquivo.fbx", ou "arquivo.glb#Clipe" quando o arquivo tem
+## vários) -> ficha.
+static func load_clip_defs() -> Dictionary:
+	var defs := {}
+	var dir := ProjectSettings.globalize_path(CLIPS_DIR)
+	if not DirAccess.dir_exists_absolute(dir):
+		return defs
+	for file: String in DirAccess.get_files_at(dir):
+		if file.get_extension() == "tres":
+			var def: Resource = load(CLIPS_DIR.path_join(file))
+			if def and not String(def.get("source")).is_empty():
+				defs[def.source] = def
+	return defs
+
+
+## Chave da origem de um clipe (o que vai em `source` na ficha).
+static func source_key(file_name: String, clip_index: int, clip_count: int, player: AnimationPlayer) -> String:
+	if clip_count <= 1:
+		return file_name
+	var names := player.get_animation_list()
+	return "%s#%s" % [file_name, names[clip_index] if clip_index < names.size() else str(clip_index)]
+
+
+## Ficha nova para um arquivo que ainda não tem: nome do jogo pelo padrão da Mixamo (CANONICAL),
+## sem tratamento de movimento (ajuste na ficha e reimporte). Salva em CLIPS_DIR/<clipe>.tres.
+func _new_clip_def(key: String, game_name: String, defs: Dictionary) -> Resource:
+	var def: Resource = ClipDef.new()
+	def.source = key
+	def.clip = game_name
+	var file_name := game_name
+	var taken := {}
+	for other: Resource in defs.values():
+		taken[other.resource_path.get_file().get_basename()] = true
+	var n := 2
+	while taken.has(file_name):
+		file_name = "%s_%d" % [game_name, n]
+		n += 1
+	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(CLIPS_DIR))
+	var path := CLIPS_DIR.path_join(file_name + ".tres")
+	ResourceSaver.save(def, path)
+	def.take_over_path(path)
+	log_lines.append("+ ficha nova: %s -> %s (ajuste em %s)" % [key, game_name, path])
+	return def
 
 
 ## "mixamorig:Hips", "mixamorig_Hips", "mixamorig1:Hips" -> "Hips".
@@ -343,7 +391,7 @@ func _retarget(source: Animation, game_name: String) -> Animation:
 	var hips_start := _globals(_src, _source_locals(source, src_tracks, 0.0))[pelvis].origin
 	var hips_end := _globals(_src, _source_locals(source, src_tracks, source.length))[pelvis].origin
 	var drift := Vector3(hips_end.x - hips_start.x, 0.0, hips_end.z - hips_start.z)
-	var remove_drift := drift.length() * scale > 0.25
+	var remove_drift := not _keep_drift and drift.length() * scale > 0.25
 	var order := _order(_tgt)
 	for side: String in ["L", "R"]:
 		var foot_index := _tgt.find_bone("Foot." + side)
@@ -394,7 +442,7 @@ func _retarget(source: Animation, game_name: String) -> Animation:
 	return out
 
 
-## Aplica um modo de ROOT_MOTION ao clipe já transferido (ver a tabela).
+## Aplica o root_motion da ficha (ground, land, extract; ver anim_clip_def.gd) ao clipe já transferido.
 func _apply_root_motion(anim: Animation, mode: String) -> void:
 	var body_track := _position_track(anim, "Body")
 	if body_track == -1 or anim.track_get_key_count(body_track) < 2:
@@ -446,6 +494,75 @@ func _apply_root_motion(anim: Animation, mode: String) -> void:
 			anim.set_meta("root_motion", curve)
 			anim.set_meta("root_motion_fps", FPS)
 			_shift_followers(anim, body_track, followers, func(y: float) -> float: return first.y - y)
+
+
+## Virada (ficha com root_yaw ligado): tira do clipe o giro da bacia em torno do eixo vertical e o
+## caminho dela no chão, e guarda os dois para o jogo mover o corpo junto:
+## - `root_yaw`: giro acumulado (rad por quadro, a FPS; + = da frente +Z para +X do modelo).
+## - `root_offset`: deslocamento no chão desde o começo (m, no espaço do esqueleto no início da
+##   virada: y do Vector2 = para a frente, x = para o lado +X).
+## Os ossos presos na raiz (bacia; no homem, os pés) recebem o contrário dos dois: com o corpo
+## andando e girando como o clipe manda, o pé de apoio fica parado no chão.
+func _extract_root_yaw(anim: Animation) -> void:
+	var body := _tgt.find_bone("Body")
+	if body == -1:
+		return
+	var root_parent := _tgt.get_bone_parent(body)
+	var body_rotation := -1
+	for track in anim.get_track_count():
+		if anim.track_get_type(track) == Animation.TYPE_ROTATION_3D and String(anim.track_get_path(track)).ends_with(":Body"):
+			body_rotation = track
+	if body_rotation == -1:
+		return
+	# Espaço da raiz -> espaço do esqueleto (Y para cima), para medir e desfazer o giro no eixo vertical.
+	var root_basis := _tgt.get_bone_global_rest(root_parent).basis.orthonormalized() if root_parent != -1 else Basis.IDENTITY
+	var up := (root_basis.inverse() * Vector3.UP).normalized()
+	# Giro da frente da bacia (+Z do modelo) quadro a quadro, desenrolado (passa de 180° sem pular).
+	var frames := maxi(1, ceili(anim.length * FPS))
+	var curve := PackedFloat32Array()
+	var previous := 0.0
+	var total := 0.0
+	for frame in frames + 1:
+		var forward := root_basis * (anim.rotation_track_interpolate(body_rotation, minf(frame / FPS, anim.length)) * Vector3.BACK)
+		var yaw := atan2(forward.x, forward.z)
+		if frame == 0:
+			previous = yaw
+		total += wrapf(yaw - previous, -PI, PI)
+		previous = yaw
+		curve.append(total)
+	anim.set_meta("root_yaw", curve)
+	anim.set_meta("root_motion_fps", FPS)
+	# Caminho da bacia no chão (espaço do esqueleto), quadro a quadro, desde o primeiro.
+	var body_position := _position_track(anim, "Body")
+	var offsets := PackedVector2Array()
+	if body_position != -1:
+		var start := root_basis * anim.position_track_interpolate(body_position, 0.0)
+		for frame in frames + 1:
+			var at := root_basis * anim.position_track_interpolate(body_position, minf(frame / FPS, anim.length)) - start
+			offsets.append(Vector2(at.x, at.z))
+		anim.set_meta("root_offset", offsets)
+	for track in anim.get_track_count():
+		var bone := _tgt.find_bone(String(anim.track_get_path(track)).get_slice(":", 1))
+		if bone == -1 or _tgt.get_bone_parent(bone) != root_parent:
+			continue
+		var type := anim.track_get_type(track)
+		if type != Animation.TYPE_ROTATION_3D and type != Animation.TYPE_POSITION_3D:
+			continue
+		for key in anim.track_get_key_count(track):
+			var at := anim.track_get_key_time(track, key) * FPS
+			var i := mini(int(at), curve.size() - 1)
+			var j := mini(i + 1, curve.size() - 1)
+			var undo := Quaternion(up, -lerpf(curve[i], curve[j], at - i))
+			var value: Variant = anim.track_get_key_value(track, key)
+			if type == Animation.TYPE_ROTATION_3D:
+				anim.track_set_key_value(track, key, (undo * (value as Quaternion)).normalized())
+				continue
+			# Posição: tira o caminho (quem anda é o corpo) e depois o giro.
+			var moved := Vector3.ZERO
+			if not offsets.is_empty():
+				var o := offsets[i].lerp(offsets[j], at - i)
+				moved = root_basis.inverse() * Vector3(o.x, 0.0, o.y)
+			anim.track_set_key_value(track, key, undo * ((value as Vector3) - moved))
 
 
 ## Desloca em Y as faixas `followers` por `offset(y_da_bacia)` em cada quadro.

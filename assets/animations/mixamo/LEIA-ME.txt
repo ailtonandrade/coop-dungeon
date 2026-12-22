@@ -8,9 +8,12 @@ ANIMAÇÕES DA MIXAMO
 3. Download: Format "FBX Binary (.fbx)", Skin "With Skin" (ou "Without Skin"), 30 fps.
 4. Jogue o arquivo NESTA pasta (assets/animations/mixamo). Pode deixar o nome original da
    Mixamo ("Walking.fbx", "Jogging.fbx"...) ou dar o nome que o jogo usa (lista abaixo).
-5. No Godot: abra tools/importar_mixamo_editor.gd no editor de script e use
-   Arquivo > Executar (Ctrl+Shift+X). A saída mostra cada animação e a velocidade medida.
+5. No Godot: painel "Animações" > "Importar Mixamo" (ou abra tools/importar_mixamo_editor.gd
+   e use Arquivo > Executar). A saída mostra cada animação e a velocidade medida.
    As animações vão para os dois corpos (homem e mulher) e passam na frente das antigas.
+6. Arquivo novo ganha uma ficha em assets/animations/clips/<Clipe>.tres. Nela: o nome no jogo,
+   e se é pulo (root_motion ground), aterrissagem (land), escalada (extract) ou virada (root_yaw).
+   Ajuste, importe de novo e, no painel, dê duplo clique no clipe para ligar numa ação.
 
 Nome do arquivo -> onde entra no jogo
   Idle / Breathing Idle .............. parado              (Idle_Loop)

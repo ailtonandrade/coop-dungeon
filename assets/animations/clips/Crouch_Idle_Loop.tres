@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_64e4c"]
+
+[resource]
+script = ExtResource("1_64e4c")
+source = "Crouch Idle.fbx"
+clip = "Crouch_Idle_Loop"

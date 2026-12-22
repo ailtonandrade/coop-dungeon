@@ -27,7 +27,10 @@ godot --headless --editor --quit --path .   (reimporta; gera os .uid dos scripts
 ```
 
 ## Sistemas de animação e personagem (onde fica cada coisa)
-- `characters/anim_sets.gd`: mapa ação → clipes. A ordem é a preferência, e `mixamo/X` passa na frente de `ual/X`.
+- Painel **"Animações"** (`addons/anim_editor/`): o lugar de dizer "tal animação em tal situação", sem código.
+  - Conjuntos por tipo de corpo: fichas `characters/anims/<id>.tres` (`anim_set_def.gd`): ação → clipes em ordem de preferência, ações que repetem e base herdada (o zumbi herda do humano). O jogo pede `AnimSets.get_set(id)`; `mixamo/X` passa na frente de `ual/X`.
+  - Clipes da Mixamo: fichas `assets/animations/clips/<Clipe>.tres` (`anim_clip_def.gd`): arquivo de origem, nome no jogo, `root_motion` (`ground` pulo, `land` aterrissagem, `extract` escalada) e `root_yaw` (virada: giro e caminho da bacia viram movimento do corpo, com o pé plantado).
+  - Animação nova: salve o .fbx em `assets/animations/mixamo/`, clique "Importar Mixamo" (cria a ficha do clipe), ajuste a ficha se precisar, importe de novo e dê duplo clique no clipe para ligar na ação.
 - `characters/character_animator.gd`: toca as ações e liga os sistemas abaixo: `enable_feel`, `enable_matching`, `play_matched`, `set_hands` e `set_airborne`.
 - `characters/motion_matcher.gd`: motion matching.
   - O banco é montado dos clipes de locomoção do mapa, com os pés (posição e velocidade) e a velocidade do corpo.
@@ -45,7 +48,7 @@ godot --headless --editor --quit --path .   (reimporta; gera os .uid dos scripts
   - `items/skin_glue.gd`: cola os detalhes na pele.
   - `items/item_visuals.gd`: veste o personagem.
 - Importador Mixamo:
-  - `tools/mixamo_core.gd`: mapa de ossos `MAP`, nomes canônicos `CANONICAL` e remoção de deslocamento.
+  - `tools/mixamo_core.gd`: mapa de ossos `MAP`, nome sugerido para arquivo novo (`CANONICAL`, só ao criar a ficha), remoção de deslocamento e o tratamento de cada ficha de clipe.
   - `tools/importar_mixamo.gd` (linha de comando) e `tools/importar_mixamo_editor.gd` (EditorScript, Ctrl+Shift+X no editor).
   - Entrada: `assets/animations/mixamo/*.fbx` (no `.gitignore`).
   - Saída: `assets/animations/mixamo_humanoid.res` (homem, Adventurer) e `mixamo_humanoid_f.res` (mulher).
@@ -78,7 +81,7 @@ Use o personagem padrão da Mixamo (Y Bot) ou o próprio Adventurer.
 - **Opções de download:** FBX Binary, 30 fps, **Without Skin**, Keyframe Reduction: none.
 - **In Place DESMARCADO** em tudo que anda: o importador mede a velocidade pelo deslocamento e depois tira o deslocamento.
 - **Pasta:** salve tudo em `assets/animations/mixamo/` e rode o importador (Ctrl+Shift+X com `tools/importar_mixamo_editor.gd` aberto).
-- **Mapeamento:** confira em `tools/mixamo_core.gd` (`CANONICAL`) se cada arquivo vira o nome de clipe que o `anim_sets.gd` usa. Acrescente no mapa o que faltar (pulo, aterrissagem, escalada, golpes).
+- **Mapeamento:** cada arquivo tem a sua ficha em `assets/animations/clips/` (criada na primeira importação); ligue o clipe na ação pelo painel "Animações".
 
 Lista (nomes como aparecem na busca da Mixamo):
 - **Parado:** Idle, Breathing Idle, Happy Idle

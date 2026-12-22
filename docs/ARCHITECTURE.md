@@ -41,6 +41,8 @@ levels/      arena de combate (usada nos testes de combate)
 tools/       scripts de uma vez só: build_ui_skin (texturas e tema da interface), build_tiles (peças de pintura), build_prefabs (peças prontas),
              migrate_map, paint_demo_ruin e build_test_world (gerou a região de teste inicial;
              não é o fluxo de criação: o mapa se edita à mão no editor)
+addons/anim_editor/ painel "Animações": conjunto de cada tipo de corpo (ação -> clipes), fichas
+             dos clipes da Mixamo (assets/animations/clips/: root motion, viradas) e importação
 addons/item_editor/ painel "Itens": fichas, modelos 3D, encaixe com prévia, ícone, lojas e loot
              (lógica testável em item_tools.gd). Ver [`EDITOR_DE_ITENS.md`](EDITOR_DE_ITENS.md)
 addons/map_editor/  editor de mapa: painel "Mapa do Mundo" (world_map_dock, map_grid_view)
@@ -84,8 +86,9 @@ Como usar o editor de mapa: [`EDITOR_DE_MAPA.md`](EDITOR_DE_MAPA.md).
 5. **Som por evento, nunca por arquivo.** O código pede `Sound.play("hit", posição)`; o
    SoundBank diz quais arquivos, volume e variação. Som que todos ouvem sai de um `fx_*`.
 6. **Animação por ação, nunca por nome de clipe.** O código pede `"move"`, `"slash"`, `"hit"`;
-   o mapa do tipo de corpo (AnimSets) escolhe o clipe do modelo. Assim cada criatura tem as
-   próprias animações.
+   o conjunto do tipo de corpo (ficha em characters/anims/, lida por AnimSets.get_set) escolhe
+   o clipe do modelo. Assim cada criatura tem as próprias animações, editadas no painel
+   "Animações" sem tocar em código.
 7. **Dados separados de código.** Itens, criaturas e (depois) regiões e NPCs são tabelas/arquivos
    de dados; o código é genérico.
 8. **Números do jogo em GameConfig** (ou na tabela do dado), não espalhados.
@@ -109,7 +112,8 @@ modelo, ajustar atributos, lojas, loot e encaixe no Inspector, gerar o ícone. P
 
 ### Uma criatura nova (cachorro, rato, dragão...)
 1. Modelo em `assets/creatures/<nome>/` (1 unidade = 1 m, pé na origem, olhando para +Z).
-2. Mapa de animações em `AnimSets` (ex.: `QUADRUPED`): para cada ação, os clipes do modelo
+2. Conjunto de animações: ficha em `characters/anims/<id>.tres` (copie `quadruped.tres`, ou crie
+   pelo painel "Animações"): para cada ação, os clipes do modelo
    em ordem de preferência. Ações que a IA usa: `idle`, `move`, o ataque dela, `hit`, `death`.
 3. Ficha da criatura (hoje `Enemy.STATS`; vai virar um arquivo de dados por criatura):
    id, modelo, mapa de animações, vida, velocidade, alcance, ataque, dano. O id vai também em

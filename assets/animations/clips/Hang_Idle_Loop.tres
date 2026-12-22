@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_d5hj7"]
+
+[resource]
+script = ExtResource("1_d5hj7")
+source = "Hanging Idle.fbx"
+clip = "Hang_Idle_Loop"

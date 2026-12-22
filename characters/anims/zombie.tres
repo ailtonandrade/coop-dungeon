@@ -1,0 +1,22 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Resource" path="res://characters/anims/humanoid.tres" id="1_317nj"]
+[ext_resource type="Script" path="res://characters/anim_set_def.gd" id="2_x5d5q"]
+
+[resource]
+script = ExtResource("2_x5d5q")
+id = "zombie"
+loop = PackedStringArray()
+actions = {
+"idle": PackedStringArray("ual/Zombie_Idle_Loop", "Idle"),
+"move": PackedStringArray("ual/Zombie_Run_Fwd_Loop", "Run"),
+"move_fl": PackedStringArray("ual/Zombie_Run_Fwd_Loop", "Run"),
+"move_fr": PackedStringArray("ual/Zombie_Run_Fwd_Loop", "Run"),
+"move_shoot": PackedStringArray("ual/Zombie_Run_Fwd_Loop", "Run"),
+"punch": PackedStringArray("ual/Zombie_Scratch", "ual/Zombie_Bite", "Punch_Right"),
+"sprint": PackedStringArray("ual/Zombie_Run_Fwd_Loop", "Run"),
+"walk": PackedStringArray("ual/Zombie_Walk_Fwd_Loop", "Walk", "Run"),
+"walk_fl": PackedStringArray("ual/Zombie_Walk_Fwd_Loop", "Walk", "Run"),
+"walk_fr": PackedStringArray("ual/Zombie_Walk_Fwd_Loop", "Walk", "Run")
+}
+base = ExtResource("1_317nj")

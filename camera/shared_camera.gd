@@ -70,12 +70,14 @@ func _physics_process(delta: float) -> void:
 
 	var center := Vector3.ZERO
 	for player in players:
-		center += player.global_position
+		center += _framing_point(player, delta)
 	center /= players.size()
 
+	# Quanto o grupo se espalha no chão (pular não afasta a câmera).
 	var spread := 0.0
 	for player in players:
-		spread = maxf(spread, player.global_position.distance_to(center))
+		var offset := player.global_position - center
+		spread = maxf(spread, Vector2(offset.x, offset.z).length())
 	var t := clampf(spread * 2.0 / GameConfig.CAMERA_SPREAD_FOR_MAX, 0.0, 1.0)
 	var target_distance := lerpf(GameConfig.CAMERA_DIST_MIN, GameConfig.CAMERA_DIST_MAX, t)
 
@@ -86,6 +88,31 @@ func _physics_process(delta: float) -> void:
 	_focus = _focus.lerp(center, 1.0 - exp(-GameConfig.CAMERA_FOLLOW_SPEED * delta))
 	_distance = lerpf(_distance, target_distance, 1.0 - exp(-GameConfig.CAMERA_ZOOM_SPEED * delta))
 	_apply()
+
+
+## Altura que a câmera de cima usa para cada jogador: no ar ela fica na altura de onde ele saiu (o
+## pulo aparece subindo na tela, em vez da câmera subir junto) e só desce se ele cair abaixo dela;
+## no chão sobe devagar (degrau, telhado) e desce rápido (cair de um muro). Herói de outra tela
+## sem o estado do ar: só a subida lenta.
+const FRAMING_RISE_SPEED := 1.2
+const FRAMING_FALL_SPEED := 12.0
+var _framing_y := {}  # id do jogador -> altura
+
+
+func _framing_point(player: Player, delta: float) -> Vector3:
+	var pos := player.global_position
+	var key := player.get_instance_id()
+	# Jogadores que saíram não ficam acumulando.
+	if _framing_y.size() > 8 and not _framing_y.has(key):
+		_framing_y.clear()
+	var current: float = _framing_y.get(key, pos.y)
+	if absf(pos.y - current) > SNAP_DISTANCE:
+		current = pos.y
+	var target := minf(pos.y, current) if player.is_airborne() else pos.y
+	var speed := FRAMING_RISE_SPEED if target > current else FRAMING_FALL_SPEED
+	current = lerpf(current, target, 1.0 - exp(-speed * delta))
+	_framing_y[key] = current
+	return Vector3(pos.x, current, pos.z)
 
 
 func _exit_tree() -> void:

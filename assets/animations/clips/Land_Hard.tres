@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_2by7n"]
+
+[resource]
+script = ExtResource("1_2by7n")
+source = "Hard Landing.fbx"
+clip = "Land_Hard"
+root_motion = "land"

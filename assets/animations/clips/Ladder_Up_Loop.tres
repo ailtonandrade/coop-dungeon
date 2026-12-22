@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_gy5oa"]
+
+[resource]
+script = ExtResource("1_gy5oa")
+source = "Climbing Ladder.fbx"
+clip = "Ladder_Up_Loop"

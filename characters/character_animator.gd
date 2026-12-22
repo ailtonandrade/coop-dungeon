@@ -122,29 +122,62 @@ func takeoff_time(action: String) -> float:
 	return float(_anim.get_animation(found).get_meta("takeoff", 0.0)) if found else 0.0
 
 
-## Subida do corpo gravada no clipe (escalada, ver mixamo_core.ROOT_MOTION): altura (m) em
+## Subida do corpo gravada no clipe (escalada: ficha do clipe com root_motion "extract"): altura (m) em
 ## `time`. Sem curva, devolve -1 (quem chama usa o próprio caminho).
 func root_rise(action: String, time: float) -> float:
-	var curve := _root_curve(action)
-	if curve.is_empty():
-		return -1.0
-	var found := _clip_for(action)
-	var at := clampf(time, 0.0, _anim.get_animation(found).length) * float(_anim.get_animation(found).get_meta("root_motion_fps", 30.0))
-	var i := mini(int(at), curve.size() - 1)
-	return lerpf(curve[i], curve[mini(i + 1, curve.size() - 1)], at - i)
+	return _sample_root(action, "root_motion", time, -1.0)
 
 
 ## Subida total do clipe (m) no fim; 0 sem curva.
 func root_total(action: String) -> float:
-	var curve := _root_curve(action)
+	var curve := _root_curve(action, "root_motion")
 	return curve[curve.size() - 1] if not curve.is_empty() else 0.0
 
 
-func _root_curve(action: String) -> PackedFloat32Array:
+## Giro do corpo gravado no clipe de virada (rad em torno do eixo vertical, + = esquerda) em
+## `time`; 0 sem curva (ficha do clipe com root_yaw ligado).
+func root_yaw(action: String, time: float) -> float:
+	return _sample_root(action, "root_yaw", time, 0.0)
+
+
+## Giro total do clipe de virada (rad); 0 sem curva.
+func root_yaw_total(action: String) -> float:
+	var curve := _root_curve(action, "root_yaw")
+	return curve[curve.size() - 1] if not curve.is_empty() else 0.0
+
+
+## Caminho do corpo no chão gravado no clipe de virada, desde o começo dela, em `time` (m no mundo;
+## y = para a frente que o herói tinha no começo, x = para o lado que o giro positivo leva).
+func root_offset(action: String, time: float) -> Vector2:
+	var found := _clip_for(action)
+	if found.is_empty():
+		return Vector2.ZERO
+	var animation := _anim.get_animation(found)
+	var curve: PackedVector2Array = animation.get_meta("root_offset", PackedVector2Array())
+	if curve.is_empty():
+		return Vector2.ZERO
+	var at := clampf(time, 0.0, animation.length) * float(animation.get_meta("root_motion_fps", 30.0))
+	var i := mini(int(at), curve.size() - 1)
+	var skeleton := _hit_react.get_parent() as Node3D if _hit_react else null
+	var scale := skeleton.global_basis.get_scale().x if skeleton else 1.0
+	return curve[i].lerp(curve[mini(i + 1, curve.size() - 1)], at - i) * scale
+
+
+func _sample_root(action: String, key: String, time: float, missing: float) -> float:
+	var curve := _root_curve(action, key)
+	if curve.is_empty():
+		return missing
+	var animation := _anim.get_animation(_clip_for(action))
+	var at := clampf(time, 0.0, animation.length) * float(animation.get_meta("root_motion_fps", 30.0))
+	var i := mini(int(at), curve.size() - 1)
+	return lerpf(curve[i], curve[mini(i + 1, curve.size() - 1)], at - i)
+
+
+func _root_curve(action: String, key: String) -> PackedFloat32Array:
 	var found := _clip_for(action)
 	if found.is_empty():
 		return PackedFloat32Array()
-	return _anim.get_animation(found).get_meta("root_motion", PackedFloat32Array())
+	return _anim.get_animation(found).get_meta(key, PackedFloat32Array())
 
 
 ## Mãos presas em pontos do mundo ({"L": pos, "R": pos}), com peso 0..1 (0 solta).

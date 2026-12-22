@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_eddvp"]
+
+[resource]
+script = ExtResource("1_eddvp")
+source = "Pistol Run.fbx"
+clip = "Jog_Fwd_Loop_Pistol"

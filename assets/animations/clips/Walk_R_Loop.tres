@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_l6e2n"]
+
+[resource]
+script = ExtResource("1_l6e2n")
+source = "Right Strafe Walking.fbx"
+clip = "Walk_R_Loop"

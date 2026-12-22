@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_fspo5"]
+
+[resource]
+script = ExtResource("1_fspo5")
+source = "Standing Melee Combo Attack Ver 2.fbx"
+clip = "Melee_Combo3"

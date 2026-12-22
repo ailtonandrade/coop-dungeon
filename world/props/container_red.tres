@@ -8,3 +8,4 @@ script = ExtResource("2_0quoc")
 id = "container_red"
 display_name = "Container Red"
 model = ExtResource("1_2wakl")
+collision = "caixa"

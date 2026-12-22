@@ -105,7 +105,7 @@ func _ready() -> void:
 		add_child(_pivot)
 		_pivot.add_child(body)
 		ItemVisuals.hide_model_weapons(body)
-		_animator = CharacterAnimator.new(body, AnimSets.HUMANOID)
+		_animator = CharacterAnimator.new(body, AnimSets.get_set("humanoid"))
 		_anim_player = body.find_child("AnimationPlayer", true, false)
 		_idle(true)
 		_setup_look(body)

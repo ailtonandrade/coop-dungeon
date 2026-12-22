@@ -1,0 +1,16 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_set_def.gd" id="1_6dlwj"]
+
+[resource]
+script = ExtResource("1_6dlwj")
+id = "quadruped"
+rig = "quadruped"
+loop = PackedStringArray("idle", "move")
+actions = {
+"death": PackedStringArray("Death"),
+"hit": PackedStringArray("HitReact", "Hit"),
+"idle": PackedStringArray("Idle"),
+"move": PackedStringArray("Gallop", "Run", "Walk"),
+"punch": PackedStringArray("Attack", "Bite", "Headbutt")
+}

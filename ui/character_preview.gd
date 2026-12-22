@@ -48,7 +48,7 @@ func show_character(data: Dictionary) -> void:
 	# Parado como no jogo (a mesma animação; o corpo feminino tem a dela).
 	var anim: AnimationPlayer = _model.find_child("AnimationPlayer", true, false)
 	if anim:
-		var libraries: Dictionary = _model.get_meta("anim_libraries", AnimSets.HUMANOID.libraries)
+		var libraries: Dictionary = _model.get_meta("anim_libraries", AnimSets.get_set("humanoid").libraries)
 		for library_name: String in libraries:
 			if not anim.has_animation_library(library_name) and ResourceLoader.exists(libraries[library_name]):
 				anim.add_animation_library(library_name, load(libraries[library_name]))

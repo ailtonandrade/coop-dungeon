@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_8wdv2"]
+
+[resource]
+script = ExtResource("1_8wdv2")
+source = "Freehang Climb.fbx"
+clip = "Hang_Free_ClimbUp"
+root_motion = "extract"

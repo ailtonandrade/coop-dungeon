@@ -1,0 +1,8 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_o22mn"]
+
+[resource]
+script = ExtResource("1_o22mn")
+source = "Walking Backwards.fbx"
+clip = "Walk_Bwd_Loop"

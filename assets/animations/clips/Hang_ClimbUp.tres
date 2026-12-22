@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_yif0y"]
+
+[resource]
+script = ExtResource("1_yif0y")
+source = "Braced Hang To Crouch.fbx"
+clip = "Hang_ClimbUp"
+root_motion = "extract"

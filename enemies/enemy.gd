@@ -21,12 +21,12 @@ const STATS := {
 	Kind.MELEE: {
 		"id": "punk", "xp": 12, "model": "res://assets/characters/Punk.glb", "tint": Color(0.3, 0.9, 0.2, 0.3), "scale": 1.1,
 		"hp": 30.0, "speed": 3.4, "attack_range": 1.6, "windup": 0.5, "recover": 0.8,
-		"damage": 12.0, "knockback": 6.0, "attack": "punch", "anims": AnimSets.HUMANOID,
+		"damage": 12.0, "knockback": 6.0, "attack": "punch", "anims": "humanoid",
 	},
 	Kind.RANGED: {
 		"id": "atirador", "xp": 14, "model": "res://assets/characters/Casual_Hoodie.glb", "tint": Color(0.7, 0.3, 1.0, 0.3), "scale": 1.0,
 		"hp": 20.0, "speed": 3.0, "attack_range": 10.0, "windup": 0.7, "recover": 1.6,
-		"damage": 10.0, "knockback": 3.0, "attack": "shoot", "anims": AnimSets.HUMANOID,
+		"damage": 10.0, "knockback": 3.0, "attack": "shoot", "anims": "humanoid",
 	},
 	Kind.CORRUPTED: {
 		"id": "corrompido", "xp": 18, "model": "res://assets/characters/Casual_2.glb", "tint": Color(0.9, 0.15, 0.1, 0.35), "scale": 1.05,
@@ -37,7 +37,7 @@ const STATS := {
 	Kind.ANDROID: {
 		"id": "androide", "xp": 26, "model": "res://assets/characters/Swat.glb", "tint": Color(0.55, 0.62, 0.72, 0.55), "scale": 1.08,
 		"hp": 48.0, "speed": 2.5, "attack_range": 11.0, "windup": 0.9, "recover": 1.3,
-		"damage": 13.0, "knockback": 3.0, "attack": "shoot", "anims": AnimSets.HUMANOID,
+		"damage": 13.0, "knockback": 3.0, "attack": "shoot", "anims": "humanoid",
 		"ranged": true, "eyes": Color(1.0, 0.08, 0.05), "chip": Color(1.0, 0.08, 0.05), "laser": Color(1.0, 0.15, 0.1),
 	},
 }
@@ -127,9 +127,8 @@ func _ready() -> void:
 		_add_chip(pivot, _stats.chip)
 	_tint = Combat.overlay_material(_stats.tint)
 	Combat.set_overlay(_model, _tint)
-	# "zombie": o corpo humano com andar e ataque de zumbi (montado na hora, não cabe em const).
-	var anims: Dictionary = AnimSets.zombie() if _stats.anims is String else _stats.anims
-	_animator = CharacterAnimator.new(_model, anims)
+	# Conjunto de animação pela ficha (characters/anims/<id>.tres).
+	_animator = CharacterAnimator.new(_model, AnimSets.get_set(_stats.anims))
 	# Motion matching também nos inimigos (o banco é compartilhado por tipo de corpo).
 	_animator.enable_matching()
 
@@ -276,15 +275,19 @@ func _physics_process(delta: float) -> void:
 	velocity.x = desired.x + _knockback.x
 	velocity.z = desired.z + _knockback.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GameConfig.GRAVITY * delta
-	var was_on_floor := is_on_floor()
-	var wanted_flat := Vector3(velocity.x, 0.0, velocity.z)
-	move_and_slide()
-	# Degrau baixo (piso, calçada, laje): sobe em vez de travar, como o herói.
-	if was_on_floor and wanted_flat.length() > 0.5:
-		Player.step_up(self, wanted_flat, delta)
-	# Zona segura de um abrigo: criatura não entra (volta para a borda).
-	if BaseManager.safe_at(global_position):
-		global_position = BaseManager.push_out(global_position)
+	# Parada no chão (em casa, esperando, mirando): não passa pela física, que é o mais caro
+	# do quadro e não mudaria nada. Qualquer empurrão, passo ou queda volta a mover.
+	var resting := is_on_floor() and velocity == Vector3.ZERO
+	if not resting:
+		var was_on_floor := is_on_floor()
+		var wanted_flat := Vector3(velocity.x, 0.0, velocity.z)
+		move_and_slide()
+		# Degrau baixo (piso, calçada, laje): sobe em vez de travar, como o herói.
+		if was_on_floor and wanted_flat.length() > 0.5:
+			Player.step_up(self, wanted_flat, delta)
+		# Zona segura de um abrigo: criatura não entra (volta para a borda).
+		if BaseManager.safe_at(global_position):
+			global_position = BaseManager.push_out(global_position)
 
 	if state == State.DEAD:
 		return

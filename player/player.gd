@@ -12,7 +12,7 @@ signal inventory_updated
 
 ## Modelo provisório por jogador da sala (P1 a P4) (Quaternius, CC0). Para trocar, basta outro .glb na mesma
 ## escala (1 unidade = 1 m, pé na origem) com animações Idle, Run, Roll, Sword_Slash e Death.
-## As animações são pedidas por ação (AnimSets.HUMANOID); pulo, queda e escalada vêm do
+## As animações são pedidas por ação (ficha characters/anims/humanoid.tres); pulo, queda e escalada vêm do
 ## modelo se ele tiver, senão de ProceduralAnims.
 const MODELS: Array[PackedScene] = [
 	preload("res://assets/characters/Adventurer.glb"),
@@ -131,6 +131,20 @@ var _was_airborne := false
 const JUMP_WINDUP := 0.16
 const JUMP_ANIM_RATE := 1.35
 const JUMP_RUN_SPEED := 4.0
+## Meia-volta: comando para trás do corpo (cosseno abaixo de TURN180_ALIGN) a partir de
+## TURN180_MIN_SPEED toca a virada da captura; o corpo gira seguindo o giro gravado no clipe
+## (CharacterAnimator.root_yaw), com o pé de apoio plantado, em vez de girar com as pernas correndo.
+const TURN180_ALIGN := -0.55
+const TURN180_MIN_SPEED := 1.6
+## Mistura curta na entrada: com mistura longa as pernas do trote e da virada se somam e o pé desliza.
+const TURN180_BLEND := 0.04
+var _turning := false
+var _turn_t := 0.0
+var _turn_action := ""
+var _turn_scale := 1.0
+var _turn_from := Vector3.FORWARD
+var _turn_to := Vector3.FORWARD
+var _turn_speed_in := 0.0
 ## Aterrissagem: no ar por mais que isto (s) é queda forte; clipes tocados nesta velocidade.
 const LAND_HARD_AIR_TIME := 1.1
 const LAND_ANIM_RATE := 1.4
@@ -209,7 +223,7 @@ func _ready() -> void:
 	var body: String = model_id if Characters.MODELS.has(model_id) else ["Adventurer", "Woman"][index % 2]
 	_model = Characters.build_model({"model": body, "chip_color": chip_color, "look": look})
 	$Model.add_child(_model)
-	_animator = CharacterAnimator.new(_model, AnimSets.HUMANOID)
+	_animator = CharacterAnimator.new(_model, AnimSets.get_set("humanoid"))
 	_animator.enable_feel(GameConfig.LAYER_SOLID)
 	_animator.enable_matching()
 	_setup_aim_arm()
@@ -330,6 +344,11 @@ func dodge_cooldown_left() -> float:
 	return _dodge_cooldown
 
 
+## No ar (pulo ou queda), pelo último quadro de física deste herói.
+func is_airborne() -> bool:
+	return _was_airborne
+
+
 func is_local() -> bool:
 	return owner_peer == multiplayer.get_unique_id()
 
@@ -406,7 +425,7 @@ func _physics_process(delta: float) -> void:
 			_fx("fx_sound", ["land"])
 			if _air_time > 0.5 and state == State.NORMAL and Combat.flat(_move).length() < 0.5:
 				# Queda longa: aterrissagem forte (agacha e se levanta); senão, amortece dobrando os joelhos.
-				# Os clipes começam no contato com o chão (mixamo_core.ROOT_MOTION "land").
+				# Os clipes começam no contato com o chão (ficha do clipe com root_motion "land").
 				var hard := _air_time > LAND_HARD_AIR_TIME and _animator.has("land_hard")
 				var action := "land_hard" if hard else "land"
 				var duration := _animator.length(action) / LAND_ANIM_RATE
@@ -430,6 +449,9 @@ func _physics_process(delta: float) -> void:
 	var dir := _input_dir()
 	_aim_dir = Vector3(_input.aim.x, 0.0, _input.aim.y).normalized() if _input.aim.length_squared() > 0.01 else Vector3.ZERO
 	var desired := Vector3.ZERO
+	# Golpe, esquiva, escalada ou queda interrompem a meia-volta.
+	if state != State.NORMAL:
+		_turning = false
 	match state:
 		State.NORMAL:
 			desired = _update_normal(delta, dir)
@@ -463,7 +485,8 @@ func _physics_process(delta: float) -> void:
 
 	if state != State.DOWNED:
 		var target_basis := Basis.looking_at(_facing)
-		basis = basis.slerp(target_basis, minf(GameConfig.PLAYER_TURN_SPEED * delta, 1.0)).orthonormalized()
+		# Na meia-volta o giro já vem do clipe, quadro a quadro: sem suavizar (senão atrasa e o pé desliza).
+		basis = target_basis if _turning else basis.slerp(target_basis, minf(GameConfig.PLAYER_TURN_SPEED * delta, 1.0)).orthonormalized()
 
 
 ## Degrau: andando contra uma bordinha baixa (piso, calçada, laje de até STEP_HEIGHT), o herói
@@ -549,6 +572,10 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	var aiming := _aim_dir != Vector3.ZERO or holding_fire
 	if holding_fire:
 		_shoot_pose = SHOOT_POSE_TIME
+	if _turning:
+		return _update_turn(delta, dir)
+	if _should_turn180(dir, aiming):
+		return _start_turn180(dir)
 	# Mirando, o herói olha para a mira; senão, para onde anda.
 	if _aim_dir != Vector3.ZERO:
 		_facing = _aim_dir
@@ -628,6 +655,60 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 			_play_locomotion(aiming)
 	elif _anim_lock == 0.0:
 		_play_locomotion(aiming)
+	return _move
+
+
+func _should_turn180(dir: Vector3, aiming: bool) -> bool:
+	if aiming or building or base_building or not is_on_floor() or dir.length_squared() < 0.25:
+		return false
+	var speed := Combat.flat(_move).length()
+	if speed < TURN180_MIN_SPEED or dir.normalized().dot(_facing) > TURN180_ALIGN:
+		return false
+	return _animator.root_yaw_total(_turn_action_for(speed)) != 0.0
+
+
+func _turn_action_for(speed: float) -> String:
+	return "turn180" if speed > CharacterAnimator.WALK_MAX_SPEED else "turn180_walk"
+
+
+## Começa a meia-volta. O giro do clipe é escalado para terminar exatamente na direção pedida
+## (sempre para o lado em que o clipe gira).
+func _start_turn180(dir: Vector3) -> Vector3:
+	var speed := Combat.flat(_move).length()
+	_turn_action = _turn_action_for(speed)
+	_turn_from = _facing
+	_turn_to = dir.normalized()
+	var clip_turn := _animator.root_yaw_total(_turn_action)
+	var wanted := _turn_from.signed_angle_to(_turn_to, Vector3.UP)
+	if signf(wanted) != signf(clip_turn):
+		wanted += signf(clip_turn) * TAU
+	_turn_scale = wanted / clip_turn
+	_turn_speed_in = speed
+	_turn_t = 0.0
+	_turning = true
+	_animator.play_from(_turn_action, 0.0, 1.0, TURN180_BLEND)
+	return _update_turn(0.0, dir)
+
+
+## Durante a meia-volta o corpo gira e anda exatamente o que o clipe gravou (root_yaw e
+## root_offset): o pé de apoio fica plantado no chão. Clipe sem caminho gravado: freia na direção
+## antiga e arranca na nova.
+func _update_turn(delta: float, dir: Vector3) -> Vector3:
+	var before := _turn_t
+	_turn_t += delta
+	var length := _animator.length(_turn_action)
+	var u := clampf(_turn_t / maxf(length, 0.01), 0.0, 1.0)
+	_facing = _turn_from.rotated(Vector3.UP, _animator.root_yaw(_turn_action, _turn_t) * _turn_scale)
+	var side := _turn_from.rotated(Vector3.UP, PI / 2.0)
+	var step := _animator.root_offset(_turn_action, _turn_t) - _animator.root_offset(_turn_action, before)
+	if delta > 0.0 and _animator.root_offset(_turn_action, length) != Vector2.ZERO:
+		_move = (side * step.x + _turn_from * step.y) / delta
+	elif delta > 0.0:
+		var out_speed := dir.length() * move_speed() * _gait()
+		_move = _turn_from * _turn_speed_in * (1.0 - smoothstep(0.0, 0.45, u)) + _turn_to * out_speed * smoothstep(0.55, 1.0, u)
+	if u >= 1.0:
+		_turning = false
+		_facing = _turn_to
 	return _move
 
 

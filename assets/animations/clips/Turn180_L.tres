@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_4cm7v"]
+
+[resource]
+script = ExtResource("1_4cm7v")
+source = "Running Turn 180.fbx"
+clip = "Turn180_L"
+root_yaw = true

@@ -1,0 +1,27 @@
+@tool
+extends Resource
+## Ficha de um clipe de animação importado (um arquivo por clipe em assets/animations/clips/,
+## com o nome do clipe no jogo). Diz de qual arquivo baixado (Mixamo, em
+## assets/animations/mixamo/) ele vem e como o importador trata o movimento do corpo.
+## Arquivo novo sem ficha: o importador cria a ficha (com o nome padrão da Mixamo traduzido);
+## depois é só ajustar aqui e reimportar. Quem repete é decidido no conjunto (AnimSetDef.loop).
+## Carregada pelo caminho (sem class_name).
+
+const ROOT_MOTION_MODES := ["none", "ground", "land", "extract"]
+
+## Arquivo de origem dentro de assets/animations/mixamo/ (ex.: "Jogging.fbx").
+@export var source := ""
+## Nome do clipe no jogo (ex.: "Jog_Fwd_Loop"). É o que as fichas de conjunto (AnimSetDef) usam
+## nas ações, com o prefixo da biblioteca ("mixamo/Jog_Fwd_Loop").
+@export var clip := ""
+## Movimento vertical da bacia que vira movimento do corpo:
+## - none: nada muda.
+## - ground: pulo. A bacia não passa da altura de pé (quem sobe é a física) e o clipe marca o
+##   instante em que o pé sai do chão (o jogo dá o impulso ali, depois do agachamento).
+## - land: aterrissagem. Corta o começo (ainda no ar) e começa no contato com o chão.
+## - extract: escalada. A subida da bacia vira uma curva que a cápsula segue, na escala da borda.
+@export_enum("none", "ground", "land", "extract") var root_motion := "none"
+## Virada: o giro da bacia vira giro do corpo (os pés ficam plantados durante a virada).
+@export var root_yaw := false
+## Anotação livre (de onde veio, o que ajustar).
+@export_multiline var notes := ""

@@ -49,7 +49,7 @@ window/stretch/mode="canvas_items"
 
 [editor_plugins]
 
-enabled=PackedStringArray("res://addons/map_editor/plugin.cfg", "res://addons/item_editor/plugin.cfg")
+enabled=PackedStringArray("res://addons/map_editor/plugin.cfg", "res://addons/item_editor/plugin.cfg", "res://addons/anim_editor/plugin.cfg")
 
 [gui]
 

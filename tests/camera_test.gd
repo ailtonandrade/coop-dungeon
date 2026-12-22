@@ -10,6 +10,8 @@ const SECOND := 60
 var _frames := 0
 var _failed := false
 var _start := Vector3.ZERO
+var _cam_y := 0.0
+var _floor_y := 0.0
 
 
 func _process(_delta: float) -> bool:
@@ -88,6 +90,19 @@ func _process(_delta: float) -> bool:
 			var iso_forward := Vector3(0, 0, -1).rotated(Vector3.UP, deg_to_rad(45.0))
 			var iso_up: Vector2 = iso_map._direction_on_map(iso_forward)
 			_check(iso_up.distance_to(Vector2(0, -1)) < 0.15, "minimapa: na isométrica, o pra cima da tela é o pra cima do mapa (%s)" % iso_up)
+		SECOND + 200:
+			# Pulo na câmera de cima com 2 no sofá (o combo do J lá de cima já acabou): a câmera
+			# não sobe junto, senão o pulo some da tela.
+			_cam_y = _camera().global_position.y
+			_floor_y = _p1().global_position.y
+			_key(KEY_SPACE, true)
+		SECOND + 203:
+			_key(KEY_SPACE, false)
+		SECOND + 225:
+			var rise: float = _p1().global_position.y - _floor_y
+			var cam_rise: float = _camera().global_position.y - _cam_y
+			_check(rise > 0.5, "câmera de cima, 2 no sofá: P1 pula (subiu %.2f m)" % rise)
+			_check(cam_rise < 0.1, "a câmera de cima não sobe junto com o pulo (câmera %.2f m, herói %.2f m)" % [cam_rise, rise])
 			root.get_node("Settings").camera_mode = "iso"
 			print("CÂMERA: ", "FALHOU" if _failed else "OK")
 			quit(1 if _failed else 0)
