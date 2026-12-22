@@ -7,6 +7,9 @@ extends RefCounted
 ## de verde vivo. O chão verde do mapa vira mato morto e ganha entulho espalhado. As caixas ficam escondidas e a colisão delas continua valendo, então o mapa,
 ## a navegação e o editor não mudam. A escolha do modelo vem da posição: igual em todo mundo.
 
+## Classes novas pelo caminho (não pelo class_name): funciona mesmo com o editor ainda sem
+## registrar as classes depois de um git pull.
+const TerrainShape := preload("res://world/terrain.gd")
 const DIR := "res://assets/props/nature/"
 const DEAD_TREES := ["DeadTree_1", "DeadTree_3", "DeadTree_6"]
 const ROCKS := ["Rock_1", "Rock_2", "Rock_3", "Rock_4", "Rock_5"]
@@ -170,7 +173,7 @@ static func _scatter_rubble(ground: MeshInstance3D) -> void:
 		for i in multimesh.instance_count:
 			var at := Vector3(rng.randf_range(-0.5, 0.5) * size.x, 0.0, rng.randf_range(-0.5, 0.5) * size.y)
 			var spot := ground.global_transform * at
-			at.y = Terrain.height(spot.x, spot.z)
+			at.y = TerrainShape.height(spot.x, spot.z)
 			if _is_blocked(ground.global_transform * at, blocked):
 				continue
 			var grow := rng.randf_range(0.6, 1.2) * float(kind[1])

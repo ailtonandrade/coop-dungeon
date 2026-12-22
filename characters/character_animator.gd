@@ -23,7 +23,10 @@ var serial := 0
 
 var _anim: AnimationPlayer
 var _actions: Dictionary
-var _hit_react: HitReact
+## Classes novas pelo caminho (não pelo class_name): funciona mesmo com o editor ainda sem
+## registrar as classes depois de um git pull.
+const HitReactScript := preload("res://characters/hit_react.gd")
+var _hit_react: HitReactScript
 
 
 func _init(model: Node, anim_set: Dictionary) -> void:
@@ -35,7 +38,7 @@ func _init(model: Node, anim_set: Dictionary) -> void:
 		var skeletons := model.find_children("*", "Skeleton3D", true, false)
 		if not skeletons.is_empty():
 			ProceduralAnims.install(_anim, skeletons[0], model.get_path_to(skeletons[0]))
-			_hit_react = HitReact.new()
+			_hit_react = HitReactScript.new()
 			_hit_react.setup(skeletons[0])
 			skeletons[0].add_child(_hit_react)
 	# Bibliotecas extras (captura de movimento), depois das montadas por código (que mexem só

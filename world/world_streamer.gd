@@ -12,6 +12,11 @@ extends Node3D
 ## O primeiro carregamento e o destino de um teleporte são carregados na hora (load_now);
 ## os vizinhos chegam em segundo plano antes de alguém andar até eles.
 
+## Classes novas pelo caminho (não pelo class_name): funciona mesmo com o editor ainda sem
+## registrar as classes depois de um git pull.
+const TerrainShape := preload("res://world/terrain.gd")
+const Dresser := preload("res://world/nature_dresser.gd")
+
 signal chunk_loaded(key: String)
 signal chunk_unloaded(key: String)
 
@@ -180,7 +185,7 @@ func _spawn(key: String, scene: PackedScene) -> void:
 	# Posição antes de entrar na cena: o que nasce no bloco já nasce no lugar certo.
 	chunk.position = _path_and_origin(key)[1]
 	# Relevo do chão e peças descidas até ele (antes das edições do mundo, que já vêm na altura certa).
-	Terrain.shape_chunk(chunk)
+	TerrainShape.shape_chunk(chunk)
 	if not key.begins_with("i:"):
 		_add_edge_walls(chunk, key)
 	add_child(chunk)
@@ -188,7 +193,7 @@ func _spawn(key: String, scene: PackedScene) -> void:
 	for entry: Dictionary in NetService.edits_for(key):
 		WorldEdits.spawn(chunk, entry)
 	bake_navigation(chunk)
-	NatureDresser.dress(chunk)
+	Dresser.dress(chunk)
 	if batch_static:
 		StaticBatcher.batch(chunk, reaction_targets())
 	chunk_loaded.emit(key)
