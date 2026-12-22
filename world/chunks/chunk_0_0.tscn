@@ -1,19 +1,19 @@
-[gd_scene format=3 uid="uid://dilos8j2lccl3"]
+[gd_scene format=3]
 
 [ext_resource type="Texture2D" path="res://world/textures/ground_4d453d_615447.res" id="1_y326l"]
-[ext_resource type="Material" uid="uid://rfmxn2etcynf" path="res://world/materials/parede.tres" id="2_s6l2a"]
-[ext_resource type="Script" uid="uid://bbyjjd26mkvij" path="res://world/fade_occluder.gd" id="2_y326l"]
-[ext_resource type="PackedScene" uid="uid://cykmgapidtwdp" path="res://assets/props/Barrel.glb" id="3_t5grd"]
-[ext_resource type="PackedScene" uid="uid://cjysy3ae2mnrl" path="res://assets/props/Chest.glb" id="4_10agt"]
+[ext_resource type="Material" path="res://world/materials/parede.tres" id="2_s6l2a"]
+[ext_resource type="Script" path="res://world/fade_occluder.gd" id="2_y326l"]
+[ext_resource type="PackedScene" path="res://assets/props/Barrel.glb" id="3_t5grd"]
+[ext_resource type="PackedScene" path="res://assets/props/Chest.glb" id="4_10agt"]
 [ext_resource type="Material" path="res://world/materials/contrapiso.tres" id="4_xd5h5"]
-[ext_resource type="Script" uid="uid://c0oc2dd2qakp7" path="res://world/world_npc.gd" id="5_2772y"]
-[ext_resource type="MeshLibrary" uid="uid://by57umflys8r8" path="res://world/tiles/tiles.meshlib" id="5_y326l"]
-[ext_resource type="PackedScene" uid="uid://dpmlqyss4405t" path="res://assets/characters/Suit.glb" id="6_f5q74"]
-[ext_resource type="PackedScene" uid="uid://dmy2roidhlikd" path="res://assets/characters/Worker.glb" id="7_y8j3o"]
+[ext_resource type="Script" path="res://world/world_npc.gd" id="5_2772y"]
+[ext_resource type="MeshLibrary" path="res://world/tiles/tiles.meshlib" id="5_y326l"]
+[ext_resource type="PackedScene" path="res://assets/characters/Suit.glb" id="6_f5q74"]
+[ext_resource type="PackedScene" path="res://assets/characters/Worker.glb" id="7_y8j3o"]
 [ext_resource type="PackedScene" path="res://world/prefabs/poste_de_luz.tscn" id="8_8ynnr"]
-[ext_resource type="PackedScene" uid="uid://dt1dftory4r1p" path="res://assets/characters/Beach.glb" id="8_t0nbh"]
+[ext_resource type="PackedScene" path="res://assets/characters/Beach.glb" id="8_t0nbh"]
 [ext_resource type="PackedScene" path="res://world/prefabs/carro_quebrado.tscn" id="9_1j7j7"]
-[ext_resource type="PackedScene" uid="uid://biycfshaiffwe" path="res://assets/characters/King.glb" id="9_ud5yq"]
+[ext_resource type="PackedScene" path="res://assets/characters/King.glb" id="9_ud5yq"]
 [ext_resource type="PackedScene" path="res://world/prefabs/pilha_de_pneus.tscn" id="10_25cto"]
 [ext_resource type="PackedScene" path="res://world/prefabs/cone.tscn" id="13_cax8w"]
 [ext_resource type="PackedScene" path="res://world/prefabs/arbusto.tscn" id="14_0lrbf"]
@@ -41,7 +41,7 @@
 [ext_resource type="PackedScene" path="res://world/prefabs/zombie/vehicle_truck.tscn" id="34_h5tfs"]
 [ext_resource type="PackedScene" path="res://world/prefabs/zombie/watertower.tscn" id="34_tst6q"]
 [ext_resource type="PackedScene" path="res://world/prefabs/downtown/brick_cornercolumn_center.tscn" id="35_6mv5i"]
-[ext_resource type="Texture2D" uid="uid://7ia2la3834x8" path="res://world/textures/contrapiso.png" id="35_tst6q"]
+[ext_resource type="Texture2D" path="res://world/textures/contrapiso.png" id="35_tst6q"]
 [ext_resource type="PackedScene" path="res://world/prefabs/downtown/brick_inset.tscn" id="36_6mv5i"]
 [ext_resource type="PackedScene" path="res://world/prefabs/zombie/street_straight.tscn" id="36_q861x"]
 [ext_resource type="PackedScene" path="res://world/prefabs/downtown/brick_cornercolumn_top.tscn" id="37_q861x"]
@@ -52,7 +52,7 @@
 [ext_resource type="PackedScene" path="res://world/prefabs/zombie/trafficcone_2.tscn" id="40_mpuvm"]
 [ext_resource type="PackedScene" path="res://world/prefabs/zombie/container_red.tscn" id="40_ph1nh"]
 [ext_resource type="PackedScene" path="res://world/prefabs/pallet.tscn" id="41_6komr"]
-[ext_resource type="Script" uid="uid://b6ij75nosxtdt" path="res://world/container_item.gd" id="41_mpuvm"]
+[ext_resource type="Script" path="res://world/container_item.gd" id="41_mpuvm"]
 [ext_resource type="PackedScene" path="res://world/prefabs/historia/documento_da_historia.tscn" id="42_6komr"]
 [ext_resource type="PackedScene" path="res://world/prefabs/placa_neon.tscn" id="45_6komr"]
 [ext_resource type="PackedScene" path="res://world/prefabs/downtown/alambrado_10m.tscn" id="46_0kiek"]
@@ -63,8 +63,9 @@
 [ext_resource type="PackedScene" path="res://world/prefabs/downtown/prop_drain.tscn" id="51_50sjo"]
 [ext_resource type="PackedScene" path="res://world/prefabs/downtown/prop_manholecover.tscn" id="52_eg8je"]
 [ext_resource type="PackedScene" path="res://world/prefabs/downtown/roof_2x2.tscn" id="53_oq4o0"]
-[ext_resource type="PackedScene" path="res://world/prefabs/downtown/alambrado_5m.tscn" id="54_jamw5"]
 [ext_resource type="PackedScene" path="res://world/prefabs/zombie/firehydrant.tscn" id="55_7rcjf"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/cinderblock.tscn" id="56_sq5yo"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/trashbag_1.tscn" id="57_o5no6"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_7rcjf"]
 geometry_collision_mask = 1
@@ -1621,17 +1622,53 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.445068, 0.24, 40.540863)
 [node name="god_1793974189_1370" parent="Navigation" unique_id=128055867 instance=ExtResource("53_oq4o0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 1.02, 26)
 
-[node name="god_1793974849_1340" parent="Navigation" unique_id=355817096 instance=ExtResource("47_u05kh")]
-transform = Transform3D(-9.934766e-08, 0, 1, 0, 1, 0, -1, 0, -9.934766e-08, 51.55, 0.12, 42.5)
-
-[node name="god_1793974849_9477" parent="Navigation" unique_id=570443991 instance=ExtResource("47_u05kh")]
-transform = Transform3D(-9.934766e-08, 0, 1, 0, 1, 0, -1, 0, -9.934766e-08, 51.45, 0.12, 42.5)
-
-[node name="god_1793974855_3651" parent="Navigation" unique_id=111260157 instance=ExtResource("54_jamw5")]
-transform = Transform3D(-9.934766e-08, 0, 1, 0, 1, 0, -1, 0, -9.934766e-08, 51.55, 0.12, 37.5)
-
 [node name="god_1793974886_1829" parent="Navigation" unique_id=1764873621 instance=ExtResource("55_7rcjf")]
 transform = Transform3D(0.70710677, 0, 0.70710677, 0, 1, 0, -0.70710677, 0, 0.70710677, 33.963875, 0.22000998, 35.583565)
+
+[node name="Cenario" type="Node3D" parent="Navigation" unique_id=1310829425]
+
+[node name="StreetStraight_9" parent="Navigation/Cenario" unique_id=1162018283 instance=ExtResource("36_q861x")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 51.5, 0.1, 40.5)
+
+[node name="StreetStraight_10" parent="Navigation/Cenario" unique_id=944091039 instance=ExtResource("36_q861x")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 59.5, 0.1, 40.5)
+
+[node name="Alambrado10m_78" parent="Navigation/Cenario" unique_id=1353373745 instance=ExtResource("46_0kiek")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 0, 6)
+
+[node name="Alambrado10m_91" parent="Navigation/Cenario" unique_id=2063046038 instance=ExtResource("46_0kiek")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 56, 0, 11)
+
+[node name="Alambrado10m_93" parent="Navigation/Cenario" unique_id=1216363275 instance=ExtResource("46_0kiek")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 56, 0, 21)
+
+[node name="Alambrado10m_95" parent="Navigation/Cenario" unique_id=1320504760 instance=ExtResource("46_0kiek")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 56, 0, 31)
+
+[node name="LetreiroNeon_97" parent="Navigation/Cenario" unique_id=694104374 instance=ExtResource("22_1j7j7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 61, 0, 37.5)
+text = "FERRO-VELHO"
+color = Color(1, 0.55, 0.15, 1)
+icon = "chave"
+stand = true
+
+[node name="Trafficbarrier2_98" parent="Navigation/Cenario" unique_id=761851484 instance=ExtResource("32_2rhxj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.5, 0, 38)
+
+[node name="Cinderblock_132" parent="Navigation/Cenario" unique_id=1152183862 instance=ExtResource("56_sq5yo")]
+transform = Transform3D(-0.76101094, 0, -0.648739, 0, 1, 0, 0.648739, 0, -0.76101094, 63.246067, 0, 26.619095)
+
+[node name="Couch_149" parent="Navigation/Cenario" unique_id=1067570354 instance=ExtResource("27_0nkr3")]
+transform = Transform3D(-0.9210101, 0, 0.38953868, 0, 1, 0, -0.38953868, 0, -0.9210101, 59.08467, 0, 23.460066)
+
+[node name="Trashbag1_156" parent="Navigation/Cenario" unique_id=1348117293 instance=ExtResource("57_o5no6")]
+transform = Transform3D(-0.1925367, 0, -0.9812898, 0, 1, 0, 0.9812898, 0, -0.1925367, 62.83108, 0, 29.912144)
+
+[node name="Barrel_164" parent="Navigation/Cenario" unique_id=1165192732 instance=ExtResource("27_14m0m")]
+transform = Transform3D(0.97429556, 0, -0.22527346, 0, 1, 0, 0.22527346, 0, 0.97429556, 59.882404, 0, 20.106495)
+
+[node name="Barrel_169" parent="Navigation/Cenario" unique_id=659809513 instance=ExtResource("27_14m0m")]
+transform = Transform3D(0.9966019, 0, -0.082369186, 0, 1, 0, 0.082369186, 0, 0.9966019, 60.198925, 0, 31.961996)
 
 [node name="Npc_Sr_Gouveia" type="Node3D" parent="." unique_id=1417754578]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14, 0, 12.5)

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Vehicles/glTF/Vehicle_Pickup_Armored.gltf" id="1_8ke8p"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ywoei"]
+size = Vector3(2.6500416, 1.9972607, 5.505471)
+
+[node name="VehiclePickupArmored" type="StaticBody3D" unique_id=985550236]
+metadata/prop_def = "res://world/props/vehicle_pickup_armored.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=240751209 instance=ExtResource("1_8ke8p")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 2.3841858e-07, 0.005935788, -0.15560961)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=572043690]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.99863034, 0)
+shape = SubResource("BoxShape3D_ywoei")

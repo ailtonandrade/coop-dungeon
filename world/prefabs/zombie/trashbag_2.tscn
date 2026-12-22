@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Environment/glTF/TrashBag_2.gltf" id="1_7f624"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_xqvwt"]
+size = Vector3(0.9060912, 0.5300144, 0.52431715)
+
+[node name="TrashBag2" type="StaticBody3D" unique_id=1064754127]
+metadata/prop_def = "res://world/props/trashbag_2.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=1133930691 instance=ExtResource("1_7f624")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.035533458, 0.008186545, -0.025441557)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=2115734677]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2650072, 0)
+shape = SubResource("BoxShape3D_xqvwt")

@@ -44,7 +44,7 @@ static func dress(chunk: Node3D) -> int:
 			count += int(_dress_rock(node as Node3D))
 		elif node_name.begins_with("Arbusto"):
 			count += int(_dress_bush(node as Node3D))
-		elif node is MeshInstance3D and (node as MeshInstance3D).mesh is PlaneMesh:
+		elif node is MeshInstance3D and ((node as MeshInstance3D).mesh is PlaneMesh or node.has_meta("terrain_plane")):
 			count += int(_dress_ground(node as MeshInstance3D))
 	return count
 
@@ -75,13 +75,12 @@ static func _dress_ground(ground: MeshInstance3D) -> bool:
 	return true
 
 
-## Chão de deserto: verde vira mato morto (não tem água no mundo) e tudo puxa para areia e
-## terra quente, como o ferro-velho de sol forte da referência.
+## Chão seco: verde vira mato morto (não tem água no mundo), puxado para poeira cinza-oliva.
 static func _dry(color: Color) -> Color:
 	var gray := (color.r + color.g + color.b) / 3.0
-	var sand := Color(gray * 1.32, gray * 1.0, gray * 0.66)
+	var dust := Color(gray * 1.1, gray * 1.04, gray * 0.88)
 	var green := color.g > color.r * 1.1 and color.g > color.b * 1.1
-	return sand.lerp(color, 0.08 if green else 0.3)
+	return dust.lerp(color, 0.12 if green else 0.5)
 
 
 static func _average_color(texture: Texture2D) -> Color:
@@ -141,7 +140,8 @@ static func _scatter_rubble(ground: MeshInstance3D) -> void:
 	var count: int = RUBBLE_PER_CHUNK.get(Settings.graphics_quality, 60)
 	if count <= 0:
 		return
-	var size := (ground.mesh as PlaneMesh).size
+	var plane: PlaneMesh = ground.get_meta("terrain_plane", ground.mesh)
+	var size := plane.size
 	var rng := RandomNumberGenerator.new()
 	rng.seed = absi(hash(Vector2i(roundi(ground.global_position.x), roundi(ground.global_position.z))))
 	var blocked := _blocked_areas(ground)
@@ -169,6 +169,8 @@ static func _scatter_rubble(ground: MeshInstance3D) -> void:
 		var placed: Array[Transform3D] = []
 		for i in multimesh.instance_count:
 			var at := Vector3(rng.randf_range(-0.5, 0.5) * size.x, 0.0, rng.randf_range(-0.5, 0.5) * size.y)
+			var spot := ground.global_transform * at
+			at.y = Terrain.height(spot.x, spot.z)
 			if _is_blocked(ground.global_transform * at, blocked):
 				continue
 			var grow := rng.randf_range(0.6, 1.2) * float(kind[1])

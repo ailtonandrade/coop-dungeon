@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/props/packs/DownTown/Building_Small_1.gltf" id="1_hr010"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_7181f"]
+
+[resource]
+script = ExtResource("2_7181f")
+id = "building_small_1"
+display_name = "Building Small 1"
+model = ExtResource("1_hr010")
+kind = "estrutura"

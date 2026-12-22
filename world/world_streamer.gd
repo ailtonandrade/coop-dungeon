@@ -179,6 +179,8 @@ func _spawn(key: String, scene: PackedScene) -> void:
 	chunk.name = "Chunk_" + key.replace(",", "_").replace(":", "_")
 	# Posição antes de entrar na cena: o que nasce no bloco já nasce no lugar certo.
 	chunk.position = _path_and_origin(key)[1]
+	# Relevo do chão e peças descidas até ele (antes das edições do mundo, que já vêm na altura certa).
+	Terrain.shape_chunk(chunk)
 	if not key.begins_with("i:"):
 		_add_edge_walls(chunk, key)
 	add_child(chunk)

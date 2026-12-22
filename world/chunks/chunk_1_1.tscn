@@ -607,6 +607,8 @@ cell_size = Vector3(1, 1, 1)
 cell_center_y = false
 collision_mask = 0
 
+[node name="Cenario" type="Node3D" parent="Navigation" unique_id=1879622667]
+
 [node name="Spawner_0" type="Marker3D" parent="." unique_id=1430295162]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 5.1144342, 0, 53.565693)
 script = ExtResource("5_myyll")

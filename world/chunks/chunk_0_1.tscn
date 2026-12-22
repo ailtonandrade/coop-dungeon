@@ -613,6 +613,8 @@ collision_mask = 0
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.914587, 0, 24.94625)
 area_id = "patio_conteiner_1"
 
+[node name="Cenario" type="Node3D" parent="Navigation" unique_id=1843846581]
+
 [node name="Spawner_0" type="Marker3D" parent="." unique_id=255095711]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 28.556631, 0, 27.052956)
 script = ExtResource("6_ww84g")

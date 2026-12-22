@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/props/packs/DownTown/Building_Medium_2_001.gltf" id="1_ek6tj"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_fidwy"]
+size = Vector3(15.055683, 25.00866, 13.055681)
+
+[node name="BuildingMedium2001" type="StaticBody3D" unique_id=372093825]
+metadata/prop_def = "res://world/props/building_medium_2_001.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=164886791 instance=ExtResource("1_ek6tj")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 3.8146973e-05, 0.010275148, 5.959819)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1328169413]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 12.50433, 0)
+shape = SubResource("BoxShape3D_fidwy")

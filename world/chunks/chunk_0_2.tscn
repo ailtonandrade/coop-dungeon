@@ -6,6 +6,12 @@
 [ext_resource type="PackedScene" path="res://assets/props/Chest.glb" id="4_dxa0p"]
 [ext_resource type="Script" path="res://world/creature_spawner.gd" id="5_68x3s"]
 [ext_resource type="MeshLibrary" path="res://world/tiles/tiles.meshlib" id="5_px156"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/street_straight.tscn" id="6_p5adq"]
+[ext_resource type="PackedScene" path="res://world/prefabs/downtown/building_large_2.tscn" id="7_svosr"]
+[ext_resource type="PackedScene" path="res://world/prefabs/casa_grande.tscn" id="8_1sry1"]
+[ext_resource type="PackedScene" path="res://world/prefabs/downtown/building_small_1.tscn" id="9_prr0l"]
+[ext_resource type="PackedScene" path="res://world/prefabs/casa_pequena.tscn" id="10_mt31l"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/vehicle_truck.tscn" id="11_xnn8g"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_6x6c4"]
 geometry_collision_mask = 1
@@ -40,24 +46,6 @@ albedo_color = Color(0.16, 0.46333787, 0.16, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_jm58u"]
 size = Vector3(2, 1.6, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_ceui1"]
-size = Vector3(0.45, 2.531464, 0.45)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_dxa0p"]
-albedo_color = Color(0.4, 0.27, 0.16, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_dsk4r"]
-size = Vector3(0.45, 2.531464, 0.45)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_yp6fs"]
-size = Vector3(2, 1.6, 2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_68x3s"]
-albedo_color = Color(0.16, 0.4527554, 0.16, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_w6u5g"]
-size = Vector3(2, 1.6, 2)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_bqj42"]
 size = Vector3(0.45, 2.3770587, 0.45)
 
@@ -76,24 +64,6 @@ albedo_color = Color(0.16, 0.43221134, 0.16, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_ibi47"]
 size = Vector3(2, 1.6, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_h6key"]
-size = Vector3(0.45, 2.720105, 0.45)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_p5adq"]
-albedo_color = Color(0.4, 0.27, 0.16, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_jn7ym"]
-size = Vector3(0.45, 2.720105, 0.45)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_2mfqt"]
-size = Vector3(2, 1.6, 2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_svosr"]
-albedo_color = Color(0.16, 0.4561333, 0.16, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_0iqtn"]
-size = Vector3(2, 1.6, 2)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_k6urt"]
 size = Vector3(0.45, 2.583918, 0.45)
 
@@ -110,42 +80,6 @@ size = Vector3(2, 1.6, 2)
 albedo_color = Color(0.16, 0.41823217, 0.16, 1)
 
 [sub_resource type="BoxMesh" id="BoxMesh_nbrur"]
-size = Vector3(2, 1.6, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_egleg"]
-size = Vector3(0.45, 2.623611, 0.45)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_mt31l"]
-albedo_color = Color(0.4, 0.27, 0.16, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_y5hqg"]
-size = Vector3(0.45, 2.623611, 0.45)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_2nlvy"]
-size = Vector3(2, 1.6, 2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_xnn8g"]
-albedo_color = Color(0.16, 0.3618716, 0.16, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_csjuw"]
-size = Vector3(2, 1.6, 2)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_5whw7"]
-size = Vector3(0.45, 2.4450538, 0.45)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_jm58u"]
-albedo_color = Color(0.4, 0.27, 0.16, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_xckvx"]
-size = Vector3(0.45, 2.4450538, 0.45)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_37vjy"]
-size = Vector3(2, 1.6, 2)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_ceui1"]
-albedo_color = Color(0.16, 0.49638653, 0.16, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_rplp1"]
 size = Vector3(2, 1.6, 2)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_m1h01"]
@@ -202,33 +136,6 @@ albedo_color = Color(0.16, 0.44823545, 0.16, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_2r2es"]
 size = Vector3(2, 1.6, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_46p84"]
-size = Vector3(1.7273324, 0.96260166, 1.391147)
-
-[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7pgtq"]
-albedo_color = Color(0.5, 0.5, 0.52, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_y3evo"]
-size = Vector3(1.7273324, 0.96260166, 1.391147)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_kx6be"]
-size = Vector3(1.4373026, 1.6982931, 2.6338768)
-
-[sub_resource type="BoxMesh" id="BoxMesh_ee4dn"]
-size = Vector3(1.4373026, 1.6982931, 2.6338768)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_7xjhu"]
-size = Vector3(2.266819, 1.7032063, 1.6061699)
-
-[sub_resource type="BoxMesh" id="BoxMesh_arslb"]
-size = Vector3(2.266819, 1.7032063, 1.6061699)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_6sis6"]
-size = Vector3(2.3170948, 1.6494489, 2.77737)
-
-[sub_resource type="BoxMesh" id="BoxMesh_i0y8r"]
-size = Vector3(2.3170948, 1.6494489, 2.77737)
-
 [sub_resource type="BoxShape3D" id="BoxShape3D_mh0tp"]
 size = Vector3(0.7041178, 1.1449082, 0.70411783)
 
@@ -282,34 +189,6 @@ shape = SubResource("BoxShape3D_mt31l")
 material_override = SubResource("StandardMaterial3D_xg5xl")
 mesh = SubResource("BoxMesh_jm58u")
 
-[node name="Tree_36_44" type="Node3D" parent="Navigation" unique_id=64219743]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 36.434315, 0, 44.604053)
-script = ExtResource("2_px156")
-see_through = 0.6
-
-[node name="Trunk" type="StaticBody3D" parent="Navigation/Tree_36_44" unique_id=99348631]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.265732, 0)
-metadata/tree = true
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Tree_36_44/Trunk" unique_id=941957917]
-shape = SubResource("BoxShape3D_ceui1")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Tree_36_44/Trunk" unique_id=1192077540]
-material_override = SubResource("StandardMaterial3D_dxa0p")
-mesh = SubResource("BoxMesh_dsk4r")
-
-[node name="Crown" type="StaticBody3D" parent="Navigation/Tree_36_44" unique_id=668846172]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.4314642, 0)
-collision_layer = 8
-collision_mask = 0
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Tree_36_44/Crown" unique_id=304596942]
-shape = SubResource("BoxShape3D_yp6fs")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Tree_36_44/Crown" unique_id=1435668710]
-material_override = SubResource("StandardMaterial3D_68x3s")
-mesh = SubResource("BoxMesh_w6u5g")
-
 [node name="Tree_50_37" type="Node3D" parent="Navigation" unique_id=1434759928]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50.910698, 0, 37.733807)
 script = ExtResource("2_px156")
@@ -338,34 +217,6 @@ shape = SubResource("BoxShape3D_tk3ql")
 material_override = SubResource("StandardMaterial3D_23k2l")
 mesh = SubResource("BoxMesh_ibi47")
 
-[node name="Tree_35_33" type="Node3D" parent="Navigation" unique_id=469975033]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 35.464844, 0, 33.739777)
-script = ExtResource("2_px156")
-see_through = 0.6
-
-[node name="Trunk" type="StaticBody3D" parent="Navigation/Tree_35_33" unique_id=2086053250]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3600525, 0)
-metadata/tree = true
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Tree_35_33/Trunk" unique_id=1563065594]
-shape = SubResource("BoxShape3D_h6key")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Tree_35_33/Trunk" unique_id=1934667589]
-material_override = SubResource("StandardMaterial3D_p5adq")
-mesh = SubResource("BoxMesh_jn7ym")
-
-[node name="Crown" type="StaticBody3D" parent="Navigation/Tree_35_33" unique_id=953674984]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.620105, 0)
-collision_layer = 8
-collision_mask = 0
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Tree_35_33/Crown" unique_id=1308387460]
-shape = SubResource("BoxShape3D_2mfqt")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Tree_35_33/Crown" unique_id=418257172]
-material_override = SubResource("StandardMaterial3D_svosr")
-mesh = SubResource("BoxMesh_0iqtn")
-
 [node name="Tree_18_50" type="Node3D" parent="Navigation" unique_id=276599968]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 18.477007, 0, 50.620277)
 script = ExtResource("2_px156")
@@ -393,62 +244,6 @@ shape = SubResource("BoxShape3D_8bt5m")
 [node name="Mesh" type="MeshInstance3D" parent="Navigation/Tree_18_50/Crown" unique_id=904473481]
 material_override = SubResource("StandardMaterial3D_prr0l")
 mesh = SubResource("BoxMesh_nbrur")
-
-[node name="Tree_56_46" type="Node3D" parent="Navigation" unique_id=1354625912]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.935772, 0, 46.93219)
-script = ExtResource("2_px156")
-see_through = 0.6
-
-[node name="Trunk" type="StaticBody3D" parent="Navigation/Tree_56_46" unique_id=1344345885]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3118055, 0)
-metadata/tree = true
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Tree_56_46/Trunk" unique_id=1497418492]
-shape = SubResource("BoxShape3D_egleg")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Tree_56_46/Trunk" unique_id=847985104]
-material_override = SubResource("StandardMaterial3D_mt31l")
-mesh = SubResource("BoxMesh_y5hqg")
-
-[node name="Crown" type="StaticBody3D" parent="Navigation/Tree_56_46" unique_id=728206462]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.523611, 0)
-collision_layer = 8
-collision_mask = 0
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Tree_56_46/Crown" unique_id=715677678]
-shape = SubResource("BoxShape3D_2nlvy")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Tree_56_46/Crown" unique_id=1889476169]
-material_override = SubResource("StandardMaterial3D_xnn8g")
-mesh = SubResource("BoxMesh_csjuw")
-
-[node name="Tree_56_33" type="Node3D" parent="Navigation" unique_id=2083975651]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.742737, 0, 33.597134)
-script = ExtResource("2_px156")
-see_through = 0.6
-
-[node name="Trunk" type="StaticBody3D" parent="Navigation/Tree_56_33" unique_id=303176161]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.2225269, 0)
-metadata/tree = true
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Tree_56_33/Trunk" unique_id=1527878260]
-shape = SubResource("BoxShape3D_5whw7")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Tree_56_33/Trunk" unique_id=1525306892]
-material_override = SubResource("StandardMaterial3D_jm58u")
-mesh = SubResource("BoxMesh_xckvx")
-
-[node name="Crown" type="StaticBody3D" parent="Navigation/Tree_56_33" unique_id=1146069311]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 3.345054, 0)
-collision_layer = 8
-collision_mask = 0
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Tree_56_33/Crown" unique_id=1157407079]
-shape = SubResource("BoxShape3D_37vjy")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Tree_56_33/Crown" unique_id=1184500527]
-material_override = SubResource("StandardMaterial3D_ceui1")
-mesh = SubResource("BoxMesh_rplp1")
 
 [node name="Tree_24_47" type="Node3D" parent="Navigation" unique_id=1225554432]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 24.210537, 0, 47.451427)
@@ -534,46 +329,6 @@ shape = SubResource("BoxShape3D_6b04n")
 material_override = SubResource("StandardMaterial3D_bqj42")
 mesh = SubResource("BoxMesh_2r2es")
 
-[node name="Rock_0" type="StaticBody3D" parent="Navigation" unique_id=964932671]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.81893, 0.48130083, 19.53513)
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Rock_0" unique_id=196976347]
-shape = SubResource("BoxShape3D_46p84")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Rock_0" unique_id=908044097]
-material_override = SubResource("StandardMaterial3D_7pgtq")
-mesh = SubResource("BoxMesh_y3evo")
-
-[node name="Rock_1" type="StaticBody3D" parent="Navigation" unique_id=210908646]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 16.710167, 0.84914654, 37.346584)
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Rock_1" unique_id=1607412857]
-shape = SubResource("BoxShape3D_kx6be")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Rock_1" unique_id=716701794]
-material_override = SubResource("StandardMaterial3D_7pgtq")
-mesh = SubResource("BoxMesh_ee4dn")
-
-[node name="Rock_2" type="StaticBody3D" parent="Navigation" unique_id=1003379419]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 43.109936, 0.85160315, 33.6697)
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Rock_2" unique_id=913883729]
-shape = SubResource("BoxShape3D_7xjhu")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Rock_2" unique_id=573196518]
-material_override = SubResource("StandardMaterial3D_7pgtq")
-mesh = SubResource("BoxMesh_arslb")
-
-[node name="Rock_3" type="StaticBody3D" parent="Navigation" unique_id=1468128101]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 17.545017, 0.82472444, 49.06004)
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Rock_3" unique_id=1845045446]
-shape = SubResource("BoxShape3D_6sis6")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Rock_3" unique_id=422224589]
-material_override = SubResource("StandardMaterial3D_7pgtq")
-mesh = SubResource("BoxMesh_i0y8r")
-
 [node name="Barrel_15_7" type="StaticBody3D" parent="Navigation" unique_id=1775280943]
 transform = Transform3D(0.97690606, 0, -0.2136693, 0, 1, 0, 0.2136693, 0, 0.97690606, 15.252436, 0, 7.8043284)
 
@@ -606,6 +361,50 @@ mesh_library = ExtResource("5_px156")
 cell_size = Vector3(1, 1, 1)
 cell_center_y = false
 collision_mask = 0
+
+[node name="Cenario" type="Node3D" parent="Navigation" unique_id=1536021220]
+
+[node name="StreetStraight_28" parent="Navigation/Cenario" unique_id=538976007 instance=ExtResource("6_p5adq")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.5, 0.1, 24.5)
+
+[node name="StreetStraight_29" parent="Navigation/Cenario" unique_id=253738800 instance=ExtResource("6_p5adq")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 11.5, 0.1, 24.5)
+
+[node name="StreetStraight_30" parent="Navigation/Cenario" unique_id=580649632 instance=ExtResource("6_p5adq")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 19.5, 0.1, 24.5)
+
+[node name="StreetStraight_31" parent="Navigation/Cenario" unique_id=277555314 instance=ExtResource("6_p5adq")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 27.5, 0.1, 24.5)
+
+[node name="StreetStraight_32" parent="Navigation/Cenario" unique_id=676794124 instance=ExtResource("6_p5adq")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 35.5, 0.1, 24.5)
+
+[node name="StreetStraight_33" parent="Navigation/Cenario" unique_id=937459930 instance=ExtResource("6_p5adq")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 43.5, 0.1, 24.5)
+
+[node name="StreetStraight_34" parent="Navigation/Cenario" unique_id=278240681 instance=ExtResource("6_p5adq")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 51.5, 0.1, 24.5)
+
+[node name="StreetStraight_35" parent="Navigation/Cenario" unique_id=155857204 instance=ExtResource("6_p5adq")]
+transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 59.5, 0.1, 24.5)
+
+[node name="BuildingLarge2_180" parent="Navigation/Cenario" unique_id=1106200705 instance=ExtResource("7_svosr")]
+transform = Transform3D(0.9996929, 0, -0.024779623, 0, 1, 0, 0.024779623, 0, 0.9996929, 6, 0, 40.075516)
+
+[node name="CasaGrande_181" parent="Navigation/Cenario" unique_id=511740446 instance=ExtResource("8_1sry1")]
+transform = Transform3D(-0.9987862, 0, 0.049255848, 0, 1, 0, -0.049255848, 0, -0.9987862, 24, 0, 12.709927)
+
+[node name="BuildingSmall1_182" parent="Navigation/Cenario" unique_id=973638142 instance=ExtResource("9_prr0l")]
+transform = Transform3D(0.9997279, 0, 0.023325318, 0, 1, 0, -0.023325318, 0, 0.9997279, 42, 0, 38.911346)
+
+[node name="CasaPequena_183" parent="Navigation/Cenario" unique_id=1352440009 instance=ExtResource("10_mt31l")]
+transform = Transform3D(-0.9993285, 0, -0.036641587, 0, 1, 0, 0.036641587, 0, -0.9993285, 60, 0, 13.837463)
+
+[node name="BuildingSmall1_184" parent="Navigation/Cenario" unique_id=1542160938 instance=ExtResource("9_prr0l")]
+transform = Transform3D(0.9995675, 0, 0.029407669, 0, 1, 0, -0.029407669, 0, 0.9995675, 60, 0, 38.94807)
+
+[node name="VehicleTruck_362" parent="Navigation/Cenario" unique_id=2085244866 instance=ExtResource("11_xnn8g")]
+transform = Transform3D(-0.9866787, 0, -0.16268116, 0, 1, 0, 0.16268116, 0, -0.9866787, 11.330719, 0, 17.60344)
 
 [node name="Spawner_0" type="Marker3D" parent="." unique_id=179785666]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 45.70466, 0, 55.076443)

@@ -100,7 +100,7 @@ func _debug_spawn_point(default: Vector3) -> Vector3:
 func _build_environment() -> void:
 	var env := Environment.new()
 	env.background_mode = Environment.BG_COLOR
-	# Clima de ferro-velho no deserto: sol quente, sombra azulada e neon que brilha (glow).
+	# Clima de ferro-velho: céu de poluição, luz fria e neon que brilha (glow).
 	env.background_color = Color(0.05, 0.05, 0.08)
 	env.ambient_light_source = Environment.AMBIENT_SOURCE_COLOR
 	env.ambient_light_color = Color(0.5, 0.52, 0.68)
@@ -120,14 +120,13 @@ func _build_environment() -> void:
 	# Cor de mundo doente, de leve: um pouco menos de saturação, sombras puxando para um verde de
 	# mofo e os claros num amarelo de poeira (o neon continua vivo por cima).
 	env.adjustment_enabled = true
-	env.adjustment_saturation = 1.12
-	env.adjustment_contrast = 1.08
-	env.adjustment_brightness = 1.0
-	# Estilizado de deserto: sombras puxando pro roxo-azulado, claros quentes de sol.
+	env.adjustment_saturation = 0.85
+	env.adjustment_contrast = 1.06
+	env.adjustment_brightness = 0.97
 	var grade := Gradient.new()
-	grade.set_color(0, Color(0.03, 0.02, 0.07))
-	grade.set_color(1, Color(1.0, 0.95, 0.84))
-	grade.add_point(0.45, Color(0.47, 0.42, 0.38))
+	grade.set_color(0, Color(0.02, 0.04, 0.035))
+	grade.set_color(1, Color(0.93, 0.9, 0.8))
+	grade.add_point(0.45, Color(0.4, 0.42, 0.37))
 	var grade_texture := GradientTexture1D.new()
 	grade_texture.gradient = grade
 	env.adjustment_color_correction = grade_texture
