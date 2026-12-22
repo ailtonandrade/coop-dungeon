@@ -84,19 +84,30 @@ func update(delta: float, velocity: Vector2, desired: Vector2, forward_only: boo
 	var best := -1
 	var best_cost := INF
 	var frames: Array = _bank.frames
-	for i in frames.size():
-		var f: Dictionary = frames[i]
-		if forward_only and not f.forward:
+	# A parte da velocidade é a mesma em todos os quadros de um clipe: calcula por clipe, olha
+	# os clipes do mais promissor para o menos e pula os que já perdem só pela velocidade.
+	# (Na prática olha 1 a 3 clipes: dá para usar em muitos bonecos ao mesmo tempo.)
+	var order := []
+	for clip_name: String in _bank.starts:
+		if forward_only and not _bank.forward[clip_name]:
 			continue
-		var cost := _cost(f, now, aim)
-		if cost < best_cost:
-			best_cost = cost
-			best = i
+		order.append([_velocity_cost(_bank.velocities[clip_name], aim), clip_name])
+	order.sort_custom(func(a: Array, b: Array) -> bool: return a[0] < b[0])
+	var current_pose: PackedFloat32Array = (frames[now] as Dictionary).pose if now >= 0 else PackedFloat32Array()
+	for entry: Array in order:
+		if entry[0] >= best_cost:
+			break
+		var span: Vector2i = _bank.starts[entry[1]]
+		for i in range(span.x, span.y + 1):
+			var cost: float = entry[0] + _pose_cost((frames[i] as Dictionary).pose, current_pose)
+			if cost < best_cost:
+				best_cost = cost
+				best = i
 	if best < 0:
 		return false
 	var chosen: Dictionary = frames[best]
 	if now >= 0:
-		var stay := _cost(frames[now], now, aim)
+		var stay := _velocity_cost(frames[now].velocity, aim)
 		var same_spot: bool = frames[now].clip == chosen.clip and absf(frames[now].time - chosen.time) < 0.25
 		if same_spot or best_cost > stay - SWITCH_GAIN:
 			return false
@@ -139,28 +150,26 @@ func _current_frame() -> int:
 	return clampi(index, range_.x, range_.y)
 
 
-func _cost(f: Dictionary, now: int, aim: Vector2) -> float:
-	var cost := 0.0
-	if now >= 0:
-		var a: PackedFloat32Array = f.pose
-		var b: PackedFloat32Array = (_bank.frames[now] as Dictionary).pose
-		var scale: PackedFloat32Array = _bank.scale
-		var pose := 0.0
-		for k in a.size():
-			var d := (a[k] - b[k]) / scale[k]
-			pose += d * d
-		cost += W_POSE * sqrt(pose / a.size())
-	# Velocidade: o clipe pode tocar entre MIN_RATE e MAX_RATE, então conta a mais próxima.
-	var v: Vector2 = f.velocity
+## Diferença de pose (pés), com as características já divididas pela escala no banco.
+static func _pose_cost(a: PackedFloat32Array, b: PackedFloat32Array) -> float:
+	if b.is_empty():
+		return 0.0
+	var pose := 0.0
+	for k in a.size():
+		var d := a[k] - b[k]
+		pose += d * d
+	return W_POSE * sqrt(pose / a.size())
+
+
+## Quanto a velocidade do clipe fica longe da pedida (o clipe toca entre MIN_RATE e o máximo,
+## com passada esticada no andar: conta a mais próxima).
+static func _velocity_cost(v: Vector2, aim: Vector2) -> float:
 	var reach := aim
 	if v.length() > 0.1:
 		var stretch := MAX_STRIDE if v.length() < 1.5 else 1.0
 		var fit := clampf(aim.dot(v) / v.length_squared(), MIN_RATE, _max_rate(v.length()) * stretch)
 		reach = aim - v * fit
-	elif aim.length() > 0.0:
-		reach = aim
-	cost += W_VELOCITY * reach.length()
-	return cost
+	return W_VELOCITY * reach.length()
 
 
 ## Banco: para cada quadro, posição e velocidade dos pés (relativas à bacia, no chão) e a
@@ -215,7 +224,17 @@ static func _build(anim: AnimationPlayer, skeleton: Skeleton3D, clips: Dictionar
 		for f: Dictionary in frames:
 			variance += pow(f.pose[k] - mean, 2.0)
 		scale[k] = maxf(sqrt(variance / frames.size()), 0.02)
-	return {"frames": frames, "starts": starts, "speeds": speeds, "scale": scale, "speed_scale": top_speed}
+	for f: Dictionary in frames:
+		var pose: PackedFloat32Array = f.pose
+		for k in dims:
+			pose[k] /= scale[k]
+		f.pose = pose
+	var velocities := {}
+	var forward := {}
+	for f: Dictionary in frames:
+		velocities[f.clip] = f.velocity
+		forward[f.clip] = f.forward
+	return {"frames": frames, "starts": starts, "speeds": speeds, "scale": scale, "speed_scale": top_speed, "velocities": velocities, "forward": forward}
 
 
 static func _tracks(animation: Animation) -> Dictionary:

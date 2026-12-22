@@ -130,6 +130,8 @@ func _ready() -> void:
 	# "zombie": o corpo humano com andar e ataque de zumbi (montado na hora, não cabe em const).
 	var anims: Dictionary = AnimSets.zombie() if _stats.anims is String else _stats.anims
 	_animator = CharacterAnimator.new(_model, anims)
+	# Motion matching também nos inimigos (o banco é compartilhado por tipo de corpo).
+	_animator.enable_matching()
 
 	health.max_hp = _stats.hp
 	add_child(health)
@@ -289,6 +291,13 @@ func _physics_process(delta: float) -> void:
 	basis = basis.slerp(Basis.looking_at(_facing), minf(TURN_SPEED * delta, 1.0)).orthonormalized()
 	if state == State.CHASE or (state == State.RECOVER and desired != Vector3.ZERO):
 		# Recuando ou desviando de frente para o alvo, as pernas andam de costas ou de lado.
+		# Perto de um jogador: motion matching (troca de passo sem tranco). Longe, o caminho
+		# barato de clipes, que ninguém vê de perto.
+		if _animator.matching() and _target and global_position.distance_squared_to(_target.global_position) < MATCH_RANGE * MATCH_RANGE:
+			var side := Vector3.UP.cross(_facing).normalized()
+			var flat := Vector3(velocity.x, 0.0, velocity.z)
+			_animator.play_matched(delta, Vector2(flat.dot(side), flat.dot(_facing)), Vector2(desired.dot(side), desired.dot(_facing)), false)
+			return
 		var action := CharacterAnimator.locomotion_action(desired, _facing, 0.3)
 		if action == "idle":
 			_animator.play("idle")
@@ -296,6 +305,10 @@ func _physics_process(delta: float) -> void:
 			_animator.play_move(action, Vector2(desired.x, desired.z).length())
 	elif state == State.RECOVER:
 		_animator.play("idle")
+
+
+## Até onde (m) o inimigo usa motion matching (mais longe, troca de clipe simples).
+const MATCH_RANGE := 22.0
 
 
 func _chase() -> Vector3:
