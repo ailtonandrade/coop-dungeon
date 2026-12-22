@@ -99,6 +99,8 @@ static func set_known_shops(shops: PackedStringArray) -> void:
 @export_range(0.0, 150.0, 1.0) var projectile_speed := 0.0
 ## Alcance (segundos de voo; 0 = padrão, 3 s). Chumbo de escopeta voa pouco.
 @export_range(0.0, 3.0, 0.05, "suffix:s") var projectile_life := 0.0
+## Alcance em metros (0 = padrão do projétil). Perto do fim o tiro perde força.
+@export_range(0.0, 80.0, 1.0, "suffix:m") var range_m := 0.0
 ## Desenho do projétil.
 @export_enum("prego", "bala", "chumbo") var projectile := "prego"
 ## Som do disparo (evento do SoundBank).
@@ -164,6 +166,7 @@ func to_dict() -> Dictionary:
 		result["spread_deg"] = spread_deg
 		result["projectile_speed"] = projectile_speed
 		result["projectile_life"] = projectile_life
+		result["range_m"] = range_m
 		result["projectile"] = projectile
 		result["shot_sound"] = shot_sound
 	if not ammo_type.is_empty():

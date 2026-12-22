@@ -51,7 +51,7 @@ const STAGGER_TIME := 0.25
 ## Levou dano: fica provocado por esse tempo (persegue de longe e não recupera a vida em casa).
 const PROVOKED_TIME := 10.0
 ## Provocado, enxerga o atirador até essa distância (tiro de longe não fica de graça).
-const PROVOKED_REACH := 80.0
+const PROVOKED_REACH := 45.0
 var _provoked := 0.0
 const TURN_SPEED := 12.0
 const WINDUP_TINT := Color(1.0, 0.15, 0.1, 0.55)

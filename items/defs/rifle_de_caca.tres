@@ -21,4 +21,5 @@ ammo = "rifle"
 fire_interval = 0.95
 projectile_speed = 85.0
 projectile = "bala"
+range_m = 45.0
 shot_sound = "shot_rifle"

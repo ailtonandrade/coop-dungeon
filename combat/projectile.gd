@@ -11,6 +11,8 @@ var damage := 0.0
 var knockback := 2.0
 
 var _life := LIFETIME
+## Voo total, para o tiro perder força no fim do alcance.
+var _full_life := LIFETIME
 var _from := Vector3.ZERO
 var _from_player := false
 var _shooter := -1
@@ -62,6 +64,7 @@ static func build(data: Dictionary) -> Projectile:
 	projectile._sound = String(data.get("sound", "shot"))
 	projectile._quiet = bool(data.get("quiet", false))
 	projectile._life = float(data.get("life", LIFETIME))
+	projectile._full_life = projectile._life
 	match projectile._style:
 		"nail":
 			projectile._build_nail(color)
@@ -199,6 +202,12 @@ func _ready() -> void:
 	body_entered.connect(_on_body_entered)
 
 
+## Até 60% do alcance, dano cheio; depois cai até metade no fim.
+func _falloff() -> float:
+	var flown := 1.0 - _life / maxf(_full_life, 0.001)
+	return lerpf(1.0, 0.5, clampf((flown - 0.6) / 0.4, 0.0, 1.0))
+
+
 func _physics_process(delta: float) -> void:
 	var before := global_position
 	global_position += velocity * delta
@@ -243,7 +252,7 @@ func _on_body_entered(body: Node3D) -> void:
 		visible = false
 		return
 	if body.has_method("take_hit"):
-		body.take_hit(damage, velocity.normalized() * knockback, true)
+		body.take_hit(damage * _falloff(), velocity.normalized() * knockback, true)
 		# Tiro de herói que acertou: treina a habilidade à distância dele.
 		var replicator := NetReplicator.of(self)
 		var shooter: Node = replicator.get_entity(_shooter) if replicator and _shooter != -1 else null

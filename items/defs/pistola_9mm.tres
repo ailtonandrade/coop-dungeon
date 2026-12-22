@@ -21,4 +21,5 @@ ammo = "9mm"
 fire_interval = 0.28
 projectile_speed = 60.0
 projectile = "bala"
+range_m = 28.0
 shot_sound = "shot_9mm"

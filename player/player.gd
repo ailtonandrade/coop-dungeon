@@ -43,6 +43,8 @@ const PROJECTILE_LOOKS := {
 	"bala": [Color(1.0, 0.82, 0.45), Vector3(0.02, 0.02, 0.3), "bullet"],
 	"chumbo": [Color(0.9, 0.75, 0.5), Vector3(0.025, 0.025, 0.12), "pellet"],
 }
+## Alcance padrão (m) quando a arma não diz: tiro não pode atravessar o mapa.
+const PROJECTILE_RANGE := {"prego": 20.0, "bala": 28.0, "chumbo": 12.0}
 var _empty_warning := 0.0
 ## Granada: força do arremesso, dano no centro e espera entre uma e outra.
 const GRENADE_THROW_SPEED := 9.0
@@ -964,8 +966,12 @@ func _shoot_arrow() -> void:
 	var style := String(spec.get("projectile", "prego"))
 	var look: Array = PROJECTILE_LOOKS.get(style, PROJECTILE_LOOKS.prego)
 	var extra := {"sound": String(spec.get("shot_sound", "shot"))}
+	var reach := float(spec.get("range_m", 0.0))
+	if reach <= 0.0:
+		reach = float(PROJECTILE_RANGE.get(style, 20.0))
+	extra["life"] = reach / speed
 	if float(spec.get("projectile_life", 0.0)) > 0.0:
-		extra["life"] = float(spec.get("projectile_life"))
+		extra["life"] = minf(extra["life"], float(spec.get("projectile_life")))
 	# Escopeta: o dano se divide entre os chumbos (de perto, todos acertam).
 	var damage := ranged_damage() / pellets * (1.25 if pellets > 1 else 1.0)
 	for i in pellets:
