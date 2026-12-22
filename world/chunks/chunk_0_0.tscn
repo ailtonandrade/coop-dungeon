@@ -1614,10 +1614,10 @@ transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 54.43727, 0, 46.661476)
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 49.718082, 0, 23.273502)
 
 [node name="god_1793974153_5599" parent="Navigation" unique_id=251331183 instance=ExtResource("52_eg8je")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.02919, 0.24, 40.5301)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.02919, 0.125, 40.5301)
 
 [node name="god_1793974157_2025" parent="Navigation" unique_id=1402292147 instance=ExtResource("52_eg8je")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.445068, 0.24, 40.540863)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 14.445068, 0.125, 40.540863)
 
 [node name="god_1793974189_1370" parent="Navigation" unique_id=128055867 instance=ExtResource("53_oq4o0")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, 1.02, 26)

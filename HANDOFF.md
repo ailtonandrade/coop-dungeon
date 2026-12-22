@@ -1,0 +1,100 @@
+# Passagem de sessão (nuvem → PC local)
+
+Este arquivo é para uma sessão do Claude Code rodando **no PC do Ailton** (Windows, Godot 4.7 aberto, Chrome logado na Mixamo) continuar exatamente de onde a sessão na nuvem parou. Leia inteiro antes de mexer.
+
+## O projeto
+- "Corrumpted": ARPG co-op (sofá e online) em Godot 4.7. Ferro-velho brasileiro, clima Fallout: sem água, sem árvore viva, paleta sóbria.
+- Ele roda pelo editor do Godot no Windows. Commit e push direto no `main`. Antes do push: `git fetch origin main && git merge --no-edit origin/main`.
+- Responda **sempre em português**.
+
+## Regras do dono (não quebrar)
+- Nada de `class_name` novo: o cache de classes do editor dele fica velho. Carregue scripts por caminho com `preload("res://...")`.
+- Ferramentas genéricas e dirigidas por dados. Nada de remendo item por item, nem de mexer em binário.
+- HUD sóbria. Sem botões no god mode. Inimigos não atacam com `/editar`, `/missoes` ou `/construir` abertos.
+- Não restaurar historia_vila no chunk_0_0. Servidor hospedado (#47): **não fazer**.
+- Não gastar à toa: teste rápido, depois push.
+
+## Testes (headless)
+Rode sempre com `< /dev/null` (ou `< NUL` no Windows): um erro de script deixa o Godot headless parado no prompt do depurador.
+
+```
+godot --headless --fixed-fps 60 --path . -s tests/smoke_test.gd      -> "SMOKE TEST: OK"
+godot --headless --fixed-fps 60 --path . -s tests/world_test.gd      -> "MUNDO: OK"
+godot --headless --fixed-fps 60 --path . -s tests/character_test.gd  -> "PERSONAGENS: OK"
+godot --headless --fixed-fps 60 --path . -s tests/inventory_test.gd  -> "INVENTARIO: OK"
+godot --headless --fixed-fps 60 --path . -s tests/item_tools_test.gd -> "ITENS: OK"
+godot --headless --editor --quit --path .   (reimporta; gera os .uid dos scripts novos: faça commit deles)
+```
+
+## Sistemas de animação e personagem (onde fica cada coisa)
+- `characters/anim_sets.gd`: mapa ação → clipes. A ordem é a preferência, e `mixamo/X` passa na frente de `ual/X`.
+- `characters/character_animator.gd`: toca as ações e liga os sistemas abaixo: `enable_feel`, `enable_matching`, `play_matched`, `set_hands` e `set_airborne`.
+- `characters/motion_matcher.gd`: motion matching.
+  - O banco é montado dos clipes de locomoção do mapa, com os pés (posição e velocidade) e a velocidade do corpo.
+  - A busca roda a cada 0,1 s, podada por clipe.
+  - A cadência acompanha a velocidade real, e o excesso vira passada esticada (`stride`).
+  - Usado no herói e nos inimigos a até 22 m de um jogador.
+- `characters/locomotion_feel.gd`: `SkeletonModifier3D` que roda depois da animação.
+  - Pés grudados no chão (IK) e quadril que desce na borda.
+  - Inclinação do tronco pela aceleração e passada esticada.
+  - Pernas juntas no ar e mãos na quina (escalada).
+- `characters/rig_profile.gd`: renomeia os ossos de qualquer humanoide (Mixamo, Unreal, genérico) para os nomes do jogo e acha a parte do corpo pelos pesos da pele.
+- `player/player.gd`: movimento, combate e inventário. `player/traversal.gd` cuida de escalada e escada de alçapão.
+- Roupa:
+  - `items/outfit_shell.gd`: roupa feita da pele do corpo; os limites são medidos pelos ossos.
+  - `items/skin_glue.gd`: cola os detalhes na pele.
+  - `items/item_visuals.gd`: veste o personagem.
+- Importador Mixamo:
+  - `tools/mixamo_core.gd`: mapa de ossos `MAP`, nomes canônicos `CANONICAL` e remoção de deslocamento.
+  - `tools/importar_mixamo.gd` (linha de comando) e `tools/importar_mixamo_editor.gd` (EditorScript, Ctrl+Shift+X no editor).
+  - Entrada: `assets/animations/mixamo/*.fbx` (no `.gitignore`).
+  - Saída: `assets/animations/mixamo_humanoid.res` (homem, Adventurer) e `mixamo_humanoid_f.res` (mulher).
+
+## O que o dono reclamou por último (prioridade)
+1. **FPS cai com o tempo.** O jogo entra a ~50 fps e vai caindo até ~5 em um ou dois minutos. Sair do mundo e voltar restaura. Ver o vídeo dele (gravado no PC).
+2. **Animação:** quer tudo da Mixamo, sem animação "inventada". Os problemas:
+   - Pulo sem impulso, que só levanta o joelho e fica de perna aberta.
+   - Drift (deslize) na meia-volta.
+   - Flick nas trocas.
+   - Escalada ruim.
+3. Bueiro flutuando: **já corrigido** (chunk_0_0: as tampas estavam em y=0,24 e o asfalto em 0,12).
+
+## FPS caindo: o que já se sabe
+- Medição headless de 60 s andando pelo mundo: os nós ficam constantes (~7370), sem órfãos e com o número de objetos estável. Não é vazamento de nó.
+- Numa rodada, o tempo de física subiu de 12 para 136 ms. Noutra ficou estável em 6–7 ms (54 inimigos, nenhum perseguindo). Inconclusivo.
+- Como headless não desenha, o suspeito forte está do **lado da renderização**. **No PC, use o Profiler e os Monitors do depurador do Godot** (aba Debugger → Monitors: FPS, Draw Calls, Objects, Video Mem; aba Profiler: Physics/Process por script) e veja qual número sobe junto com a queda.
+- Suspeitos a checar:
+  - Partículas de chuva e clima (`world/weather.gd`).
+  - Luzes e postes acumulando.
+  - Materiais duplicados por quadro (`set_surface_override_material`, `duplicate()`).
+  - `OutfitShell.make`: roda a cada `dress` e não tem cache. Se `dress` for chamado de novo com frequência, gera malha nova sempre.
+  - Inimigos perseguindo (física, navegação e motion matching).
+  - `IconStudio` (já parado quando ocioso).
+  - Câmera de oclusão (`world/camera_occlusion.gd`) e telhados que somem.
+- Antes já se viu: ~1,6M triângulos carregados (DeadTree_3 com 212k ×43, punks com 160k ×116) e 1158 draw calls no Ultra. Vale fazer LOD e reduzir esses modelos.
+
+## Animações da Mixamo para baixar (Chrome logado)
+Use o personagem padrão da Mixamo (Y Bot) ou o próprio Adventurer.
+- **Opções de download:** FBX Binary, 30 fps, **Without Skin**, Keyframe Reduction: none.
+- **In Place DESMARCADO** em tudo que anda: o importador mede a velocidade pelo deslocamento e depois tira o deslocamento.
+- **Pasta:** salve tudo em `assets/animations/mixamo/` e rode o importador (Ctrl+Shift+X com `tools/importar_mixamo_editor.gd` aberto).
+- **Mapeamento:** confira em `tools/mixamo_core.gd` (`CANONICAL`) se cada arquivo vira o nome de clipe que o `anim_sets.gd` usa. Acrescente no mapa o que faltar (pulo, aterrissagem, escalada, golpes).
+
+Lista (nomes como aparecem na busca da Mixamo):
+- **Parado:** Idle, Breathing Idle, Happy Idle
+- **Andar:** Walking, Start Walking, Walking (stop) / Walk To Stop, Walking Backwards, Left Strafe Walking, Right Strafe Walking, Walking Turn 180
+- **Trote e corrida:** Jogging, Running, Fast Run, Run To Stop, Running Turn 180, Left Turn 90, Right Turn 90, Running Backward, Left Strafe, Right Strafe, Jog Forward Diagonal (esquerda/direita)
+- **Pulo:** Jump (parado), Running Jump, Jumping Up, Falling Idle, Falling To Landing, Hard Landing, Jumping Down
+- **Escalada:** Braced Hang, Braced Hang To Crouch, Climbing Up Wall, Freehang Climb, Climbing Ladder, Hanging Idle, Jump To Hang
+- **Corpo a corpo (bastão):** Standing Melee Attack Horizontal, Standing Melee Attack Downward, Standing Melee Attack Backhand, Standing Melee Combo Attack Ver. 1/2, Great Sword Slash (opcional)
+- **Arma de fogo:** Pistol Idle, Pistol Walk, Pistol Run, Pistol Strafe (esquerda/direita), Shooting
+- **Outros:** Picking Up, Hit Reaction, Standing React Large From Front, Dying, Standing Dodge / Stand To Roll, Crouch Idle, Crouched Walking
+
+Depois de importar:
+- Ligue no `anim_sets.gd` as ações novas: `jump_run`, `land_hard`, `hang`, `climb_hang`, `stop`, `turn180`, `start_walk` e assim por diante.
+- Ponha os clipes de arranque, parada e virada no banco do motion matching (`FORWARD_ACTIONS` em `characters/motion_matcher.gd`). Eles têm velocidade variável: hoje o banco assume velocidade constante por clipe (`ground_speed`). Será preciso guardar a velocidade por quadro.
+- Pulo: troque a animação feita por código (`AIR_TUCK` em `locomotion_feel.gd`) pelos clipes de pulo, pondo o impulso no começo da animação.
+- Escalada: use Jump To Hang → Braced Hang → Braced Hang To Crouch, com as mãos presas na quina (`set_hands`, já pronto).
+
+## Estado do git
+- Tudo da nuvem está no `main`. Último trabalho: perfil de esqueleto, motion matching nos inimigos, `traversal.gd`, roupa pelos ossos e este arquivo.
