@@ -10,7 +10,7 @@ signal device_changed(slot: int, device: int)
 const KEYBOARD := -1
 const NO_DEVICE := -2
 
-enum Action { MELEE, DODGE, RANGED, POTION, ARTIFACT, PAUSE, JUMP, INVENTORY, PICKUP, SPRINT, RUN }
+enum Action { MELEE, DODGE, RANGED, POTION, ARTIFACT, PAUSE, JUMP, INVENTORY, PICKUP, SPRINT, RUN, WALK }
 
 const JOY_BUTTONS := {
 	Action.MELEE: JOY_BUTTON_X,
@@ -23,7 +23,7 @@ const JOY_BUTTONS := {
 	Action.PICKUP: JOY_BUTTON_LEFT_SHOULDER,
 	# LB: segurar corre; apertar perto de item/NPC também pega/fala (PICKUP).
 	Action.SPRINT: JOY_BUTTON_LEFT_SHOULDER,
-	# L3: alterna andar / correr (estilo GTA).
+	# L3: corre (até soltar o analógico); inclinar pouco o analógico anda.
 	Action.RUN: JOY_BUTTON_LEFT_STICK,
 }
 ## Teclado + mouse: botão esquerdo ataca, direito mira e atira.
@@ -40,6 +40,8 @@ const KEYS := {
 	Action.DODGE: KEY_C,
 	Action.SPRINT: KEY_SHIFT,
 	Action.RUN: KEY_SHIFT,
+	# Ctrl alterna andar / trote; Shift segurado corre.
+	Action.WALK: KEY_CTRL,
 	Action.RANGED: KEY_K,
 	Action.POTION: KEY_E,
 	Action.ARTIFACT: KEY_Q,
@@ -317,7 +319,7 @@ func device_of(slot: int) -> int:
 ## Nome do botão de uma ação no aparelho de cada jogador (para as dicas na tela).
 const KEY_NAMES := {
 	Action.MELEE: "J", Action.RANGED: "K", Action.DODGE: "C", Action.POTION: "E", Action.ARTIFACT: "Q",
-	Action.PAUSE: "Esc", Action.JUMP: "Espaço", Action.SPRINT: "Shift", Action.RUN: "Shift", Action.INVENTORY: "I", Action.PICKUP: "F",
+	Action.PAUSE: "Esc", Action.JUMP: "Espaço", Action.SPRINT: "Shift", Action.RUN: "Shift", Action.WALK: "Ctrl", Action.INVENTORY: "I", Action.PICKUP: "F",
 }
 const PAD_NAMES := {
 	Action.MELEE: "X", Action.RANGED: "RT", Action.DODGE: "B", Action.POTION: "Y", Action.ARTIFACT: "RB",

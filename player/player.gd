@@ -562,8 +562,7 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		_throw_grenade()
 	if _input.just_pressed(InputService.Action.PICKUP):
 		_pick_up()
-	if _input.just_pressed(InputService.Action.RUN):
-		running = not running
+	_update_gait()
 
 	var target := dir * move_speed() * _strafe_factor(dir) * _gait()
 	_move = _move.move_toward(target, GameConfig.PLAYER_ACCEL * delta)
@@ -1154,17 +1153,37 @@ func armor() -> float:
 
 
 ## Correndo: segurando Shift/LB, andando, sem mirar (atacar ou atirar corta a corrida).
-## Sem sprint separado: o herói anda ou corre (Shift / L3 alterna, estilo GTA).
+## Três passos, estilo GTA: andar, trote (padrão) e corrida.
+## Teclado: Ctrl alterna andar/trote; Shift segurado corre.
+## Controle: analógico pouco inclinado anda, inteiro trota; L3 corre até soltar o analógico.
+var walk_mode := false
+var _sprint_latch := false
+
+
 func is_sprinting() -> bool:
-	return false
+	if state != State.NORMAL or _input == null or _input.move.length_squared() < 0.04 \
+			or _aim_dir != Vector3.ZERO or _input.is_pressed(InputService.Action.RANGED):
+		return false
+	return _sprint_latch if _input.on_gamepad() else _input.is_pressed(InputService.Action.RUN)
 
 
-## Correndo (trote) ou andando: fator sobre a velocidade de corrida.
-var running := false
+func _update_gait() -> void:
+	if _input.just_pressed(InputService.Action.WALK):
+		walk_mode = not walk_mode
+	if _input.on_gamepad():
+		if _input.just_pressed(InputService.Action.RUN):
+			_sprint_latch = true
+		elif _input.move.length() < 0.3:
+			_sprint_latch = false
 
 
+## Fator sobre a velocidade de trote.
 func _gait() -> float:
-	return 1.0 if running else GameConfig.PLAYER_WALK_SPEED / GameConfig.PLAYER_SPEED
+	if is_sprinting():
+		return GameConfig.SPRINT_FACTOR
+	if walk_mode:
+		return GameConfig.PLAYER_WALK_SPEED / GameConfig.PLAYER_SPEED
+	return 1.0
 
 
 func move_speed() -> float:
