@@ -505,7 +505,7 @@ func _push_props(delta: float) -> void:
 		push.y = 0.0
 		if push.length_squared() < 0.01:
 			continue
-		body.apply_impulse(push.normalized() * GameConfig.PUSH_IMPULSE * delta * (GameConfig.SPRINT_FACTOR if is_sprinting() else 1.0),
+		body.apply_impulse(push.normalized() * GameConfig.PUSH_IMPULSE * delta * _gait(),
 				collision.get_position() - body.global_position)
 
 
@@ -540,7 +540,7 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	if not grounded and moving and _try_mantle():
 		return Vector3.ZERO
 	if building or base_building:
-		var walk := dir * move_speed() * (GameConfig.SPRINT_FACTOR if is_sprinting() else 1.0)
+		var walk := dir * move_speed() * _gait()
 		_move = _move.move_toward(walk, GameConfig.PLAYER_ACCEL * delta)
 		_play_locomotion(false)
 		return _move
@@ -562,8 +562,10 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		_throw_grenade()
 	if _input.just_pressed(InputService.Action.PICKUP):
 		_pick_up()
+	if _input.just_pressed(InputService.Action.RUN):
+		running = not running
 
-	var target := dir * move_speed() * _strafe_factor(dir) * (GameConfig.SPRINT_FACTOR if is_sprinting() else 1.0)
+	var target := dir * move_speed() * _strafe_factor(dir) * _gait()
 	_move = _move.move_toward(target, GameConfig.PLAYER_ACCEL * delta)
 	_arm_aim = (aiming or _shoot_pose > 0.0) and drawn_weapon == "ranged"
 	# Pose de queda só no ar de verdade (pulo, muro, buraco): um tropeço de degrau não conta.
@@ -1152,10 +1154,17 @@ func armor() -> float:
 
 
 ## Correndo: segurando Shift/LB, andando, sem mirar (atacar ou atirar corta a corrida).
+## Sem sprint separado: o herói anda ou corre (Shift / L3 alterna, estilo GTA).
 func is_sprinting() -> bool:
-	return state == State.NORMAL and _input != null and _input.is_pressed(InputService.Action.SPRINT) \
-			and _input.move.length_squared() > 0.04 and _aim_dir == Vector3.ZERO \
-			and not _input.is_pressed(InputService.Action.RANGED)
+	return false
+
+
+## Correndo (trote) ou andando: fator sobre a velocidade de corrida.
+var running := false
+
+
+func _gait() -> float:
+	return 1.0 if running else GameConfig.PLAYER_WALK_SPEED / GameConfig.PLAYER_SPEED
 
 
 func move_speed() -> float:

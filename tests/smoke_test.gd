@@ -99,7 +99,7 @@ func _process(_delta: float) -> bool:
 			var p2 := _player(1)
 			var aim := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(45.0))
 			_check(p2._facing.dot(aim) > 0.95, "analógico direito: P2 olha para a mira")
-			_check(p2._animator.current == "move_back", "andando contra a mira: animação de costas (%s)" % p2._animator.current)
+			_check(p2._animator.current in ["move_back", "walk_back"], "andando contra a mira: animação de costas (%s)" % p2._animator.current)
 			_axis(JOY_AXIS_RIGHT_X, 0.0)
 			_axis(JOY_AXIS_LEFT_X, 0.0)
 		SECOND + 110:

@@ -104,11 +104,54 @@ func play_move(action: String, ground_speed: float, blend := LOCOMOTION_BLEND) -
 			speed = wanted
 			_anim.play(found, blend, speed)
 		return true
+	# Troca de clipe de passo (direção, andar/correr): o novo entra no mesmo ponto do passo
+	# em que o anterior estava (mesmo pé à frente), senão as pernas dão um salto na troca.
+	var phase := -1.0
+	if _anim.is_playing() and _is_step_clip(clip) and _is_step_clip(found) and _anim.current_animation == clip:
+		var old := _anim.get_animation(clip)
+		phase = fposmod(_anim.current_animation_position / old.length - step_phase(old), 1.0)
 	speed = wanted
 	_anim.play(found, blend, speed)
+	if phase >= 0.0:
+		var fresh := _anim.get_animation(found)
+		_anim.seek(fposmod(phase + step_phase(fresh), 1.0) * fresh.length, false)
 	current = action
 	clip = found
 	return true
+
+
+## Quanto o pé está à frente do quadril (coxa + canela, ossos apontam para +Y local).
+static func _foot_reach(animation: Animation, thigh: int, shin: int, time: float) -> float:
+	var upper := animation.rotation_track_interpolate(thigh, time)
+	var lower := animation.rotation_track_interpolate(shin, time)
+	return (upper * (Vector3.UP + lower * Vector3.UP)).z
+
+
+static func _is_step_clip(name: String) -> bool:
+	return name.contains("Walk") or name.contains("Jog") or name.contains("Sprint") or name.begins_with("Run")
+
+
+## Fração do clipe em que a coxa esquerda está mais à frente que a direita (início do passo).
+## Medida nas próprias trilhas de rotação das coxas e guardada no clipe.
+static func step_phase(animation: Animation) -> float:
+	if animation.has_meta("step_phase"):
+		return float(animation.get_meta("step_phase"))
+	var tracks := {}
+	for track in animation.get_track_count():
+		if animation.track_get_type(track) == Animation.TYPE_ROTATION_3D:
+			tracks[String(animation.track_get_path(track)).get_slice(":", 1)] = track
+	var best := 0.0
+	if tracks.has("UpperLeg.L") and tracks.has("UpperLeg.R") and tracks.has("LowerLeg.L") and tracks.has("LowerLeg.R"):
+		var most := -INF
+		for i in 48:
+			var time := animation.length * i / 48.0
+			var reach := _foot_reach(animation, tracks["UpperLeg.L"], tracks["LowerLeg.L"], time) \
+					- _foot_reach(animation, tracks["UpperLeg.R"], tracks["LowerLeg.R"], time)
+			if reach > most:
+				most = reach
+				best = float(i) / 48.0
+	animation.set_meta("step_phase", best)
+	return best
 
 
 ## Reação ao golpe: tranco físico no tronco e, com `animate`, a animação de impacto pelo lado

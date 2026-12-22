@@ -31,7 +31,11 @@ const TIPS := [
 const TIP_SECONDS := 7.0
 ## Desiste de esperar o mundo depois disso (nunca prende o jogador na tela).
 const TIMEOUT := 45.0
-const SETTLE_FRAMES := 40
+const SETTLE_FRAMES := 30
+## Quadro abaixo disso conta como fluido (~25 fps).
+const SMOOTH_FRAME := 0.04
+## Espera no máximo isso pelo jogo ficar fluido.
+const SETTLE_MAX := 20.0
 
 static var _current: CanvasLayer
 
@@ -46,6 +50,7 @@ var _time := 0.0
 var _tip_time := 0.0
 var _tip := 0
 var _settle := 0
+var _settle_time := 0.0
 var _fade := 1.0
 var _canvas: Control
 var _status: Label
@@ -140,9 +145,12 @@ func _process(delta: float) -> void:
 			_building_world()
 		2:
 			_status.text = Txt.t("Acendendo os postes...")
-			_settle += 1
-			_target = 0.9 + 0.1 * float(_settle) / SETTLE_FRAMES
-			if _settle >= SETTLE_FRAMES:
+			# Só sai quando o jogo estiver fluido: SETTLE_FRAMES quadros seguidos rápidos
+			# (materiais compilando, caminhos e escombros montando deixam os primeiros lentos).
+			_settle = _settle + 1 if delta < SMOOTH_FRAME else 0
+			_settle_time += delta
+			_target = maxf(_target, 0.9 + 0.1 * float(_settle) / SETTLE_FRAMES)
+			if _settle >= SETTLE_FRAMES or _settle_time > SETTLE_MAX:
 				_stage = 3
 		3:
 			_target = 1.0
