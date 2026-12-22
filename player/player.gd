@@ -116,22 +116,16 @@ var _shoot_pose := 0.0
 var _aim_dir := Vector3.ZERO
 var _coyote := 0.0
 var _jump_buffer := 0.0
-var _climb_from := Vector3.ZERO
-var _climb_to := Vector3.ZERO
-var _climb_wall := Vector3.ZERO
 ## Velocidade que o controle pede (antes da inércia), para o motion matching prever.
 var _wish := Vector3.ZERO
+## Travessia (escalada de borda, escada de alçapão): componente à parte.
+const TraversalScript := preload("res://player/traversal.gd")
+var _traversal := TraversalScript.new(self)
 ## Pulo: tempo mínimo entre pulos e depois de pousar (s).
 const JUMP_COOLDOWN := 0.55
 const JUMP_LAND_REST := 0.25
 var _jump_rest := 0.0
 var _was_airborne := false
-var _climb_time := 0.4
-## Borda acima disto (m) usa a escalada alta (pendura e puxa); clipe tocado a 1/CLIMB_PLAYBACK.
-const CLIMB_HIGH := 1.0
-const CLIMB_PLAYBACK := 0.85
-## Distância de cada mão ao meio, na quina (m).
-const CLIMB_HAND_SPREAD := 0.2
 var _animator: CharacterAnimator
 var _model: Node3D
 var _input: PlayerInput
@@ -736,138 +730,21 @@ func _update_dodge(delta: float) -> Vector3:
 	return _dodge_dir * GameConfig.DODGE_SPEED
 
 
-## Escalada: procura uma parede à frente, acha o topo dela com um raio de cima para
-## baixo e confere se cabe o herói lá em cima. Paredes altas demais não têm topo ao alcance.
 func _try_mantle() -> bool:
-	var space := get_world_3d().direct_space_state
-	var wall := {}
-	for height: float in [1.2, 0.5]:
-		var from := global_position + Vector3.UP * height
-		var ray := PhysicsRayQueryParameters3D.create(from, from + _facing * 0.8, GameConfig.LAYER_SOLID)
-		wall = space.intersect_ray(ray)
-		if not wall.is_empty():
-			break
-	if wall.is_empty() or absf(wall.normal.y) > 0.3:
-		return false
-
-	var probe: Vector3 = wall.position + _facing * 0.25
-	var top_ray := PhysicsRayQueryParameters3D.create(
-			Vector3(probe.x, global_position.y + GameConfig.MANTLE_REACH + 0.3, probe.z),
-			Vector3(probe.x, global_position.y + 0.3, probe.z), GameConfig.LAYER_SOLID)
-	var top := space.intersect_ray(top_ray)
-	if top.is_empty() or top.normal.y < 0.7:
-		return false
-	var ledge: Vector3 = top.position
-	if ledge.y - global_position.y > GameConfig.MANTLE_REACH:
-		return false
-
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = GameConfig.PLAYER_RADIUS
-	capsule.height = GameConfig.PLAYER_HEIGHT
-	var room := PhysicsShapeQueryParameters3D.new()
-	room.shape = capsule
-	room.transform = Transform3D(Basis.IDENTITY, ledge + Vector3.UP * (GameConfig.PLAYER_HEIGHT / 2.0 + 0.05))
-	room.collision_mask = GameConfig.LAYER_SOLID | GameConfig.LAYER_ENEMIES
-	if not space.intersect_shape(room, 1).is_empty():
-		return false
-
-	state = State.CLIMBING
-	_state_timer = 0.0
-	_climb_from = global_position
-	_climb_to = ledge + Vector3.UP * 0.02
-	# Cola o corpo na parede (as mãos alcançam a quina) antes de subir.
-	_climb_wall = Vector3(wall.position.x, global_position.y, wall.position.z) - _facing * (GameConfig.PLAYER_RADIUS + 0.05)
-	velocity = Vector3.ZERO
-	_move = Vector3.ZERO
-	# Clipe no tempo natural (só um pouco mais rápido): o corpo sobe no ritmo dos braços puxando.
-	var action := "climb_high" if ledge.y - global_position.y > CLIMB_HIGH else "climb"
-	_climb_time = maxf(GameConfig.MANTLE_TIME, _animator.length(action) * CLIMB_PLAYBACK) if _animator.has(action) else GameConfig.MANTLE_TIME
-	_animator.play(action, _climb_time, true, 0.08)
-	return true
+	return _traversal.try_mantle()
 
 
-## Sobe reto até a altura da borda e depois avança para cima dela.
 func _update_climb(delta: float) -> void:
-	_state_timer += delta
-	var t := clampf(_state_timer / _climb_time, 0.0, 1.0)
-	# Fases: encosta na parede (agarra) -> puxa para cima (lento no começo, como braço fazendo
-	# força) -> passa a perna e anda para cima da borda.
-	var grab := smoothstep(0.0, 0.15, t)
-	var rise := smoothstep(0.1, 0.7, t)
-	var forward := smoothstep(0.6, 1.0, t)
-	var base := _climb_from.lerp(_climb_wall, grab)
-	var pos := base.lerp(_climb_to, forward)
-	pos.y = lerpf(_climb_from.y, _climb_to.y, rise)
-	global_position = pos
-	# Mãos agarradas na quina enquanto o corpo sobe; soltam quando ele passa por cima.
-	var side := Vector3.UP.cross(_facing).normalized()
-	var edge := Vector3(_climb_wall.x, _climb_to.y + 0.02, _climb_wall.z) + _facing * (GameConfig.PLAYER_RADIUS + 0.08)
-	var hold := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.72, 0.95, t))
-	_animator.set_hands({"L": edge + side * CLIMB_HAND_SPREAD, "R": edge - side * CLIMB_HAND_SPREAD}, hold)
-	if t >= 1.0:
-		state = State.NORMAL
-		velocity = Vector3.ZERO
-		_animator.set_hands({}, 0.0)
-		# Termina de pé e parado em cima (não entra na pose de queda).
-		_animator.play("idle", 0.0, true, 0.2)
+	_traversal.update_climb(delta)
 
 
-## Escada de alçapão / esgoto: desce (ou sobe) pela escada e sai do outro lado.
-## Fase 1: some pelo buraco (desce) ou sobe a escada até o teto. Fase 2: do outro lado, chega
-## descendo a escada de baixo ou sai do buraco de cima e dá um passo para o lado.
-const LADDER_TIME := 0.9
-const LADDER_ARRIVE_TIME := 0.8
-var _ladder := {}
-
-
-## Host: começa a passagem. `start`: pé da escada aqui; `down`: descendo (alçapão no chão) ou
-## subindo (escada para o teto); `arrive`: onde fica de pé do outro lado; `out_of_hole`: chega
-## saindo de um buraco no chão (senão, descendo uma escada do teto).
+## Escada de alçapão / esgoto (ver PlayerTraversal.use_ladder).
 func use_ladder(start: Vector3, down: bool, arrive: Vector3, out_of_hole: bool, arrive_column := Vector3.INF) -> void:
-	if state == State.DOWNED or state == State.LADDER:
-		return
-	state = State.LADDER
-	velocity = Vector3.ZERO
-	_move = Vector3.ZERO
-	_ladder = {"phase": 0, "t": 0.0, "from": Vector3(start.x, global_position.y, start.z),
-		"to": start + (Vector3.DOWN * 1.9 if down else Vector3.UP * 2.6), "arrive": arrive, "out_of_hole": out_of_hole,
-		"column": arrive if arrive_column == Vector3.INF else arrive_column}
-	_animator.play("climb", LADDER_TIME, true, 0.08)
-	_fx("fx_sound", ["step"])
+	_traversal.use_ladder(start, down, arrive, out_of_hole, arrive_column)
 
 
 func _update_ladder(delta: float) -> void:
-	_ladder.t = float(_ladder.t) + delta
-	if int(_ladder.phase) == 0:
-		var k := clampf(float(_ladder.t) / LADDER_TIME, 0.0, 1.0)
-		global_position = (_ladder.from as Vector3).lerp(_ladder.to, ease(k, 0.8))
-		if k >= 1.0:
-			var arrive: Vector3 = _ladder.arrive
-			var streamer := WorldStreamer.of(self)
-			if streamer:
-				streamer.load_now(arrive)
-			# Chega pela escada do outro lado: de baixo do buraco (sai do chão) ou do teto.
-			var column: Vector3 = _ladder.column
-			_ladder.from = column + (Vector3.DOWN * 1.8 if _ladder.out_of_hole else Vector3.UP * 2.5)
-			_ladder.phase = 1
-			_ladder.t = 0.0
-			global_position = _ladder.from
-			reset_physics_interpolation()
-			_animator.play("climb", LADDER_ARRIVE_TIME, true, 0.05)
-		return
-	var k2 := clampf(float(_ladder.t) / LADDER_ARRIVE_TIME, 0.0, 1.0)
-	var from: Vector3 = _ladder.from
-	var to: Vector3 = _ladder.arrive
-	var rise := clampf(k2 / 0.7, 0.0, 1.0)
-	var step := clampf((k2 - 0.7) / 0.3, 0.0, 1.0)
-	# Sobe/desce reto na escada e no fim dá o passo para fora.
-	var column := Vector3(from.x, lerpf(from.y, to.y, ease(rise, 0.6)), from.z)
-	global_position = Vector3(lerpf(column.x, to.x, step), column.y, lerpf(column.z, to.z, step))
-	if k2 >= 1.0:
-		global_position = to
-		state = State.NORMAL
-		velocity = Vector3.ZERO
-		_ladder = {}
+	_traversal.update_ladder(delta)
 
 
 ## Corpo a corpo
