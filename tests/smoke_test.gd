@@ -56,6 +56,11 @@ func _process(_delta: float) -> bool:
 			p2.teleport_to(Vector3(2.0, 0.0, 0.0))
 		SECOND + 50:
 			var p1 := _player(0)
+			# A escalada alta (pendura e puxa) leva ~1,1 s: termina o resto aqui.
+			for _i in 60:
+				if p1.state == 0:
+					break
+				p1._update_climb(1.0 / 60.0)
 			_check(absf(p1.global_position.y - 2.0) < 0.1 and p1.state == 0,
 					"P1 terminou em cima do pilar (y=%.2f)" % p1.global_position.y)
 			p1.teleport_to(Vector3.ZERO)
@@ -124,7 +129,7 @@ func _process(_delta: float) -> bool:
 			_key(KEY_J, true)
 		3 * SECOND + 2:
 			_key(KEY_J, false)
-			_check(_player(0)._animator.current == "slash", "J: P1 ataca com a espadada")
+			_check(String(_player(0)._animator.current).begins_with("slash"), "J: P1 ataca com a espadada")
 			_check(_player(0).drawn_weapon == "melee", "bater deixa a arma de corpo a corpo na mão")
 		3 * SECOND + 30:
 			_check(_enemy.health.hp < _enemy_hp, "golpe (pelo botão) tirou vida do inimigo (%.0f -> %.0f)" % [_enemy_hp, _enemy.health.hp])

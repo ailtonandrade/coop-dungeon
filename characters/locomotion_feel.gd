@@ -21,6 +21,11 @@ const MAX_FOOT_FIX := 0.45
 const LEAN_PER_ACCEL := 0.022
 const MAX_LEAN := 0.2
 const LEAN_STIFFNESS := 60.0
+## Pernas no ar: quanto juntar (0..1), coxa à frente (graus) e dobra do joelho (graus).
+const AIR_TUCK := 0.75
+const AIR_THIGH_FORWARD := 22.0
+## Distância quadril-pé no ar (fração da perna esticada: menos = joelho mais dobrado).
+const AIR_REACH := 0.8
 const LEAN_DAMPING := 11.0
 
 var mask := 1
@@ -70,6 +75,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_track_motion(skeleton, delta)
 	_apply_lean(skeleton, delta)
 	_apply_feet(skeleton, delta)
+	_apply_air_tuck(skeleton)
 
 
 func _track_motion(skeleton: Skeleton3D, delta: float) -> void:
@@ -163,6 +169,25 @@ func _apply_feet(skeleton: Skeleton3D, delta: float) -> void:
 		var foot_now := skeleton.get_bone_global_pose(bones[2])
 		foot_now.basis = Basis(tilt) * foot_now.basis
 		_set_global(skeleton, bones[2], foot_now)
+
+
+## No ar (pulo/queda): as coxas vão para a mesma direção, um pouco à frente, e os joelhos
+## dobram — pernas juntas e encolhidas em vez da tesoura aberta do clipe de pulo.
+func _apply_air_tuck(skeleton: Skeleton3D) -> void:
+	var weight := (1.0 - _plant) * AIR_TUCK
+	if weight < 0.01 or _legs.size() < 2:
+		return
+	var body := skeleton.global_basis.orthonormalized().inverse()
+	var up := (body * Vector3.UP).normalized()
+	var forward := (body * skeleton.global_basis.z).normalized()
+	for side: String in _legs:
+		var bones: Array = _legs[side]
+		var hip := skeleton.get_bone_global_pose(bones[0]).origin
+		var foot := skeleton.get_bone_global_pose(bones[2]).origin
+		var reach := (float(bones[3]) + float(bones[4])) * AIR_REACH
+		# Pé embaixo do próprio quadril, um pouco à frente: as duas pernas iguais.
+		var tucked := hip - up * reach * cos(deg_to_rad(AIR_THIGH_FORWARD)) + forward * reach * sin(deg_to_rad(AIR_THIGH_FORWARD))
+		_two_bone(skeleton, bones[0], bones[1], bones[2], foot.lerp(tucked, weight), bones[3], bones[4])
 
 
 func _ground(space: PhysicsDirectSpaceState3D, at: Vector3, above: float, below: float) -> Dictionary:

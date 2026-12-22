@@ -148,6 +148,35 @@ static func _foot_reach(animation: Animation, thigh: int, shin: int, time: float
 	return (upper * (Vector3.UP + lower * Vector3.UP)).z
 
 
+## Instante do impacto do golpe (s, no clipe): quando o braço direito gira mais rápido.
+func impact_time(action: String) -> float:
+	var found := _clip_for(action)
+	if found.is_empty():
+		return 0.0
+	var animation := _anim.get_animation(found)
+	if animation.has_meta("impact"):
+		return float(animation.get_meta("impact"))
+	var tracks := []
+	for track in animation.get_track_count():
+		var bone := String(animation.track_get_path(track)).get_slice(":", 1)
+		if animation.track_get_type(track) == Animation.TYPE_ROTATION_3D and bone in ["UpperArm.R", "LowerArm.R"]:
+			tracks.append(track)
+	var best := 0.0
+	var best_time := 0.0
+	var step := 1.0 / 60.0
+	var time := 0.0
+	while time < animation.length - step and not tracks.is_empty():
+		var turn := 0.0
+		for track: int in tracks:
+			turn += animation.rotation_track_interpolate(track, time).angle_to(animation.rotation_track_interpolate(track, time + step))
+		if turn > best:
+			best = turn
+			best_time = time
+		time += step
+	animation.set_meta("impact", best_time)
+	return best_time
+
+
 static func _is_step_clip(name: String) -> bool:
 	return name.contains("Walk") or name.contains("Jog") or name.contains("Sprint") or name.begins_with("Run")
 

@@ -48,6 +48,7 @@ const MOUNTS := {
 const PAINTS := {}
 ## Armaduras feitas de peças nos ossos (tronco, ombros, coxas, canelas, pés).
 const SkinGlue := preload("res://items/skin_glue.gd")
+const OutfitShell := preload("res://items/outfit_shell.gd")
 const ARMOR_LOOKS := ["vest", "plate", "legs", "boots"]
 
 
@@ -156,6 +157,7 @@ static func dress(model: Node, visual: Array) -> void:
 		if mesh.name.to_lower().contains("backpack"):
 			mesh.visible = false
 	var armor_pieces: Array[Node] = []
+	var bind: Array[Transform3D] = []
 	var paints := {}  # parte do corpo -> material
 	var hidden := {}  # parte do corpo -> true (escondida por baixo de uma peça)
 	for entry: Dictionary in visual:
@@ -169,7 +171,8 @@ static func dress(model: Node, visual: Array) -> void:
 			var before := skeleton.get_children()
 			_armor(skeleton, pose, look, def, entry)
 			for child in skeleton.get_children():
-				if not before.has(child):
+				# Só as caixinhas presas em osso/pé vão para a cola; a roupa de pele já dobra sozinha.
+				if not before.has(child) and not child is MeshInstance3D:
 					armor_pieces.append(child)
 			continue
 		for part: String in def.get("hide_body", []):
@@ -202,6 +205,21 @@ static func dress(model: Node, visual: Array) -> void:
 			# Chapéu importado sem encaixe próprio na ficha: cabe na cabeça, apoiado no topo.
 			if def.get("slot", "") == "head" and def.has("model") and not def.has("mount"):
 				_fit_on_head(piece)
+			# Acessório de corpo (chapéu, capuz, amuleto): encaixa na pose em que a malha foi
+			# feita, não na de parado (lá a cabeça inclina e o chapéu ficava torto).
+			if mount[0] in ["Head", "Neck", "Chest"] and not mount_of(def).is_empty() and look_fits_body(def):
+				if bind.is_empty():
+					bind = OutfitShell.bind_pose(skeleton, pose)
+				if def.get("look", "") == "amulet":
+					# Pendurado no peito, por cima da roupa (antes ficava no pescoço e sumia dentro do colete).
+					var neck := bind[skeleton.find_bone("Neck")].origin if skeleton.find_bone("Neck") != -1 else Vector3(0, 1.45, 0)
+					var front := OutfitShell.chest_front(skeleton, neck.y - 0.17)
+					var chest := skeleton.find_bone("Chest")
+					if chest != -1:
+						_attach(skeleton, bind, "Chest", piece, front + Vector3(0, 0, AMULET_GAP) - bind[chest].origin, Vector3.ZERO)
+						continue
+				_attach(skeleton, bind, mount[0], piece, mount[1], mount[2])
+				continue
 			_attach(skeleton, pose, mount[0], piece, mount[1], mount[2])
 	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
 		if mesh.has_meta(ATTACH_META):
@@ -479,6 +497,19 @@ static func _grenade(root: Node3D) -> void:
 
 ## Armadura vestida: caixas presas nos ossos (seguem a animação), um pouco maiores que o
 ## corpo, no material do item (lona/couro/pneu, ou lata/aço quando a cor é cinza).
+## Amuleto: distância da pele do peito (fica por cima do colete mais grosso).
+const AMULET_GAP := 0.05
+
+
+## Acessório que encaixa no corpo pela pose da malha (não armas: essas seguem a pose de parado).
+static func look_fits_body(def: Dictionary) -> bool:
+	return def.get("slot", "") in ["head", "amulet", "neck"] or def.get("look", "") in ["hood", "helmet", "amulet", "hat"]
+
+
+## Espessura da roupa feita da pele do corpo (OutfitShell), por tipo.
+const SHELL_THICKNESS := {"vest": 0.022, "plate": 0.038, "legs": 0.016, "boots": 0.026}
+
+
 static func _armor(skeleton: Skeleton3D, pose: Array[Transform3D], look: String, def: Dictionary, entry: Dictionary) -> void:
 	var color: Color = def.get("color", METAL)
 	var metal := color.s < 0.2
@@ -486,67 +517,41 @@ static func _armor(skeleton: Skeleton3D, pose: Array[Transform3D], look: String,
 	var main := _armor_material(color, metal, shine)
 	var dark := _armor_material(color.darkened(0.3), metal, Color.BLACK)
 	var strap := _armor_material(Color(0.2, 0.16, 0.12), false, Color.BLACK)
+	# A peça em si: a própria pele da região, um pouco para fora (formato do corpo, dobra junto).
+	var shell := OutfitShell.make(skeleton, look, SHELL_THICKNESS.get(look, 0.02), main)
+	if shell and look in ["vest", "plate"]:
+		# Colete/armadura por cima da calça.
+		shell.sorting_offset = 0.01
+	# Detalhes por cima (bolsos, cinto, ombreiras, sola): caixinhas coladas na pele (SkinGlue).
 	match look:
-		"vest", "plate":
-			var plate := look == "plate"
-			var span := 0.36 if plate else 0.33
-			# Peito (no osso do peito) e barriga (no abdômen): dobram com o tronco.
-			_segment(skeleton, pose, "Chest", "Torso", "Neck", 0.0, 0.92, Vector3(span, 0, 0.3 if plate else 0.28), main, Vector3(0, 0, 0.015))
-			_segment(skeleton, pose, "Abdomen", "Abdomen", "Torso", 0.15, 1.05, Vector3(span - 0.03, 0, 0.27 if plate else 0.26), dark if plate else main, Vector3(0, 0, 0.01))
-			if plate:
-				# Faixas das placas e ombreiras.
-				_segment(skeleton, pose, "Chest", "Torso", "Neck", 0.42, 0.5, Vector3(span + 0.01, 0, 0.31), dark, Vector3(0, 0, 0.015))
-				for side: String in ["L", "R"]:
-					_segment(skeleton, pose, "Shoulder." + side, "Shoulder." + side, "UpperArm." + side, 0.2, 1.6, Vector3(0.15, 0, 0.17), main, Vector3(0, 0.035, 0))
-			else:
-				# Alças por cima dos ombros.
-				for side: String in ["L", "R"]:
-					_segment(skeleton, pose, "Shoulder." + side, "Shoulder." + side, "UpperArm." + side, 0.0, 1.0, Vector3(0.07, 0, 0.29), strap, Vector3(0, 0.02, 0.0))
+		"vest":
+			for side in [-1.0, 1.0]:
+				_segment(skeleton, pose, "Chest", "Torso", "Neck", 0.25, 0.6, Vector3(0.09, 0, 0.27), dark, Vector3(0.075 * side, 0, 0.02))
+		"plate":
+			_segment(skeleton, pose, "Chest", "Torso", "Neck", 0.42, 0.52, Vector3(0.36, 0, 0.3), dark, Vector3(0, 0, 0.015))
+			for side: String in ["L", "R"]:
+				_segment(skeleton, pose, "Shoulder." + side, "Shoulder." + side, "UpperArm." + side, 0.3, 1.5, Vector3(0.15, 0, 0.17), main, Vector3(0, 0.04, 0))
 		"legs":
+			# Cinto e bolsos laterais na coxa.
+			_segment(skeleton, pose, "UpperLeg.L", "UpperLeg.L", "UpperLeg.R", -0.25, 1.25, Vector3(0.05, 0, 0.27), strap, Vector3(0, 0.05, 0))
 			for side: String in ["L", "R"]:
-				var upper := "UpperLeg." + side
-				var lower := "LowerLeg." + side
-				var foot := "Foot." + side
-				if metal:
-					# Caneleiras e joelheiras de lata, coxa com uma placa na frente.
-					_segment(skeleton, pose, upper, upper, lower, 0.25, 0.8, Vector3(0.15, 0, 0.06), main, Vector3(0, 0, 0.08))
-					_segment(skeleton, pose, lower, lower, foot, -0.06, 0.12, Vector3(0.15, 0, 0.17), dark, Vector3(0, 0, 0.03))
-					_segment(skeleton, pose, lower, lower, foot, 0.12, 0.82, Vector3(0.14, 0, 0.08), main, Vector3(0, 0, 0.06))
-				else:
-					# Calça de lona: coxa e canela cobertas, com remendo no joelho.
-					_segment(skeleton, pose, upper, upper, lower, 0.0, 1.0, Vector3(0.19, 0, 0.19), main)
-					_segment(skeleton, pose, lower, lower, foot, 0.0, 0.85, Vector3(0.155, 0, 0.16), main)
-					_segment(skeleton, pose, lower, lower, foot, -0.04, 0.1, Vector3(0.16, 0, 0.17), dark, Vector3(0, 0, 0.01))
+				var outward := 0.085 if side == "L" else -0.085
+				_segment(skeleton, pose, "UpperLeg." + side, "UpperLeg." + side, "LowerLeg." + side, 0.3, 0.55, Vector3(0.05, 0, 0.11), dark, Vector3(outward, 0, 0))
 		"boots":
+			# Sola grossa embaixo do pé (a bota em si é a pele do pé).
 			for side: String in ["L", "R"]:
-				var foot_bone := "Foot." + side
-				var shin_bone := "LowerLeg." + side
-				var index := skeleton.find_bone(foot_bone)
-				if index == -1:
+				var fit := FootFit.make(skeleton, side)
+				if fit == null:
 					continue
 				var piece := Node3D.new()
-				var sole_color := _armor_material(Color(0.12, 0.11, 0.1), false, Color.BLACK)
-				# A bota encaixa no sapato do modelo (FootFit: segue a pele do sapato, que dobra
-				# meio pé, meio canela). Origem no meio da sola, frente = +Z, cima = +Y.
-				var fit := FootFit.make(skeleton, side)
-				var length := fit.length + 0.05 if fit else 0.34
-				var width := fit.width + 0.025 if fit else 0.145
-				_material_box(piece, Vector3(width, 0.14, length), Vector3(0, 0.065, 0), main)
-				_material_box(piece, Vector3(width + 0.005, 0.04, length + 0.01), Vector3(0, 0.0, 0), sole_color)
-				if metal:
-					_material_box(piece, Vector3(width + 0.005, 0.08, 0.09), Vector3(0, 0.06, length / 2.0 - 0.04), dark)
-				if fit:
-					fit.set_meta(ATTACH_META, true)
-					fit.add_child(piece)
-					skeleton.add_child(fit)
-				else:
-					# Modelo sem malha de pés: presa no osso do pé (como antes).
-					var at := pose[index]
-					var wanted := Transform3D(Basis.IDENTITY, Vector3(at.origin.x, at.origin.y, at.origin.z + 0.12))
-					_mount(skeleton, foot_bone, piece, at.affine_inverse() * wanted)
-				# Cano da bota subindo pela canela.
-				if skeleton.find_bone(shin_bone) != -1:
-					_segment(skeleton, pose, shin_bone, shin_bone, foot_bone, 0.72, 1.0, Vector3(0.15, 0, 0.16), _armor_material(color, metal, shine))
+				_material_box(piece, Vector3(fit.width + 0.04, 0.035, fit.length + 0.04), Vector3(0, -0.005, 0), \
+						_armor_material(Color(0.12, 0.11, 0.1), false, Color.BLACK))
+				fit.set_meta(ATTACH_META, true)
+				fit.add_child(piece)
+				skeleton.add_child(fit)
+	if shell == null:
+		# Modelo sem pele de corpo: só os detalhes.
+		pass
 
 
 ## Caixa ao longo do osso: de `from_t` a `to_t` do caminho entre os ossos `a` e `b` (na pose de

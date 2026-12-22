@@ -29,7 +29,7 @@ const UNARMED_DAMAGE := 5.0
 const COMBO: Array[Dictionary] = [
 	{"damage": 10.0, "knockback": 3.0, "windup": 0.18, "recovery": 0.3, "lunge": 2.5},
 	{"damage": 10.0, "knockback": 3.0, "windup": 0.18, "recovery": 0.3, "lunge": 2.5},
-	{"damage": 22.0, "knockback": 8.0, "windup": 0.26, "recovery": 0.42, "lunge": 4.0},
+	{"damage": 22.0, "knockback": 8.0, "windup": 0.32, "recovery": 0.42, "lunge": 3.2},
 ]
 ## Em que fração da animação de golpe ("slash") a lâmina passa pela frente (para casar com o acerto).
 const SLASH_IMPACT := 0.4
@@ -118,6 +118,11 @@ var _coyote := 0.0
 var _jump_buffer := 0.0
 var _climb_from := Vector3.ZERO
 var _climb_to := Vector3.ZERO
+var _climb_wall := Vector3.ZERO
+var _climb_time := 0.4
+## Borda acima disto (m) usa a escalada alta (pendura e puxa); clipe tocado a 1/CLIMB_PLAYBACK.
+const CLIMB_HIGH := 1.0
+const CLIMB_PLAYBACK := 0.85
 var _animator: CharacterAnimator
 var _model: Node3D
 var _input: PlayerInput
@@ -572,8 +577,9 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	if _aim_dir == Vector3.ZERO and moving:
 		# Anda para onde o corpo aponta: virando, faz a curva; dando meia-volta, freia, gira e
 		# arranca de novo (em vez de inverter a velocidade no mesmo quadro).
+		# Na meia-volta não para de vez (nunca abaixo de 45%): faz o "U" sem piscar a pose de parado.
 		var align := _facing.dot(dir.normalized())
-		target = _facing * target.length() * clampf(align, 0.0, 1.0)
+		target = _facing * target.length() * clampf(remap(align, -1.0, 1.0, 0.45, 1.0), 0.45, 1.0)
 		var rate := MOVE_ACCEL if target.length() > Combat.flat(_move).length() else MOVE_DECEL
 		_move = _move.move_toward(target, rate * delta)
 	elif _aim_dir == Vector3.ZERO:
@@ -597,10 +603,10 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 ## Peso do corpo (sem mirar): arranque e freada em m/s², e giro (rad/s) por velocidade.
 const MOVE_ACCEL := 16.0
 const MOVE_DECEL := 22.0
-const TURN_IDLE := 16.0
-const TURN_WALK := 13.0
-const TURN_JOG := 9.0
-const TURN_SPRINT := 6.0
+const TURN_IDLE := 20.0
+const TURN_WALK := 18.0
+const TURN_JOG := 14.0
+const TURN_SPRINT := 9.0
 
 
 func _turn_speed() -> float:
@@ -645,6 +651,17 @@ func _play_locomotion(aiming: bool) -> void:
 ## para a mira e as pernas andam para onde o movimento vai).
 func _locomotion_anim(aiming: bool) -> String:
 	var action := CharacterAnimator.locomotion_action(_move, _facing, 0.5, is_sprinting())
+	# Sem mirar, o corpo sempre vai para onde anda: só os clipes de frente. (Medir a direção
+	# contra o corpo no meio de uma virada trocava para "de costas"/"de lado" por alguns quadros:
+	# era o "flick" ao trocar de A para D.) De costas e de lado só mirando.
+	if _aim_dir == Vector3.ZERO and _shoot_pose == 0.0 and action != "idle":
+		var speed := Combat.flat(_move).length()
+		if is_sprinting() and speed > GameConfig.PLAYER_SPEED * 1.05:
+			action = "sprint"
+		elif speed < CharacterAnimator.WALK_MAX_SPEED:
+			action = "walk"
+		else:
+			action = "move"
 	if action == "idle":
 		return "idle_aim" if aiming else "idle"
 	if action == "move" and _shoot_pose > 0.0:
@@ -731,22 +748,29 @@ func _try_mantle() -> bool:
 	_state_timer = 0.0
 	_climb_from = global_position
 	_climb_to = ledge + Vector3.UP * 0.02
+	# Cola o corpo na parede (as mãos alcançam a quina) antes de subir.
+	_climb_wall = Vector3(wall.position.x, global_position.y, wall.position.z) - _facing * (GameConfig.PLAYER_RADIUS + 0.05)
 	velocity = Vector3.ZERO
 	_move = Vector3.ZERO
-	_animator.play("climb", GameConfig.MANTLE_TIME, true, 0.06)
+	# Clipe no tempo natural (só um pouco mais rápido): o corpo sobe no ritmo dos braços puxando.
+	var action := "climb_high" if ledge.y - global_position.y > CLIMB_HIGH else "climb"
+	_climb_time = maxf(GameConfig.MANTLE_TIME, _animator.length(action) * CLIMB_PLAYBACK) if _animator.has(action) else GameConfig.MANTLE_TIME
+	_animator.play(action, _climb_time, true, 0.08)
 	return true
 
 
 ## Sobe reto até a altura da borda e depois avança para cima dela.
 func _update_climb(delta: float) -> void:
 	_state_timer += delta
-	var t := clampf(_state_timer / GameConfig.MANTLE_TIME, 0.0, 1.0)
-	var rise := clampf(t / 0.6, 0.0, 1.0)
-	var forward := clampf((t - 0.6) / 0.4, 0.0, 1.0)
-	var pos := _climb_from
-	pos.y = lerpf(_climb_from.y, _climb_to.y, ease(rise, 0.5))
-	pos.x = lerpf(_climb_from.x, _climb_to.x, forward)
-	pos.z = lerpf(_climb_from.z, _climb_to.z, forward)
+	var t := clampf(_state_timer / _climb_time, 0.0, 1.0)
+	# Fases: encosta na parede (agarra) -> puxa para cima (lento no começo, como braço fazendo
+	# força) -> passa a perna e anda para cima da borda.
+	var grab := smoothstep(0.0, 0.15, t)
+	var rise := smoothstep(0.1, 0.7, t)
+	var forward := smoothstep(0.6, 1.0, t)
+	var base := _climb_from.lerp(_climb_wall, grab)
+	var pos := base.lerp(_climb_to, forward)
+	pos.y = lerpf(_climb_from.y, _climb_to.y, rise)
 	global_position = pos
 	if t >= 1.0:
 		state = State.NORMAL
@@ -831,8 +855,15 @@ func _start_attack(step: int, dir: Vector3) -> void:
 		elif dir.length_squared() > 0.0001:
 			_facing = dir.normalized()
 	var hit: Dictionary = COMBO[step]
-	# Duração escolhida para a lâmina passar na frente bem na hora do acerto (fim do windup).
-	_animator.play("slash", hit.windup / SLASH_IMPACT, true, 0.04)
+	# Um clipe por golpe, tocado inteiro: a velocidade só casa o impacto do clipe (o braço no ponto
+	# mais rápido) com o acerto (fim do windup). Antes era um clipe de 1,5 s espremido 3,4x e cortado.
+	var action: String = ["slash", "slash2", "slash3"][clampi(step, 0, 2)]
+	if not _animator.has(action):
+		action = "slash"
+	var impact := _animator.impact_time(action)
+	var clip_length := _animator.length(action)
+	var duration: float = clip_length * hit.windup / impact if impact > 0.05 else hit.windup / SLASH_IMPACT
+	_animator.play(action, duration, true, 0.07)
 
 
 func _update_attack(delta: float, dir: Vector3) -> Vector3:

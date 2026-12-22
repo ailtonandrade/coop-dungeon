@@ -60,7 +60,8 @@ func _ready() -> void:
 	_studio.size = Vector2i(SIZE, SIZE)
 	_studio.transparent_bg = true
 	_studio.own_world_3d = true
-	_studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
+	# Só desenha enquanto fotografa (antes desenhava a cena do estúdio todo quadro, para sempre).
+	_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	add_child(_studio)
 	for angles: Vector3 in [Vector3(-40, 30, 0), Vector3(-20, -150, 0)]:
 		var light := DirectionalLight3D.new()
@@ -85,6 +86,7 @@ func _shoot() -> void:
 	if _busy or not is_inside_tree():
 		return
 	_busy = true
+	_studio.render_target_update_mode = SubViewport.UPDATE_ALWAYS
 	while not _queue.is_empty():
 		var item_id: String = _queue.pop_front()
 		if _cache.has(item_id):
@@ -105,6 +107,7 @@ func _shoot() -> void:
 		var image := _studio.get_texture().get_image()
 		_cache[item_id] = ImageTexture.create_from_image(image) if image and not image.is_empty() else null
 		icon_ready.emit(item_id)
+	_studio.render_target_update_mode = SubViewport.UPDATE_DISABLED
 	_busy = false
 
 

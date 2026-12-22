@@ -50,8 +50,14 @@ const HUMANOID := {
 		"fall": ["ual/Jump_Loop", "Fall", "Jump"],
 		"land": ["ual/Jump_Land", "Land"],
 		"climb": ["ual/ClimbUp_1m", "Climb", "Interact"],
+		# Borda alta (acima do peito): agarra, pendura e puxa o corpo.
+		"climb_high": ["ual/ClimbUp_2m", "ual/ClimbUp_1m", "Climb", "Interact"],
 		"roll": ["ual/Roll", "Roll"],
-		"slash": ["ual/Sword_Attack", "Sword_Slash", "Punch_Right"],
+		# Combo do corpo a corpo: um clipe por golpe (o 3º é o mais pesado), cada um na velocidade
+		# natural, casando o instante do impacto (CharacterAnimator.impact_time) com o acerto.
+		"slash": ["ual/Sword_Regular_A", "ual/Sword_Attack", "Sword_Slash", "Punch_Right"],
+		"slash2": ["ual/Sword_Regular_B", "ual/Sword_Attack", "Sword_Slash", "Punch_Right"],
+		"slash3": ["ual/Sword_Light_C", "ual/Sword_Attack", "Sword_Slash", "Punch_Right"],
 		"shoot": ["ual/Pistol_Shoot", "Gun_Shoot", "Interact"],
 		"punch": ["ual/Punch_Cross", "Punch_Right"],
 		"hit": ["ual/Hit_Chest", "HitRecieve", "HitRecieve_2"],
