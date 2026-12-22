@@ -36,7 +36,7 @@ const PUSH_IMPULSE := 60.0
 ## Correr (segurando Shift/LB): multiplica a velocidade de andar.
 const SPRINT_FACTOR := 1.6
 ## Andando (o padrão; Shift / L3 alterna para correr na PLAYER_SPEED).
-const PLAYER_WALK_SPEED := 1.6
+const PLAYER_WALK_SPEED := 2.0
 const DODGE_TIME := 0.4
 const DODGE_COOLDOWN := 1.0
 

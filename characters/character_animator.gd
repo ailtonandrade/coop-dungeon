@@ -14,6 +14,7 @@ const MAX_PLAYBACK := 1.7
 ## Clipes a partir desta velocidade são de corrida (trote, sprint).
 const RUN_CLIP_SPEED := 2.5
 const RUN_MIN_PLAYBACK := 1.12
+const WALK_MAX_PLAYBACK := 2.1
 ## Abaixo disso (m/s) é andar; acima, trote.
 const WALK_MAX_SPEED := 2.2
 
@@ -98,6 +99,10 @@ func play_move(action: String, ground_speed: float, blend := LOCOMOTION_BLEND) -
 	# pouco acima dá passos curtos e ligeiros; o pé escorrega um tiquinho, ninguém repara.
 	if natural >= RUN_CLIP_SPEED:
 		wanted = maxf(wanted, RUN_MIN_PLAYBACK)
+	# Andar ligeiro: o clipe de andar é um passeio (~1 m/s); deixa acelerar mais que o limite
+	# geral para o pé acompanhar o chão no andar do herói (2 m/s).
+	elif natural > 0.1 and ground_speed > 0.05:
+		wanted = clampf(ground_speed / natural, MIN_PLAYBACK, WALK_MAX_PLAYBACK)
 	if current == action and _anim.is_playing():
 		# Mesmo clipe: só ajusta a velocidade (continua de onde está).
 		if absf(wanted - speed) > 0.04:
