@@ -28,7 +28,9 @@ enemies/     criaturas (IA, ataques) e o gerador de ondas da arena de teste
 combat/      Health, Combat (golpes em leque, mira assistida, efeitos), Projectile, HitFx (número
              de dano, faíscas, explosão de morte, coluna de subir de nível)
 items/       ItemDB (lê as fichas), ItemDef/ItemDrop (ficha do item e regra de loot), Inventory
-             (regras estilo Tibia), ItemVisuals (peças no boneco), Loot
+             (regras estilo Tibia), ItemVisuals (modelo do item), Loot
+items/wearing/  montadores: um script por tipo de peça vestida (roupa da pele, capacete sob
+             medida, arma, chip, aparelho de pulso, acessório), na ordem de mounters.gd
 items/defs/  uma ficha por item (.tres), editadas no painel "Itens"
 camera/      câmera compartilhada: de cima (enquadra os jogadores da máquina, projeta a mira do
              mouse) ou atrás do herói, estilo GTA, quando a tela tem um jogador só (opção na pausa)
@@ -107,8 +109,11 @@ Pelo painel **Itens** do editor (ver [`EDITOR_DE_ITENS.md`](EDITOR_DE_ITENS.md))
 modelo, ajustar atributos, lojas, loot e encaixe no Inspector, gerar o ícone. Por baixo:
 - A ficha é um `ItemDef` em `items/defs/<id>.tres`; o `ItemDB` lê todas e entrega o Dictionary de
   sempre (`ItemDB.def`). O item no save e na rede continua só com o id.
-- Desenho provisório novo (sem modelo): um caso em `ItemVisuals.build`, `ItemVisuals.MOUNTS`,
-  `ItemIcon.draw_glyph` e o nome em `ItemDef.LOOKS`.
+- Desenho provisório novo (sem modelo): um caso em `ItemVisuals.build`, o encaixe em
+  `items/wearing/mount_points.gd`, `ItemIcon.draw_glyph` e o nome em `ItemDef.LOOKS`.
+- Peça que precisa de montagem própria (medir o corpo, abraçar um membro): um montador em
+  `items/wearing/` com `handles(ctx, def)` e `dress(ctx, def, entry)`, posto em `ORDER` de
+  `mounters.gd` antes do `accessory`. O `DressContext` dá esqueleto, poses e medidas da cabeça.
 
 ### Uma criatura nova (cachorro, rato, dragão...)
 1. Modelo em `assets/creatures/<nome>/` (1 unidade = 1 m, pé na origem, olhando para +Z).

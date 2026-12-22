@@ -144,9 +144,18 @@ static func draw_glyph(canvas: CanvasItem, look: String, r: Rect2, color: Color,
 			canvas.draw_rect(Rect2(at.call(0.28, 0.52), s * Vector2(0.44, 0.1)), Color(Color(0.18, 0.2, 0.22), alpha))
 			canvas.draw_rect(Rect2(at.call(0.42, 0.16), s * Vector2(0.16, 0.14)), Color(Color(0.45, 0.46, 0.5), alpha))
 			canvas.draw_arc(at.call(0.66, 0.2), s.x * 0.08, 0.0, TAU, 10, Color(Color(0.75, 0.76, 0.8), alpha), 2.0)
-		"hood", "helmet":
+		"hood", "helmet", "riot":
 			canvas.draw_arc(at.call(0.5, 0.62), s.x * 0.38, PI, TAU, 14, c, 8.0)
 			canvas.draw_rect(Rect2(at.call(0.1, 0.6), s * Vector2(0.8, 0.12)), dark)
+		"hardhat":
+			canvas.draw_arc(at.call(0.5, 0.62), s.x * 0.32, PI, TAU, 14, c, 10.0)
+			canvas.draw_rect(Rect2(at.call(0.05, 0.6), s * Vector2(0.9, 0.08)), c)
+			canvas.draw_rect(Rect2(at.call(0.46, 0.22), s * Vector2(0.08, 0.38)), dark)
+		"gasmask":
+			canvas.draw_circle(at.call(0.5, 0.5), s.x * 0.36, dark)
+			canvas.draw_circle(at.call(0.34, 0.42), s.x * 0.1, c)
+			canvas.draw_circle(at.call(0.66, 0.42), s.x * 0.1, c)
+			canvas.draw_circle(at.call(0.5, 0.74), s.x * 0.13, c)
 		"vest", "plate":
 			canvas.draw_colored_polygon(PackedVector2Array([at.call(0.25, 0.1), at.call(0.75, 0.1),
 					at.call(0.95, 0.35), at.call(0.8, 0.45), at.call(0.8, 0.92), at.call(0.2, 0.92),
@@ -166,6 +175,16 @@ static func draw_glyph(canvas: CanvasItem, look: String, r: Rect2, color: Color,
 			canvas.draw_circle(at.call(0.5, 0.65), s.x * 0.2, c)
 		"ring":
 			canvas.draw_arc(at.call(0.5, 0.55), s.x * 0.3, 0.0, TAU, 16, c, 5.0)
+		"chip":
+			canvas.draw_rect(Rect2(at.call(0.22, 0.28), s * Vector2(0.56, 0.44)), dark)
+			canvas.draw_rect(Rect2(at.call(0.34, 0.38), s * Vector2(0.32, 0.24)), c)
+			for i in 4:
+				canvas.draw_rect(Rect2(at.call(0.26 + i * 0.14, 0.14), s * Vector2(0.06, 0.12)), c)
+				canvas.draw_rect(Rect2(at.call(0.26 + i * 0.14, 0.74), s * Vector2(0.06, 0.12)), c)
+		"wristdev":
+			canvas.draw_rect(Rect2(at.call(0.36, 0.05), s * Vector2(0.28, 0.9)), dark)
+			canvas.draw_rect(Rect2(at.call(0.2, 0.26), s * Vector2(0.6, 0.48)), c)
+			canvas.draw_rect(Rect2(at.call(0.28, 0.34), s * Vector2(0.44, 0.32)), Color(0.35, 1.0, 0.72, alpha))
 		"coins":
 			for i in 3:
 				canvas.draw_circle(at.call(0.35 + 0.15 * i, 0.65 - 0.12 * i), s.x * 0.18, c)

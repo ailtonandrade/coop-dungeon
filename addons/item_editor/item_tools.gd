@@ -74,7 +74,7 @@ static func delete_item(id: String) -> Error:
 ## Tipo de desenho padrão para cada casa do corpo.
 static func default_look(slot: String) -> String:
 	return {"melee": "sword", "ranged": "crossbow", "head": "helmet", "chest": "vest", "legs": "legs",
-			"feet": "boots", "amulet": "amulet", "ring": "ring", "bag": "backpack"}.get(slot, "sword")
+			"feet": "boots", "amulet": "chip", "ring": "wristdev", "bag": "backpack"}.get(slot, "sword")
 
 
 ## Copia um modelo 3D de qualquer pasta do computador para assets/items/<id>/ e devolve o
@@ -100,8 +100,8 @@ static func import_model(source_path: String, id: String) -> String:
 ## Tamanho típico (maior medida, em metros) de cada tipo de desenho, para o ajuste automático.
 const TYPICAL_SIZE := {
 	"sword": 0.9, "dagger": 0.45, "axe": 0.95, "hammer": 0.95, "bow": 1.0, "longbow": 1.3,
-	"crossbow": 0.75, "pistol": 0.3, "rifle": 1.1, "shotgun": 0.6, "ammo_box": 0.25, "grenade": 0.18, "hood": 0.32, "helmet": 0.32, "vest": 0.55, "plate": 0.6, "legs": 0.5,
-	"boots": 0.28, "amulet": 0.1, "ring": 0.08, "pouch": 0.22, "backpack": 0.48, "book": 0.22,
+	"crossbow": 0.75, "pistol": 0.3, "rifle": 1.1, "shotgun": 0.6, "ammo_box": 0.25, "grenade": 0.18, "hood": 0.32, "helmet": 0.32, "hardhat": 0.34, "gasmask": 0.26, "riot": 0.34, "vest": 0.55, "plate": 0.6, "legs": 0.5,
+	"boots": 0.28, "amulet": 0.1, "ring": 0.08, "chip": 0.06, "wristdev": 0.1, "pouch": 0.22, "backpack": 0.48, "book": 0.22,
 }
 
 
@@ -159,7 +159,7 @@ static func _local_bounds(root: Node3D) -> AABB:
 
 ## Encaixe padrão do tipo (para começar a ajustar a partir dele).
 static func default_mount(look: String) -> Array:
-	return ItemVisuals.MOUNTS.get(look, ["Wrist.R", Vector3.ZERO, Vector3.ZERO])
+	return preload("res://items/wearing/mount_points.gd").MOUNTS.get(look, ["Wrist.R", Vector3.ZERO, Vector3.ZERO])
 
 
 ## Caixa que envolve todas as malhas de `root` (no espaço de `root`).

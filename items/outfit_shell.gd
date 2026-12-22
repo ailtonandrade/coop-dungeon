@@ -11,15 +11,20 @@ const RigProfile := preload("res://characters/rig_profile.gd")
 
 ## Região -> ossos que a cobrem. "max_y"/"min_y" limitam a altura PELOS OSSOS (vale para
 ## bonecos de qualquer tamanho): [osso A, osso B, fração] = altura de A + fração até B, na pose
-## em que a malha foi feita.
+## em que a malha foi feita. "near" limita pela distância de juntas: [[osso, raio (m)], ...] (o
+## ponto entra se estiver perto de alguma), para peças de braço, que na pose da malha fica deitado.
 const REGIONS := {
 	"vest": {"bones": ["Abdomen", "Torso", "Chest", "Hips"], "min_y": ["UpperLeg.L", "Torso", 0.0]},
 	"plate": {"bones": ["Abdomen", "Torso", "Chest", "Hips", "Shoulder.L", "Shoulder.R", "Neck"], "min_y": ["LowerLeg.L", "UpperLeg.L", 0.86]},
 	"legs": {"bones": ["UpperLeg.L", "UpperLeg.R", "LowerLeg.L", "LowerLeg.R", "Hips", "Body", "Root"], "max_y": ["UpperLeg.L", "Torso", 0.2], "min_y": ["Foot.L", "LowerLeg.L", 0.27]},
 	"boots": {"bones": ["Foot.L", "Foot.R", "LowerLeg.L", "LowerLeg.R", "Root"], "max_y": ["Foot.L", "LowerLeg.L", 0.55]},
+	# Ombreiras: a pele do ombro em volta da junta do braço.
+	"pauldron": {"bones": ["Shoulder.L", "Shoulder.R", "UpperArm.L", "UpperArm.R"], "near": [["UpperArm.L", 0.13], ["UpperArm.R", 0.13]]},
 }
 ## Peso mínimo da região num vértice para ele entrar.
 const MIN_WEIGHT := 0.5
+## Tamanho da vizinhança (m) que decide para onde cada ponto da peça é empurrado.
+const PUSH_CELL := 0.02
 
 
 ## Cria a peça da região `look` com `thickness` (m) e `material`. Null se o modelo não tem pele.
@@ -92,11 +97,14 @@ static func _shell_of(body: MeshInstance3D, skeleton: Skeleton3D, wanted: Array,
 		var per: int = (bones as PackedInt32Array).size() / vertices.size()
 		var low := _height(skeleton, region.get("min_y"), -INF)
 		var high := _height(skeleton, region.get("max_y"), INF)
+		var joints := _joints(skeleton, region.get("near", []))
 		var inside := PackedByteArray()
 		inside.resize(vertices.size())
 		for i in vertices.size():
-			var y: float = (body.transform * vertices[i]).y
-			if y < low or y > high:
+			var at := body.transform * vertices[i]
+			if at.y < low or at.y > high:
+				continue
+			if not joints.is_empty() and not joints.any(func(joint: Array) -> bool: return at.distance_to(joint[0]) <= joint[1]):
 				continue
 			var share := 0.0
 			for k in per:
@@ -111,17 +119,24 @@ static func _shell_of(body: MeshInstance3D, skeleton: Skeleton3D, wanted: Array,
 				kept.append_array([indices[t], indices[t + 1], indices[t + 2]])
 		if kept.is_empty():
 			continue
-		# Empurra para fora pela normal média de cada posição (malha de faces chapadas repete o
-		# vértice por face; com a média as faces continuam emendadas, sem fresta).
+		# Empurra para fora pela normal média da VIZINHANÇA de cada ponto (PUSH_CELL): faces
+		# chapadas repetem o vértice por face, e pedaços separados do modelo (cano e sola da bota,
+		# gola e camisa) encostam um no outro; com a média da vizinhança eles andam juntos e a
+		# emenda continua fechada (pela normal de cada um, abria uma fresta).
 		var normals: PackedVector3Array = arrays[Mesh.ARRAY_NORMAL]
-		var summed := {}
+		var cells := {}
 		for i in vertices.size():
-			var key := Vector3i((vertices[i] * 2000.0).round())
-			summed[key] = summed.get(key, Vector3.ZERO) + normals[i]
+			var cell := Vector3i((vertices[i] / PUSH_CELL).floor())
+			cells[cell] = cells.get(cell, Vector3.ZERO) + normals[i]
 		var pushed := PackedVector3Array()
 		pushed.resize(vertices.size())
 		for i in vertices.size():
-			var normal: Vector3 = summed[Vector3i((vertices[i] * 2000.0).round())]
+			var cell := Vector3i((vertices[i] / PUSH_CELL).floor())
+			var normal := Vector3.ZERO
+			for dx in range(-1, 2):
+				for dy in range(-1, 2):
+					for dz in range(-1, 2):
+						normal += cells.get(cell + Vector3i(dx, dy, dz), Vector3.ZERO)
 			pushed[i] = vertices[i] + (normal.normalized() if normal.length() > 0.0001 else normals[i]) * thickness
 		var out := []
 		out.resize(Mesh.ARRAY_MAX)
@@ -168,6 +183,22 @@ static func chest_front(skeleton: Skeleton3D, height: float) -> Vector3:
 				if absf(at.x) < 0.06 and absf(at.y - height) < 0.05 and at.z > best.z:
 					best = at
 	return best if best.z > -INF else Vector3(0.0, height, 0.12)
+
+
+## Juntas do filtro "near" na pose da malha: [[posição, raio], ...].
+static func _joints(skeleton: Skeleton3D, near: Array) -> Array:
+	if near.is_empty():
+		return []
+	var rest: Array[Transform3D] = []
+	for bone in skeleton.get_bone_count():
+		rest.append(skeleton.get_bone_global_rest(bone))
+	var pose := bind_pose(skeleton, rest)
+	var joints := []
+	for entry: Array in near:
+		var bone := skeleton.find_bone(entry[0])
+		if bone != -1:
+			joints.append([pose[bone].origin, float(entry[1])])
+	return joints
 
 
 ## Altura de um limite [osso A, osso B, fração] na pose da malha (ou `fallback` sem limite).

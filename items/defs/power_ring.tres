@@ -6,9 +6,9 @@
 [resource]
 script = ExtResource("2_og206")
 id = "power_ring"
-display_name = "Anel de pistão"
+display_name = "Medidor de pistão"
 slot = "ring"
-look = "ring"
+look = "wristdev"
 color = Color(1, 0.8, 0.2, 1)
 price = 80
 damage_pct = 10.0

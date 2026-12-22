@@ -9,7 +9,7 @@ extends Resource
 ## Desenhos prontos: dão o ícone (quando não há ícone próprio), o modelo provisório de blocos
 ## (quando não há modelo 3D) e o encaixe padrão no corpo.
 const LOOKS := ["sword", "dagger", "axe", "hammer", "bow", "longbow", "crossbow", "pistol", "rifle", "shotgun",
-		"hood", "helmet", "vest", "plate", "legs", "boots", "amulet", "ring", "pouch", "backpack", "ammo_box", "grenade", "material", "book"]
+		"hood", "helmet", "hardhat", "gasmask", "riot", "vest", "plate", "legs", "boots", "amulet", "ring", "chip", "wristdev", "pouch", "backpack", "ammo_box", "grenade", "material", "book"]
 ## Ossos do esqueleto dos personagens (Quaternius) onde dá para prender uma peça.
 const BONES := ["Wrist.R", "Wrist.L", "LowerArm.R", "LowerArm.L", "UpperArm.R", "UpperArm.L",
 		"Shoulder.R", "Shoulder.L", "Head", "Neck", "Chest", "Torso", "Abdomen", "Hips",

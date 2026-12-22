@@ -17,8 +17,8 @@ const COLUMNS := 4
 const REPEAT_DELAY := 0.3
 const REPEAT_RATE := 0.11
 const PLACEHOLDERS := {
-	"amulet": "amulet", "head": "helmet", "bag": "backpack", "melee": "sword", "chest": "vest",
-	"ranged": "bow", "ring": "ring", "legs": "legs", "feet": "boots",
+	"amulet": "chip", "head": "helmet", "bag": "backpack", "melee": "sword", "chest": "vest",
+	"ranged": "bow", "ring": "wristdev", "legs": "legs", "feet": "boots",
 }
 
 var player: Player

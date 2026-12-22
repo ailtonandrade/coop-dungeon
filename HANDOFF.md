@@ -46,7 +46,14 @@ godot --headless --editor --quit --path .   (reimporta; gera os .uid dos scripts
 - Roupa:
   - `items/outfit_shell.gd`: roupa feita da pele do corpo; os limites são medidos pelos ossos.
   - `items/skin_glue.gd`: cola os detalhes na pele.
-  - `items/item_visuals.gd`: veste o personagem.
+  - `items/item_visuals.gd`: modelo do item (chão) e `dress`, que só distribui as peças para os montadores.
+  - `items/wearing/`: um montador por tipo de peça, tentados na ordem de `mounters.gd`:
+    - `armor_from_skin`: colete, armadura (com ombreira da pele do ombro), calça, bota.
+    - `fitted_headgear`: capuz, capacete de solda, de obra, de choque, máscara de gás (`items/headgear.gd`, medidos na cabeça).
+    - `skinned_model`, `weapon`, `implant` (chip na nuca), `wrist_device` (aparelho no antebraço esquerdo), `accessory` (o resto com encaixe).
+    - `dress_context.gd`: esqueleto, poses e medidas compartilhadas; `mount_points.gd`: encaixes padrão por tipo.
+    - Tipo novo de peça: um script com `handles`/`dress` em `items/wearing/` e uma linha em `ORDER`.
+  - Encaixes "amulet" e "ring" agora aparecem como Implante e Pulso (ids mantidos por causa dos saves); looks novos `chip` e `wristdev` (`items/gadgets.gd`).
 - Importador Mixamo:
   - `tools/mixamo_core.gd`: mapa de ossos `MAP`, nome sugerido para arquivo novo (`CANONICAL`, só ao criar a ficha), remoção de deslocamento e o tratamento de cada ficha de clipe.
   - `tools/importar_mixamo.gd` (linha de comando) e `tools/importar_mixamo_editor.gd` (EditorScript, Ctrl+Shift+X no editor).

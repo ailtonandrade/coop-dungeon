@@ -245,12 +245,12 @@ Alvo (classe / gatilho / área / item / documento),
 Ambience,
 "Ambiente (vento, máquinas)","Ambience (wind, machines)"
 "Amigos na mesma rede veem este mundo em ""Buscar mundos"".","Friends on the same network see this world in ""Find worlds""."
-Amuleto,Amulet
+Implante,Implant
 Andarilho,Drifter
 Androide de segurança,Security android
 Androides de segurança,Security androids
-Anel,Ring
-Anel de pistão,Piston ring
+Pulso,Wrist
+Medidor de pistão,Piston gauge
 "Ao concluir, o grupo passa a saber (fatos)",
 Ao cumprir,
 "Ao cumprir, o grupo passa a saber (fatos)",
@@ -640,7 +640,7 @@ Machados,Axes
 Madeira,Wood
 Malha,
 Mapa,Map
-Marca-passo pirata,Pirate pacemaker
+Chip marca-passo,Pacemaker chip
 Marcador,
 Mari Curto,
 Martelo hidráulico,Hydraulic hammer

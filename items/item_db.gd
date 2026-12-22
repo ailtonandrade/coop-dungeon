@@ -72,8 +72,8 @@ const CURRENCY := "parafusos"
 ## Ordem das casas de equipamento no "boneco" 3x3 do inventário (estilo Tibia).
 const EQUIP_SLOTS := ["amulet", "head", "bag", "melee", "chest", "ranged", "ring", "legs", "feet"]
 const SLOT_NAMES := {
-	"amulet": "Amuleto", "head": "Cabeça", "bag": "Mochila", "melee": "Corpo a corpo", "chest": "Peito",
-	"ranged": "À distância", "ring": "Anel", "legs": "Pernas", "feet": "Pés",
+	"amulet": "Implante", "head": "Cabeça", "bag": "Mochila", "melee": "Corpo a corpo", "chest": "Peito",
+	"ranged": "À distância", "ring": "Pulso", "legs": "Pernas", "feet": "Pés",
 }
 
 ## Onde fica a lista de pastas lidas (os testes acrescentam a pasta deles). Guardada no Engine

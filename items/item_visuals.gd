@@ -1,14 +1,12 @@
 class_name ItemVisuals
 extends RefCounted
 ## Peças visuais dos itens: o modelo 3D da ficha (ItemDef.model) ou, sem ele, um modelo
-## provisório de blocos pelo tipo (look).
-## O mesmo modelo serve para o item no chão (loot) e preso no esqueleto do herói.
-## Peito, pernas e pés pintam as próprias malhas do personagem (encaixa em qualquer modelo);
-## elmo, ombreiras, armas, amuleto e bolsas são peças presas nos ossos.
+## feito em código pelo tipo (look). O mesmo modelo serve para o item no chão (loot).
 ##
-## Para prender no herói, cada tipo diz em qual osso vai e onde fica em relação ao corpo
-## parado (1º quadro da animação "Idle"). A conta converte isso para o espaço do osso,
-## então funciona com qualquer personagem que use o mesmo esqueleto (os Quaternius atuais).
+## Vestir no herói (dress) é com os montadores de items/wearing/: um script por tipo de peça
+## (roupa feita da pele, capacete sob medida, arma, chip, dispositivo de pulso, acessório),
+## tentados na ordem de items/wearing/mounters.gd. Os encaixes padrão por tipo ficam em
+## items/wearing/mount_points.gd.
 
 const METAL := Color(0.72, 0.74, 0.78)
 ## Tinta de ferramenta de obra, gasta, e peças das armas improvisadas.
@@ -19,38 +17,15 @@ const GUNMETAL := Color(0.3, 0.31, 0.33)
 const BRASS := Color(0.72, 0.56, 0.28)
 const TAPE := Color(0.22, 0.24, 0.27)
 const WOOD := Color(0.5, 0.33, 0.18)
-const ATTACH_META := "equipment_piece"
+const ATTACH_META := DressContext.ATTACH_META
 
-## Onde cada tipo vai no corpo: [osso, posição relativa ao osso com o corpo parado, rotação em graus].
-## O corpo olha para +Z (frente) e +Y é para cima.
-const MOUNTS := {
-	"sword": ["Wrist.R", Vector3(0.0, -0.06, 0.04), Vector3(80, 0, 0)],
-	"dagger": ["Wrist.R", Vector3(0.0, -0.06, 0.04), Vector3(80, 0, 0)],
-	"axe": ["Wrist.R", Vector3(0.0, -0.06, 0.04), Vector3(80, 0, 0)],
-	"hammer": ["Wrist.R", Vector3(0.0, -0.06, 0.04), Vector3(80, 0, 0)],
-	# Armas de longe na mão direita, como pistola: as animações de tiro (Gun_Shoot, Run_Shoot,
-	# Idle_Gun_Pointing) apontam o braço direito.
-	"bow": ["Wrist.R", Vector3(0.0, -0.07, 0.03), Vector3(180, 0, 0)],
-	"longbow": ["Wrist.R", Vector3(0.0, -0.07, 0.03), Vector3(180, 0, 0)],
-	"crossbow": ["Wrist.R", Vector3(0.0, -0.07, 0.03), Vector3(180, 0, 0)],
-	"pistol": ["Wrist.R", Vector3(0.0, -0.07, 0.03), Vector3(180, 0, 0)],
-	"rifle": ["Wrist.R", Vector3(0.0, -0.07, 0.03), Vector3(180, 0, 0)],
-	"shotgun": ["Wrist.R", Vector3(0.0, -0.07, 0.03), Vector3(180, 0, 0)],
-	# Na pose de referência (Idle) o alto do crânio fica ~0,2 m acima do osso Head.
-	"hood": ["Head", Vector3(0.0, 0.17, -0.01), Vector3.ZERO],
-	"helmet": ["Head", Vector3(0.0, 0.17, -0.01), Vector3.ZERO],
-	"amulet": ["Neck", Vector3(0.0, -0.1, 0.13), Vector3.ZERO],
-	"pouch": ["Hips", Vector3(0.2, -0.02, 0.0), Vector3.ZERO],
-	"backpack": ["Chest", Vector3(0.0, 0.04, -0.22), Vector3.ZERO],
-}
-## Tipos que pintam uma malha do personagem (pelo fim do nome da malha no modelo). As armaduras
-## de corpo (ARMOR_LOOKS) agora são peças presas nos ossos; sobra o mapa para fichas antigas.
-const PAINTS := {}
-## Armaduras feitas de peças nos ossos (tronco, ombros, coxas, canelas, pés).
+const DressContext := preload("res://items/wearing/dress_context.gd")
+const Mounters := preload("res://items/wearing/mounters.gd")
+const MountPoints := preload("res://items/wearing/mount_points.gd")
 const SkinGlue := preload("res://items/skin_glue.gd")
-const OutfitShell := preload("res://items/outfit_shell.gd")
+const Headgear := preload("res://items/headgear.gd")
+const Gadgets := preload("res://items/gadgets.gd")
 const RigProfile := preload("res://characters/rig_profile.gd")
-const ARMOR_LOOKS := ["vest", "plate", "legs", "boots"]
 
 
 ## Modelo 3D do item (centrado na origem; armas com o cabo na origem e a ponta para +Y).
@@ -67,7 +42,7 @@ static func build(item: Dictionary) -> Node3D:
 		model.position = def.get("model_offset", Vector3.ZERO)
 		root.add_child(model)
 		if shine != Color.BLACK:
-			_glow(model, shine)
+			DressContext.glow(model, shine)
 		return root
 	match look:
 		"sword":
@@ -110,13 +85,10 @@ static func build(item: Dictionary) -> Node3D:
 			_box(root, Vector3(0.16, 0.035, 0.22), Vector3(0, 0.018, 0), color, shine)
 			_box(root, Vector3(0.15, 0.025, 0.205), Vector3(0.006, 0.018, 0), Color(0.9, 0.86, 0.75))
 			_box(root, Vector3(0.012, 0.04, 0.225), Vector3(0.06, 0.018, 0), Color(0.12, 0.1, 0.09))
-		# Capuz e capacete por cima do crânio, sem cobrir o rosto (frente = +Z).
-		"hood":
-			_box(root, Vector3(0.23, 0.1, 0.26), Vector3.ZERO, color, shine)
-			_box(root, Vector3(0.23, 0.17, 0.035), Vector3(0, -0.11, -0.12), color.darkened(0.15))
-		"helmet":
-			_box(root, Vector3(0.24, 0.11, 0.27), Vector3.ZERO, color, shine)
-			_box(root, Vector3(0.27, 0.025, 0.3), Vector3(0, -0.05, 0.01), color.darkened(0.15))
+		# Capuz, capacetes e máscara: no chão e na vitrine, numa cabeça padrão (vestido, cada um
+		# é montado sob medida para a cabeça do corpo; ver Headgear).
+		"hood", "helmet", "hardhat", "gasmask", "riot":
+			root.add_child(Headgear.build(look, Headgear.DEFAULT_FIT, color, shine))
 		"vest":
 			_box(root, Vector3(0.31, 0.36, 0.21), Vector3.ZERO, color, shine)
 		"plate":
@@ -131,6 +103,10 @@ static func build(item: Dictionary) -> Node3D:
 			_box(root, Vector3(0.09, 0.09, 0.03), Vector3.ZERO, color, color)
 		"ring":
 			_box(root, Vector3(0.08, 0.08, 0.02), Vector3.ZERO, color, color)
+		"chip":
+			root.add_child(Gadgets.chip(color, shine))
+		"wristdev":
+			root.add_child(Gadgets.wrist_device(Vector2(0.03, 0.026), color, shine))
 		"pouch":
 			_box(root, Vector3(0.16, 0.18, 0.12), Vector3.ZERO, color, shine)
 		"coins":
@@ -143,13 +119,14 @@ static func build(item: Dictionary) -> Node3D:
 
 
 ## Veste o modelo com os itens de `visual` ([{id, rarity}]), trocando o que havia antes.
+## Cada peça vai para o montador do tipo dela (items/wearing/mounters.gd); aqui só prepara o
+## esqueleto e, no fim, esconde as partes cobertas e cola as peças na pele.
 static func dress(model: Node, visual: Array) -> void:
 	var skeletons := model.find_children("*", "Skeleton3D", true, false) if model else []
 	if skeletons.is_empty():
 		return
 	var skeleton: Skeleton3D = skeletons[0]
 	RigProfile.normalize(skeleton)
-	var pose := _reference_pose(model, skeleton)
 	for child in skeleton.get_children():
 		if child.has_meta(ATTACH_META):
 			child.queue_free()
@@ -158,180 +135,32 @@ static func dress(model: Node, visual: Array) -> void:
 	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
 		if mesh.name.to_lower().contains("backpack"):
 			mesh.visible = false
-	var armor_pieces: Array[Node] = []
-	var bind: Array[Transform3D] = []
-	var paints := {}  # parte do corpo -> material
-	var hidden := {}  # parte do corpo -> true (escondida por baixo de uma peça)
+	var ctx := DressContext.new(skeleton, _reference_pose(model, skeleton))
 	for entry: Dictionary in visual:
 		if not ItemDB.has(entry.get("id", "")):
 			continue
 		var def := ItemDB.def(entry)
-		var look: String = def.get("look", "")
-		# Armadura sem modelo próprio: peças de verdade presas nos ossos, por cima da roupa
-		# (antes era uma pintura no corpo, que o piscar de dano apagava).
-		if ARMOR_LOOKS.has(look) and not def.has("model"):
-			var before := skeleton.get_children()
-			_armor(skeleton, pose, look, def, entry)
-			for child in skeleton.get_children():
-				# Só as caixinhas presas em osso/pé vão para a cola; a roupa de pele já dobra sozinha.
-				if not before.has(child) and not child is MeshInstance3D:
-					armor_pieces.append(child)
-			continue
 		for part: String in def.get("hide_body", []):
-			hidden[part] = true
-		if def.get("wear", false) and def.get("model") is PackedScene:
-			_wear(skeleton, def, entry)
-			continue
-		var mount := mount_of(def)
-		# Armas: uma peça na mão e outra no coldre; só uma aparece (WeaponCarry.set_drawn).
-		if not mount.is_empty() and WeaponCarry.WEAPON_SLOTS.has(def.get("slot", "")):
-			var slot_name: String = def.slot
-			var hand := _attach(skeleton, pose, mount[0], build(entry), mount[1], mount[2])
-			var holster := WeaponCarry.holster_of(def)
-			if hand:
-				hand.set_meta("weapon_slot", slot_name)
-				hand.set_meta("weapon_pose", "hand")
-			if not holster.is_empty():
-				var stowed := build(entry)
-				var fix := WeaponCarry.axis_fix(def)
-				if fix != Vector3.ZERO:
-					for child in stowed.get_children():
-						(child as Node3D).transform = Transform3D(Basis.from_euler(fix * PI / 180.0), Vector3.ZERO) * (child as Node3D).transform
-				var back := _attach(skeleton, pose, holster[0], stowed, holster[1], holster[2])
-				if back:
-					back.set_meta("weapon_slot", slot_name)
-					back.set_meta("weapon_pose", "holster")
-			continue
-		if not mount.is_empty():
-			var piece := build(entry)
-			# Chapéu importado sem encaixe próprio na ficha: cabe na cabeça, apoiado no topo.
-			if def.get("slot", "") == "head" and def.has("model") and not def.has("mount"):
-				_fit_on_head(piece)
-			# Acessório de corpo (chapéu, capuz, amuleto): encaixa na pose em que a malha foi
-			# feita, não na de parado (lá a cabeça inclina e o chapéu ficava torto).
-			if mount[0] in ["Head", "Neck", "Chest"] and not mount_of(def).is_empty() and look_fits_body(def):
-				if bind.is_empty():
-					bind = OutfitShell.bind_pose(skeleton, pose)
-				if def.get("look", "") == "amulet":
-					# Pendurado no peito, por cima da roupa (antes ficava no pescoço e sumia dentro do colete).
-					var neck := bind[skeleton.find_bone("Neck")].origin if skeleton.find_bone("Neck") != -1 else Vector3(0, 1.45, 0)
-					var front := OutfitShell.chest_front(skeleton, neck.y - 0.17)
-					var chest := skeleton.find_bone("Chest")
-					if chest != -1:
-						_attach(skeleton, bind, "Chest", piece, front + Vector3(0, 0, AMULET_GAP) - bind[chest].origin, Vector3.ZERO)
-						continue
-				_attach(skeleton, bind, mount[0], piece, mount[1], mount[2])
-				continue
-			_attach(skeleton, pose, mount[0], piece, mount[1], mount[2])
+			ctx.hidden[part] = true
+		Mounters.dress(ctx, def, entry)
 	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
 		if mesh.has_meta(ATTACH_META):
 			continue
 		# Parte do corpo pelos pesos da pele (vale para qualquer modelo, não só pelo nome da malha).
 		var part := RigProfile.body_part(mesh, skeleton)
 		if part in ["body", "legs", "feet"]:
-			mesh.material_overlay = paints.get(part)
-			mesh.visible = not hidden.has(part)
-	# Armadura colada na pele: dobra junto com o corpo (joelho, tornozelo, cintura).
-	SkinGlue.glue(skeleton, pose, armor_pieces)
+			# Tira a pintura de armadura de versões antigas (hoje armadura é peça).
+			mesh.material_overlay = null
+			mesh.visible = not ctx.hidden.has(part)
+	# Peças presas em osso coladas na pele: dobram junto com o corpo (joelho, tornozelo, cintura).
+	SkinGlue.glue(skeleton, ctx.pose, ctx.glued)
 	WeaponCarry.set_drawn(model, model.get_meta("drawn_weapon", "melee"))
 
 
-## Encaixe no corpo [osso, posição, rotação]: o da ficha, se ligado, senão o padrão do tipo.
-## Vazio = não vai preso no corpo (só pinta, ou nem aparece, como anel).
+## Encaixe no corpo [osso, posição, rotação] (MountPoints): o da ficha, se ligado, senão o
+## padrão do tipo. Vazio = não vai preso no corpo.
 static func mount_of(def: Dictionary) -> Array:
-	if def.has("mount"):
-		return def.mount
-	var look: String = def.get("look", "")
-	if MOUNTS.has(look) and not (def.has("model") and PAINTS.has(look) and look != "plate"):
-		return MOUNTS[look]
-	# Modelo próprio de peito/pernas/pés sem encaixe: vai no osso principal da parte.
-	if def.has("model") and PAINTS.has(look):
-		return {"vest": ["Chest", Vector3(0, 0, 0.02), Vector3.ZERO], "legs": ["Hips", Vector3(0, -0.2, 0), Vector3.ZERO],
-				"boots": ["Foot.R", Vector3.ZERO, Vector3.ZERO]}[look]
-	return []
-
-
-## Veste uma peça com ossos: cada malha com pele (Skin) do modelo passa a seguir o esqueleto do
-## personagem, ligada pelos nomes dos ossos, e dobra junto com as animações.
-static func _wear(skeleton: Skeleton3D, def: Dictionary, entry: Dictionary) -> void:
-	var source: Node = def.model.instantiate()
-	var shine := ItemDB.rarity_color(entry) if entry.get("rarity", "common") != "common" else Color.BLACK
-	for mesh: MeshInstance3D in source.find_children("*", "MeshInstance3D", true, false):
-		if mesh.skin == null:
-			continue
-		var worn := MeshInstance3D.new()
-		worn.name = "Veste_" + mesh.name
-		worn.mesh = mesh.mesh
-		worn.skin = mesh.skin
-		for i in mesh.get_surface_override_material_count():
-			worn.set_surface_override_material(i, mesh.get_surface_override_material(i))
-		worn.set_meta(ATTACH_META, true)
-		skeleton.add_child(worn)
-		worn.skeleton = NodePath("..")
-		if shine != Color.BLACK:
-			_glow(worn, shine)
-	source.free()
-
-
-## Maior medida que um chapéu importado pode ter na cabeça (metros).
-const HEAD_FIT := 0.32
-
-
-## Encolhe (ou aumenta) o modelo para caber em HEAD_FIT e põe a base dele no ponto de encaixe.
-static func _fit_on_head(piece: Node3D) -> void:
-	var box := AABB()
-	var first := true
-	for mesh: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
-		var local := _transform_to(piece, mesh) * mesh.get_aabb()
-		box = local if first else box.merge(local)
-		first = false
-	var biggest := maxf(box.size.x, maxf(box.size.y, box.size.z))
-	if first or biggest <= 0.0001:
-		return
-	var factor := HEAD_FIT / biggest
-	var holder := Node3D.new()
-	for child in piece.get_children():
-		piece.remove_child(child)
-		holder.add_child(child)
-	holder.scale = Vector3.ONE * factor
-	holder.position = -Vector3(box.get_center().x, box.position.y + box.size.y * 0.25, box.get_center().z) * factor
-	piece.add_child(holder)
-
-
-static func _transform_to(ancestor: Node3D, node: Node3D) -> Transform3D:
-	var xform := Transform3D.IDENTITY
-	var current: Node = node
-	while current and current != ancestor:
-		if current is Node3D:
-			xform = (current as Node3D).transform * xform
-		current = current.get_parent()
-	return xform
-
-
-## Brilho da raridade por cima dos materiais do modelo.
-static func _glow(root: Node, color: Color) -> void:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.blend_mode = BaseMaterial3D.BLEND_MODE_ADD
-	material.albedo_color = Color(color, 0.18)
-	var meshes := root.find_children("*", "MeshInstance3D", true, false)
-	if root is MeshInstance3D:
-		meshes.append(root)
-	for mesh: MeshInstance3D in meshes:
-		mesh.material_overlay = material
-
-
-static func _paint_material(color: Color, entry: Dictionary) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
-	material.albedo_color = Color(color, 0.85)
-	material.roughness = 0.6
-	if entry.get("rarity", "common") != "common":
-		material.emission_enabled = true
-		material.emission = ItemDB.RARITIES[entry.rarity].color
-		material.emission_energy_multiplier = 0.25
-	return material
+	return MountPoints.of(def)
 
 
 ## Pose de cada osso no 1º quadro da animação "Idle" (a pose em que as peças foram ajustadas).
@@ -356,27 +185,6 @@ static func _reference_pose(model: Node, skeleton: Skeleton3D) -> Array[Transfor
 		else:
 			anim.stop()
 	return pose
-
-
-static func _attach(skeleton: Skeleton3D, pose: Array[Transform3D], bone: String, piece: Node3D,
-		offset: Vector3, rotation_deg: Vector3) -> BoneAttachment3D:
-	var index := skeleton.find_bone(bone)
-	if index == -1:
-		piece.free()
-		return null
-	var rest := pose[index]
-	var wanted := Transform3D(Basis.from_euler(rotation_deg * PI / 180.0), rest.origin + offset)
-	return _mount(skeleton, bone, piece, rest.affine_inverse() * wanted)
-
-
-static func _mount(skeleton: Skeleton3D, bone: String, piece: Node3D, local: Transform3D) -> BoneAttachment3D:
-	var attachment := BoneAttachment3D.new()
-	attachment.bone_name = bone
-	attachment.set_meta(ATTACH_META, true)
-	skeleton.add_child(attachment)
-	piece.transform = local
-	attachment.add_child(piece)
-	return attachment
 
 
 ## Esconde armas que já vêm no modelo do personagem (WeaponCarry.MODEL_WEAPON_MESHES).
@@ -493,112 +301,6 @@ static func _grenade(root: Node3D) -> void:
 	_box(root, Vector3(0.03, 0.035, 0.03), Vector3(0, 0.125, 0), GUNMETAL)
 	_box(root, Vector3(0.006, 0.05, 0.006), Vector3(0.012, 0.16, 0), Color(0.6, 0.5, 0.35))
 	_box(root, Vector3(0.035, 0.035, 0.006), Vector3(-0.025, 0.135, 0), METAL)
-
-
-## Armadura vestida: caixas presas nos ossos (seguem a animação), um pouco maiores que o
-## corpo, no material do item (lona/couro/pneu, ou lata/aço quando a cor é cinza).
-## Amuleto: distância da pele do peito (fica por cima do colete mais grosso).
-const AMULET_GAP := 0.05
-
-
-## Acessório que encaixa no corpo pela pose da malha (não armas: essas seguem a pose de parado).
-static func look_fits_body(def: Dictionary) -> bool:
-	return def.get("slot", "") in ["head", "amulet", "neck"] or def.get("look", "") in ["hood", "helmet", "amulet", "hat"]
-
-
-## Espessura da roupa feita da pele do corpo (OutfitShell), por tipo.
-const SHELL_THICKNESS := {"vest": 0.022, "plate": 0.038, "legs": 0.016, "boots": 0.03}
-
-
-static func _armor(skeleton: Skeleton3D, pose: Array[Transform3D], look: String, def: Dictionary, entry: Dictionary) -> void:
-	var color: Color = def.get("color", METAL)
-	var metal := color.s < 0.2
-	var shine := ItemDB.rarity_color(entry) if entry.get("rarity", "common") != "common" else Color.BLACK
-	var main := _armor_material(color, metal, shine)
-	var dark := _armor_material(color.darkened(0.3), metal, Color.BLACK)
-	var strap := _armor_material(Color(0.2, 0.16, 0.12), false, Color.BLACK)
-	# A peça em si: a própria pele da região, um pouco para fora (formato do corpo, dobra junto).
-	var shell := OutfitShell.make(skeleton, look, SHELL_THICKNESS.get(look, 0.02), main)
-	if shell and look in ["vest", "plate"]:
-		# Colete/armadura por cima da calça.
-		shell.sorting_offset = 0.01
-	# Detalhes por cima (bolsos, cinto, ombreiras, sola): caixinhas coladas na pele (SkinGlue).
-	match look:
-		"vest":
-			for side in [-1.0, 1.0]:
-				_segment(skeleton, pose, "Chest", "Torso", "Neck", 0.25, 0.6, Vector3(0.09, 0, 0.27), dark, Vector3(0.075 * side, 0, 0.02))
-		"plate":
-			_segment(skeleton, pose, "Chest", "Torso", "Neck", 0.42, 0.52, Vector3(0.36, 0, 0.3), dark, Vector3(0, 0, 0.015))
-			for side: String in ["L", "R"]:
-				_segment(skeleton, pose, "Shoulder." + side, "Shoulder." + side, "UpperArm." + side, 0.3, 1.5, Vector3(0.15, 0, 0.17), main, Vector3(0, 0.04, 0))
-		"legs":
-			# Cinto e bolsos laterais na coxa.
-			_segment(skeleton, pose, "UpperLeg.L", "UpperLeg.L", "UpperLeg.R", -0.25, 1.25, Vector3(0.05, 0, 0.27), strap, Vector3(0, 0.05, 0))
-			for side: String in ["L", "R"]:
-				var outward := 0.085 if side == "L" else -0.085
-				_segment(skeleton, pose, "UpperLeg." + side, "UpperLeg." + side, "LowerLeg." + side, 0.3, 0.55, Vector3(0.05, 0, 0.11), dark, Vector3(outward, 0, 0))
-		"boots":
-			# A bota é só a pele do pé engrossada (OutfitShell): a sola solta numa caixa ficava
-			# torta (o pé do modelo inclina e a caixa não acompanhava a planta).
-			pass
-	if shell == null:
-		# Modelo sem pele de corpo: só os detalhes.
-		pass
-
-
-## Caixa ao longo do osso: de `from_t` a `to_t` do caminho entre os ossos `a` e `b` (na pose de
-## referência), presa em `bone`. `size` = largura, (comprimento automático), profundidade.
-static func _segment(skeleton: Skeleton3D, pose: Array[Transform3D], bone: String, a: String, b: String,
-		from_t: float, to_t: float, size: Vector3, material: Material, offset := Vector3.ZERO) -> void:
-	var bone_index := skeleton.find_bone(bone)
-	var ia := skeleton.find_bone(a)
-	var ib := skeleton.find_bone(b)
-	if bone_index == -1 or ia == -1 or ib == -1:
-		return
-	var start := pose[ia].origin.lerp(pose[ib].origin, from_t)
-	var end := pose[ia].origin.lerp(pose[ib].origin, to_t)
-	var axis := end - start
-	var length := maxf(axis.length(), 0.04)
-	var up := axis.normalized() if axis.length() > 0.001 else Vector3.UP
-	var forward := (Vector3.BACK - up * up.dot(Vector3.BACK)).normalized()
-	if forward.length() < 0.1:
-		forward = Vector3.FORWARD
-	var right := up.cross(forward).normalized()
-	var basis := Basis(right, up, right.cross(up)).orthonormalized()
-	var center := (start + end) / 2.0 + offset
-	var piece := Node3D.new()
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = Vector3(size.x, length, size.z)
-	mesh.mesh = box
-	mesh.material_override = material
-	piece.add_child(mesh)
-	_mount(skeleton, bone, piece, pose[bone_index].affine_inverse() * Transform3D(basis, center))
-
-
-static func _material_box(parent: Node3D, size: Vector3, pos: Vector3, material: Material) -> void:
-	var mesh := MeshInstance3D.new()
-	var box := BoxMesh.new()
-	box.size = size
-	mesh.mesh = box
-	mesh.material_override = material
-	mesh.position = pos
-	parent.add_child(mesh)
-
-
-static func _armor_material(color: Color, metal: bool, glow: Color) -> StandardMaterial3D:
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.roughness = 0.45 if metal else 0.9
-	material.metallic = 0.55 if metal else 0.0
-	material.albedo_texture = load("res://world/textures/cano_enferrujado.png" if metal else "res://world/textures/sujeira.png")
-	material.uv1_triplanar = true
-	material.uv1_scale = Vector3.ONE * 3.0
-	if glow != Color.BLACK:
-		material.emission_enabled = true
-		material.emission = glow
-		material.emission_energy_multiplier = 0.35
-	return material
 
 
 ## Peça de arma no espaço dela: tamanho e posição em (lado, frente, baixo).
