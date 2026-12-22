@@ -4,6 +4,7 @@ extends VBoxContainer
 ## interface, volumes, câmera, sensibilidade e minimapa. Tudo salva na hora (Settings).
 
 var _choices := {}  # chave da opção -> OptionButton
+var _renderer_note: Label
 
 
 func _ready() -> void:
@@ -30,6 +31,10 @@ func _ready() -> void:
 	for level: String in Graphics.LEVELS:
 		qualities.append([Graphics.LABELS[level], level])
 	_choice("Gráficos", "graphics_quality", qualities)
+	# Baixa/Média e Alta/Ultra desenham de jeitos diferentes: trocar entre eles reabre o jogo.
+	_renderer_note = UiSkin.label("", 13, UiSkin.DIM, "Regular", 2)
+	_renderer_note.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+	add_child(_renderer_note)
 	var modes := []
 	for mode: String in Settings.WINDOW_MODES:
 		modes.append([Settings.WINDOW_MODE_NAMES[mode], mode])
@@ -81,6 +86,12 @@ func _update_texts() -> void:
 		for i in picker.item_count:
 			if picker.get_item_metadata(i) == current[key]:
 				picker.select(i)
+	if Settings.renderer_pending:
+		_renderer_note.text = Txt.t("O jogo reabre ao voltar para o menu, para trocar o modo de desenho.")
+	elif Graphics.is_forward_plus():
+		_renderer_note.text = Txt.t("Alta e Ultra usam o modo de desenho completo (sombras macias, neblina com volume). Ir para Baixa ou Média reabre o jogo.")
+	else:
+		_renderer_note.text = Txt.t("Baixa e Média usam o modo leve, que roda em qualquer placa. Ir para Alta ou Ultra reabre o jogo.")
 	(_choices.window_resolution as OptionButton).disabled = current.window_mode != "janela"
 	(_choices.window_resolution as OptionButton).tooltip_text = Txt.t("Na janela, escolhe o tamanho. Nas telas cheias é a do monitor; para aliviar o PC, baixe os Gráficos.")
 

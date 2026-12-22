@@ -38,6 +38,10 @@ var _continue_button: Button
 
 
 func _ready() -> void:
+	# Trocou a qualidade dentro do mundo para outro modo de desenho: reabre agora, no menu.
+	if Settings.renderer_pending and not OS.has_feature("editor"):
+		Graphics.restart(get_tree())
+		return
 	InputService.reset()
 	Sound.play_ambience("")
 	Sound.play_music("menu")

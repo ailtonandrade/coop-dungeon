@@ -30,6 +30,9 @@ Saves straight into the chunk scenes (official map)."
  (cópia),
  (no inventário), (in the inventory)
  · altura %+.2f m,
+"""%s"" começa com %s: vale, mas é marcador interno e NÃO aparece na tela de Conhecimento.",
+"""%s"" é id de missão: para ""depois daquela missão"" use o campo Vem depois de.",
+"""%s"" é id de missão; aqui vai um fato (um nome novo, ex.: %s_feita).",
 ## What's Changed,
 % de cura da poção,% potion healing
 % de dano,% damage
@@ -75,6 +78,8 @@ Saves straight into the chunk scenes (official map)."
 (%s%s vs equipado),(%s%s vs equipped)
 (mutado pelo host),(muted by the host)
 "(nova, ainda não salva)",
+"(novo, ainda não salvo)",
+(sem documento: F no /editar escolhe),
 **Como jogar,
 **Full Changelog,
 + Novo personagem (%d/%d),+ New character (%d/%d)
@@ -225,9 +230,12 @@ Adventurer,
 Agora não,Not now
 Agora não.,Not now.
 Agora não. Volta daqui a uns %d minutos.,Not now. Come back in about %d minutes.
+"Ah sim, foi o Zé que te mandou certo? muito bem, se precisar de algo, é só falar comigo!",
 "Ainda não terminou, né?","Not done yet, huh?"
 Alda. Dona Alda pra você. Trinta anos catando o que a cidade jogou fora.,Alda. Dona Alda to you. Thirty years picking up what the city threw away.
 Alta,High
+Alta (placa de vídeo dedicada),High (dedicated graphics card)
+"Alta e Ultra usam o modo de desenho completo (sombras macias, neblina com volume). Ir para Baixa ou Média reabre o jogo.","High and Ultra use the full rendering mode (soft shadows, volumetric fog). Switching to Low or Medium restarts the game."
 Alvo,
 Alvo (classe / gatilho / área / item / documento),
 Ambience,
@@ -246,6 +254,7 @@ Ao cumprir: dá item,
 Ao cumprir: reação,
 Apagada: ,
 Apagado do mapa: %s,
+Apagado: %s,
 Apagar,Delete
 Apertar para falar (V / direcional ↑),Push to talk (V / D-pad ↑)
 Aqui embaixo não dá: o abrigo tem que ser a céu aberto.,Not down here: the shelter has to be in the open.
@@ -263,10 +272,12 @@ Atrás do herói (só 1 jogador na tela),Behind the hero (1 player on screen onl
 Attack,
 Atualizar agora,Update now
 Até mais.,See you.
+Autor / de onde é (linha menor embaixo do título),
 Aviso ao começar (no chat),
 Back,
 Back › RB,Back › RB
 Baixa (PC fraco),Low (weak PC)
+"Baixa e Média usam o modo leve, que roda em qualquer placa. Ir para Alta ou Ultra reabre o jogo.","Low and Medium use the light mode, which runs on any graphics card. Switching to High or Ultra restarts the game."
 Baixando...,Downloading...
 Baixando... %.0f%%%s,Downloading... %.0f%%%s
 Baixar no site,Download from the site
@@ -326,7 +337,7 @@ Cima/baixo escolhe · A instala · RB/Q habilidades · B fecha,Up/down choose ·
 Cima/baixo escolhe · esquerda/direita troca de aba · A confirma · B volta,Up/down choose · left/right switch tab · A confirm · B back
 Cima/baixo rola · B / Esc fecha,Up/down scroll · B / Esc close
 Climb,
-"Clique coloca · Q/E ou rodinha troca · V categoria · R gira · PgUp/PgDn altura (Shift fino, Home zera) · Z desfaz · Delete apaga · G pega e muda de lugar · F conteúdo do contêiner / nome da área · %s no chat sai",
+"Clique coloca · Q/E ou rodinha troca · V categoria · R gira · PgUp/PgDn altura (Shift fino, Home zera) · Z desfaz · Delete apaga · G pega e muda de lugar · F conteúdo do contêiner / nome da área / documento · %s no chat sai",
 Clique coloca · Q/E ou rodinha troca · V categoria · R gira · Z desfaz · Delete apaga · F conteúdo do contêiner · %s no chat sai,Click place · Q/E or wheel switch · V category · R rotate · Z undo · Delete remove · F container contents · %s in chat exits
 Clique constrói · clique direito desmonta · Q/E peça · T material · R gira · /construir sai,Click builds · right click dismantles · Q/E piece · T material · R rotates · /construir exits
 Clique larga aqui · R gira · G ou Delete desiste,
@@ -369,6 +380,7 @@ Corrompido,Corrupted
 Corrompidos,Corrupted
 Corrumpted,
 Criar e jogar,Create and play
+Criar item para ler,
 Criatura,
 Cris Ferrugem,
 Custo: %s,Cost: %s
@@ -379,6 +391,8 @@ Câmera: de cima (isométrica),Camera: top-down (isometric)
 Código ou IP inválido. O código tem 7 letras/números (ex.: K7Q2-9XM).,Invalid code or IP. The code has 7 letters/numbers (e.g. K7Q2-9XM).
 D3M1URGO,
 "D3M1URGO? Já vi esse nome piscando em tela de robô de entrega. Achei que era marca de ração. ...Não é, né?","D3M1URGO? I've seen that name blinking on delivery robot screens. Thought it was a ration brand. ...It isn't, is it?"
+DOCUMENTO DA HISTÓRIA,
+DOCUMENTOS DA HISTÓRIA,
 Dandara Chip,
 Dano,Damage
 Davi,
@@ -404,6 +418,7 @@ Direcional escolhe · A tenta · B sai,D-pad picks · A tries · B exits
 Disparo,Shooting
 Diário de {nome},{nome}'s diary
 Do grupo todo · RB/Q inventário · B fecha,Shared by the whole group · RB/Q inventory · B closes
+Documento: %s (%s),
 "Dra. Helena Vasconcelos · Bioenergia · Sinapse, Laboratório 4","Dr. Helena Vasconcelos · Bioenergy · Sinapse, Lab 4"
 Drenagem,Drain
 Duda Bateria,
@@ -411,6 +426,8 @@ Duplicar,
 "E aí, parça. Fala baixo que os fios escutam.","Sup, bro. Keep it down, the wires are listening."
 EDITOR DE MISSÕES,
 EM ANDAMENTO,IN PROGRESS
+Editor de documentos desligado.,
+Editor de documentos ligado (%s de novo para sair).,
 Editor de missões desligado.,
 Editor de missões ligado (%s de novo para sair).,
 Efeitos,Effects
@@ -467,12 +484,15 @@ Falta id ou título.,
 Faltam materiais (%s),Missing materials (%s)
 Faltam materiais (%s).,Missing materials (%s).
 Faltam parafusos (%d),Not enough bolts (%d)
+"Fato = etiqueta livre, vírgula separa. Não precisa criar antes: escreveu, existe. Ficha opcional em world/lore/facts (título bonito no Conhecimento). Começando com visitou_, gatilho_, abriu_, item_ ou conheceu_ fica escondido do jogador.",
+"Fato = etiqueta livre: escreveu, existe. Use para liberar falas, portões e missões (""Só aparece se o grupo já sabe""). Começando com visitou_, gatilho_, abriu_, item_ ou conheceu_ não aparece na tela de Conhecimento.",
 "Fato = uma etiqueta de ""o grupo já descobriu isso"" (ex.: diario_helena, lab4_portao).
 É o mesmo de ler um documento, ouvir um NPC ou abrir um portão. Separe por vírgula.
 Use para ligar missões entre si e com a história: uma missão ensina, a outra só aparece depois.",
 Fatos que o grupo descobriu: %d. Ler documentos e conversar abre caminhos novos.,Facts the group has found: %d. Reading documents and talking opens new paths.
 "Fecha a porta. Fala baixo. Vocês leram o terminal do Rafael, não leram?","Close the door. Keep it down. You read Rafael's terminal, didn't you?"
 Fechar (%s),Close (%s)
+Fechar (Esc),
 "Feche a porta. ...Vocês leram o terminal do Rafael, não leram?","Close the door. ...You read Rafael's terminal, didn't you?"
 Feet,
 Ferro-Velho,
@@ -519,6 +539,7 @@ Hm? Não entendi.,Hm? I didn't get that.
 Hora do mundo: %s,
 "Hã? Fala em português de gente, parça.","Huh? Talk like a person, bro."
 "Id (arquivo, sem espaço)",
+"Id (sem espaço, ex.: oficio_lab4)",
 Id da área / gatilho / item,
 Idioma,Language
 Idle,
@@ -540,6 +561,7 @@ Ir até o local,Go to the spot
 Item,
 Item (para quem entrega),
 Item ao começar,
+"Item criado: %s (ponha no mapa: /editar, Missoes, item de missao, F escolhe)",
 Item indisponível,Item unavailable
 Item ou documento para ler,
 Item para usar,
@@ -556,6 +578,7 @@ Juca Sucata,
 Jump,
 Jussara Cabo,
 Já está no máximo (+%d),Already at max (+%d)
+Já existe um documento com o id %s.,
 Já tem peça aí.,There's already a piece there.
 Já tem um móvel aí.,There's already furniture there.
 Kiko Rebite,
@@ -567,6 +590,7 @@ Lelo Antena,
 Lendo um documento,Reading a document
 Lendo: %s,Reading: %s
 Ler %s,Read %s
+"Ler ensina (fatos, vírgula; vazio = o próprio id)",
 Lia Faísca,
 Ligado,On
 Lixão Alto,High Dump
@@ -703,6 +727,14 @@ Neno Pistão,
 Nina Solda,
 Ninguém de outro PC na sala.,Nobody from another PC in the room.
 Ninho de criaturas perto demais.,Creature nest too close.
+"No mapa, fixo: /editar, categoria
+Historia, documento da historia
+(F escolhe documento e visual).
+Coletável (vai pra mochila, lê
+pelo inventário): ""Criar item para
+ler"" e depois /editar, Missoes,
+item de missao (F escolhe o item).
+Missão: objetivo ""ler"" com o id.",
 "No sofá, todos deste PC falam pelo mesmo microfone (o Godot capta um por vez).","On the couch, everyone on this PC talks through the same microphone (Godot captures one at a time)."
 Nome,Name
 Nome do mundo,World name
@@ -713,6 +745,7 @@ Nova,
 Nova missão,New quest
 Nova missão: %s,New quest: %s
 Nova receita: %s (/construir),New recipe: %s (/construir)
+Novo,
 Novo mundo,New world
 Novo personagem,New character
 Numa conversa,In a conversation
@@ -722,6 +755,7 @@ NÍVEL %d,LEVEL %d
 Não deu para abrir o pacote baixado.,Couldn't open the downloaded package.
 Não deu para abrir pela internet. Na mesma rede funciona normal.,Couldn't open to the internet. It still works on the same network.
 Não deu para começar a baixar.,Couldn't start the download.
+Não deu para criar o item.,
 Não deu para preparar a atualização.,Couldn't prepare the update.
 Não deu para procurar versão nova.,Couldn't check for a new version.
 Não deu para salvar.,
@@ -750,6 +784,7 @@ O grupo inteiro sabe o mesmo · RB/Q missões · B fecha,The whole group knows t
 O host fechou o mundo ou a conexão caiu.,The host closed the world or the connection dropped.
 O host te mutou: ninguém ouve sua voz.,The host muted you: nobody hears your voice.
 "O jogo baixa a versão nova, fecha e abre de novo já atualizado.","The game downloads the new version, closes and reopens already updated."
+"O jogo reabre ao voltar para o menu, para trocar o modo de desenho.","The game restarts when you return to the menu, to switch the rendering mode."
 O log do Rafael,Rafael's log
 O mundo está cheio (%d jogadores).,The world is full (%d players).
 O nome dele: D3M1URGO,Its name: D3M1URGO
@@ -837,16 +872,19 @@ Preciso de cura!,I need healing!
 Pregos,Nails
 Procurando mundos abertos na rede...,Looking for open worlds on the network...
 Pronto (B / Esc),Done (B / Esc)
+Pronto (Enter / clique duplo),
 Pronto (Enter),
 Protótipo,Prototype
 Pular / escalar,Jump / climb
 Pátio dos Contêineres,Container Yard
 Pés,Feet
+Qual documento aparece ao ler (escreva os textos com /documentos).,
 Quantas,
 Quantidade (matar),
 Quem eu sou e o que vim fazer aqui,Who I am and why I came here
 Rafael,
 Rafael Toledo · Analista de Infraestrutura · Sinapse,Rafael Toledo · Infrastructure Analyst · Sinapse
+"Raio (m) — o círculo onde conta ""chegou""",
 Receita desconhecida.,Unknown recipe.
 Recompensa (cada um do grupo),
 Recompensa (para cada um do grupo),
@@ -887,6 +925,7 @@ Sair para o menu,Quit to menu
 Salvar,
 Salvar senha,Save password
 Salvo: ,
+Salvo: %s,
 Saída,Exit
 "Segundo o Zé Gato, o código do caderno abre os portões de serviço da Sinapse, como o do Laboratório 4, no Lixão Alto (sudeste).","According to Zé Gato, the notebook's code opens Sinapse service gates, like the one at Lab 4, in the High Dump (southeast)."
 Sem %s,Out of %s
@@ -942,6 +981,7 @@ Terminal de base,Base terminal
 Terminal pessoal do Rafael,Rafael's personal terminal
 Terminal pessoal · log_pessoal_final.txt,Personal terminal · personal_final_log.txt
 Teto,Roof
+Texto ({nome} vira o nome do herói que lê),
 Tico Fusível,
 Tipo,
 Tirar objetivo,
@@ -955,8 +995,10 @@ Tronco,Torso
 Tá feito.,It's done.
 Tábuas,Planks
 Título,
+Título (aparece no alto da leitura),
 Túnel do Metrô,Subway Tunnel
 Túnel do Metrô · perigo 4,Subway Tunnel · danger 4
+Ultra,Ultra
 Upgrade,Upgrade
 Upgrade na oficina,Workshop upgrade
 Usar %s,Use %s
@@ -982,6 +1024,7 @@ Você já tem um abrigo (o terminal fica marcado no mapa).,You already have a sh
 Você não tem abrigo.,You don't have a shelter.
 Você tá com a cara de quem leu coisa que não devia. Senta aí.,You've got the face of someone who read something they shouldn't. Sit down.
 "Vocês foram até o laboratório do Lixão Alto, né? Dá pra ver na cara. Desde que derrubaram o prédio da Helena aqui na vila, ninguém volta de lá.","You went to the lab up at the High Dump, didn't you? It's written on your faces. Since they tore down Helena's building here in the village, nobody comes back from there."
+"Volta depois de (min, 0 = nunca)",
 Volta para entregar ao NPC,
 Voltar,Back
 Volte para %s,Go back to %s
@@ -1001,6 +1044,7 @@ X coloca · ◀ ▶ troca · ▼ categoria · Y gira · B desfaz · RB conteúdo
 X coloca · ◀ ▶ troca · ▼ categoria · Y gira · R3/L3 altura · B desfaz · LB apaga · ▲ pega e muda de lugar · RB conteúdo do contêiner · %s no chat sai,
 X constrói · RT desmonta · ◀ ▶ peça · ▲ material · Y gira · B sai,X builds · RT dismantles · ◀ ▶ piece · ▲ material · Y rotates · B exits
 X larga aqui · Y gira · ▲ ou B desiste,
+Zé Gato,
 "Zé Gato. Por causa dos gatos de energia, não do bigode.","Zé Gato. 'Gato' as in power hookups, not the mustache."
 Zé Parafuso,
 [LB / F] acessar,[LB / F] access
@@ -1134,6 +1178,7 @@ vermelho,red
 vila,village
 while kill -0 %d 2>/dev/null; do sleep 1; done,
 ze,
+ze gato,
 » %s (em andamento),» %s (in progress)
 » %s (volte em %d min),» %s (come back in %d min)
 » Entregar: %s,» Turn in: %s

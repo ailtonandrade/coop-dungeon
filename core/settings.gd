@@ -85,6 +85,10 @@ func _load() -> void:
 		language = config.get_value("display", "language", language)
 		if not Graphics.LEVELS.has(graphics_quality):
 			graphics_quality = "media"
+	# Primeira vez (ou arquivo apagado): grava o modo de desenho da qualidade, e se a placa pede
+	# outro que o desta abertura, vale na próxima.
+	if not FileAccess.file_exists(Graphics.RENDERER_FILE):
+		Graphics.write_renderer(graphics_quality)
 		for key in ["voice_mode", "mic_device", "mic_threshold", "radio_voice", "voice_volume", "voice_proximity",
 				"voice_peer_volume", "voice_peer_muted"]:
 			set(key, config.get_value("voice", key, get(key)))
@@ -273,10 +277,11 @@ func apply_display() -> void:
 
 ## Passa para a próxima qualidade gráfica (baixa → média → alta → baixa) e aplica na hora.
 func cycle_graphics_quality() -> void:
-	graphics_quality = Graphics.LEVELS[(Graphics.LEVELS.find(graphics_quality) + 1) % Graphics.LEVELS.size()]
-	Graphics.apply(get_tree(), graphics_quality)
-	_save()
-	changed.emit()
+	set_choice("graphics_quality", Graphics.LEVELS[(Graphics.LEVELS.find(graphics_quality) + 1) % Graphics.LEVELS.size()])
+
+
+## A qualidade escolhida pede outro modo de desenho e o jogo ainda não reabriu.
+var renderer_pending := false
 
 
 ## Escolha direta de uma opção (listas da tela de configurações). Aplica e salva.
@@ -296,6 +301,15 @@ func set_choice(key: String, value: Variant) -> void:
 		"graphics_quality":
 			graphics_quality = value
 			Graphics.apply(get_tree(), graphics_quality)
+			Graphics.write_renderer(graphics_quality)
+			renderer_pending = Graphics.needs_restart(graphics_quality)
+			# Trocou entre Baixa/Média (compatibilidade) e Alta/Ultra (Forward+): no menu o jogo
+			# reabre na hora; dentro do mundo, vale quando voltar ao menu (não perde o progresso).
+			var scene := get_tree().current_scene
+			if renderer_pending and scene and scene.scene_file_path == "res://ui/main_menu.tscn" and not OS.has_feature("editor"):
+				_save()
+				Graphics.restart(get_tree())
+				return
 		"window_mode":
 			window_mode = value
 			apply_display()

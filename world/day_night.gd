@@ -146,7 +146,7 @@ func _apply() -> void:
 	# Neblina de poluição: poeira amarelada misturada com a cor do céu da hora.
 	var smog: Color = Color(0.42, 0.39, 0.32) * (0.25 + 0.75 * clampf(float(light.ambient_energy) / 0.47, 0.0, 1.0))
 	environment.fog_light_color = (light.sky as Color).lerp(smog, 0.55)
-	environment.fog_density = FOG_DENSITY * (1.0 + 0.6 * rain)
+	environment.fog_density = FOG_DENSITY * (1.0 + 0.6 * rain) * float(environment.get_meta("fog_factor", 1.0))
 	environment.glow_intensity = _base_glow * light.neon
 	sun.light_color = light.sun
 	sun.light_energy = light.sun_energy * (1.0 - 0.55 * rain)

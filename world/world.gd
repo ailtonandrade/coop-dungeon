@@ -130,6 +130,7 @@ func _build_environment() -> void:
 	var grade_texture := GradientTexture1D.new()
 	grade_texture.gradient = grade
 	env.adjustment_color_correction = grade_texture
+	Graphics.apply_environment(env, Settings.graphics_quality)
 	var world_env := WorldEnvironment.new()
 	world_env.environment = env
 	add_child(world_env)
