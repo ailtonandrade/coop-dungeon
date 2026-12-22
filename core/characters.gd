@@ -193,15 +193,32 @@ static func apply_look(model: Node3D, model_id: String, look: Dictionary) -> voi
 			elif hair_color.a > 0.0 and mesh_node in painted and base.resource_name in HAIR_MATERIALS \
 					and (not natural or mesh_node.name == "Barba"):
 				color = hair_color
-			if color.a > 0.0:
-				mesh_node.set_surface_override_material(i, _painted(base, color))
+			# Todo material do corpo sai fosco (o original vinha liso e brilhava como plástico).
+			mesh_node.set_surface_override_material(i, _painted(base, color))
+
+
+## Fosco por tipo: pele com um tiquinho de brilho e luz de borda; cabelo e roupa quase sem reflexo.
+const SKIN_ROUGHNESS := 0.78
+const HAIR_ROUGHNESS := 0.9
+const CLOTH_ROUGHNESS := 0.95
 
 
 static func _painted(base: StandardMaterial3D, color: Color) -> StandardMaterial3D:
 	var key := "%d|%s" % [base.get_instance_id(), color.to_html()]
 	if not _paint_cache.has(key):
 		var material := base.duplicate() as StandardMaterial3D
-		material.albedo_color = color
+		if color.a > 0.0:
+			material.albedo_color = color
+		var skin := base.resource_name.begins_with("Skin")
+		material.metallic = 0.0
+		material.metallic_specular = 0.25 if skin else 0.12
+		material.roughness = SKIN_ROUGHNESS if skin else (HAIR_ROUGHNESS if base.resource_name in HAIR_MATERIALS else CLOTH_ROUGHNESS)
+		material.clearcoat_enabled = false
+		if skin:
+			# Luz atravessando a borda (orelha, nariz contra a luz): tira a cara de boneco.
+			material.rim_enabled = true
+			material.rim = 0.25
+			material.rim_tint = 0.6
 		_paint_cache[key] = material
 	return _paint_cache[key]
 
