@@ -74,6 +74,41 @@ func _init(model: Node, anim_set: Dictionary) -> void:
 			_anim.get_animation(looped).loop_mode = Animation.LOOP_LINEAR
 
 
+const MatcherScript := preload("res://characters/motion_matcher.gd")
+var _matcher: MatcherScript
+
+
+## Liga o motion matching na locomoção (banco montado dos clipes de andar/trotar/correr/parado).
+func enable_matching() -> void:
+	if _anim == null:
+		return
+	var skeletons := _anim.get_parent().find_children("*", "Skeleton3D", true, false) if _anim.get_parent() else []
+	if skeletons.is_empty():
+		return
+	var clips := {}
+	for action: String in MatcherScript.FORWARD_ACTIONS + MatcherScript.SIDE_ACTIONS:
+		var found := _clip_for(action)
+		if found and not clips.has(found):
+			clips[found] = action in MatcherScript.FORWARD_ACTIONS
+	_matcher = MatcherScript.new(_anim, skeletons[0], clips)
+	if not _matcher.ready():
+		_matcher = null
+
+
+func matching() -> bool:
+	return _matcher != null
+
+
+## Locomoção por motion matching (velocidades no espaço do corpo: x = lado, y = frente).
+func play_matched(delta: float, velocity: Vector2, desired: Vector2, forward_only: bool) -> void:
+	if current != "matched":
+		_matcher.release()
+		current = "matched"
+	if _matcher.update(delta, velocity, desired, forward_only):
+		clip = _matcher.current_clip()
+	speed = _matcher.rate
+
+
 ## O modelo sabe fazer essa ação?
 func has(action: String) -> bool:
 	return not _clip_for(action).is_empty()
@@ -92,6 +127,8 @@ func play(action: String, duration := 0.0, restart := false, blend := DEFAULT_BL
 		return false
 	if current == action and _anim.is_playing() and not restart:
 		return true
+	if current == "matched" and _matcher:
+		_matcher.release()
 	speed = _anim.get_animation(found).length / duration if duration > 0.0 else 1.0
 	_anim.play(found, blend, speed)
 	if restart:
@@ -119,6 +156,8 @@ func play_move(action: String, ground_speed: float, blend := LOCOMOTION_BLEND) -
 	# geral para o pé acompanhar o chão no andar do herói (2 m/s).
 	elif natural > 0.1 and ground_speed > 0.05:
 		wanted = clampf(ground_speed / natural, MIN_PLAYBACK, WALK_MAX_PLAYBACK)
+	if current == "matched" and _matcher:
+		_matcher.release()
 	if current == action and _anim.is_playing():
 		# Mesmo clipe: só ajusta a velocidade (continua de onde está).
 		if absf(wanted - speed) > 0.04:

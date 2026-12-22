@@ -119,6 +119,8 @@ var _jump_buffer := 0.0
 var _climb_from := Vector3.ZERO
 var _climb_to := Vector3.ZERO
 var _climb_wall := Vector3.ZERO
+## Velocidade que o controle pede (antes da inércia), para o motion matching prever.
+var _wish := Vector3.ZERO
 var _climb_time := 0.4
 ## Borda acima disto (m) usa a escalada alta (pendura e puxa); clipe tocado a 1/CLIMB_PLAYBACK.
 const CLIMB_HIGH := 1.0
@@ -198,6 +200,7 @@ func _ready() -> void:
 	$Model.add_child(_model)
 	_animator = CharacterAnimator.new(_model, AnimSets.HUMANOID)
 	_animator.enable_feel(GameConfig.LAYER_SOLID)
+	_animator.enable_matching()
 	_setup_aim_arm()
 	ItemVisuals.dress(_model, _visual)
 	# Veste de novo logo depois de nascer: na entrada do mundo o esqueleto ainda não tinha a
@@ -574,6 +577,7 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	_update_gait()
 
 	var target := dir * move_speed() * _strafe_factor(dir) * _gait()
+	_wish = target
 	if _aim_dir == Vector3.ZERO and moving:
 		# Anda para onde o corpo aponta: virando, faz a curva; dando meia-volta, freia, gira e
 		# arranca de novo (em vez de inverter a velocidade no mesmo quadro).
@@ -640,6 +644,14 @@ func _strafe_factor(dir: Vector3) -> float:
 
 ## Pernas: o clipe da velocidade e da direção, tocando na velocidade da passada (sem deslizar).
 func _play_locomotion(aiming: bool) -> void:
+	# Motion matching: o banco escolhe o quadro que continua a pose e vai para a velocidade pedida.
+	# Atirando correndo fica no clipe próprio (braço esticado).
+	if _shoot_pose == 0.0 and _animator.matching():
+		var side := Vector3.UP.cross(_facing)
+		var now := Vector2(_move.dot(side), _move.dot(_facing))
+		var wish := Vector2(_wish.dot(side), _wish.dot(_facing))
+		_animator.play_matched(get_physics_process_delta_time(), now, wish, _aim_dir == Vector3.ZERO)
+		return
 	var action := _locomotion_anim(aiming)
 	if action.begins_with("move") or action.begins_with("walk") or action == "sprint":
 		_animator.play_move(action, Vector2(_move.x, _move.z).length())
