@@ -48,6 +48,11 @@ const HEAVY_KNOCKBACK := 6.0
 const STRAFE_SPEED_FACTOR := 0.6
 const PROJECTILE_SPEED := 9.0
 const STAGGER_TIME := 0.25
+## Levou dano: fica provocado por esse tempo (persegue de longe e não recupera a vida em casa).
+const PROVOKED_TIME := 10.0
+## Provocado, enxerga o atirador até essa distância (tiro de longe não fica de graça).
+const PROVOKED_REACH := 80.0
+var _provoked := 0.0
 const TURN_SPEED := 12.0
 const WINDUP_TINT := Color(1.0, 0.15, 0.1, 0.55)
 const NET_SMOOTHING := 18.0
@@ -171,6 +176,7 @@ func is_targetable() -> bool:
 func take_hit(amount: float, knockback := Vector3.ZERO, ranged := false) -> void:
 	if state == State.DEAD or not health.take_hit(amount):
 		return
+	_provoked = PROVOKED_TIME
 	# Número, faísca e som em todas as máquinas (o golpe que mata também mostra o número).
 	_broadcast("fx_hit", [amount, knockback.length() >= HEAVY_KNOCKBACK, ranged, Combat.flat(knockback)])
 	_knockback = Combat.flat(knockback)
@@ -238,6 +244,7 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
 	_knockback = _knockback.move_toward(Vector3.ZERO, 25.0 * delta)
+	_provoked = maxf(_provoked - delta, 0.0)
 	var desired := Vector3.ZERO
 
 	if state != State.DEAD:
@@ -314,7 +321,9 @@ func _chase() -> Vector3:
 ## Sem alvo: volta para casa e, chegando, recupera a vida.
 func _return_home() -> Vector3:
 	if Combat.flat(home - global_position).length() < 1.5:
-		health.reset()
+		# Só recupera em casa quem parou de apanhar (senão o tiro de longe nunca mata).
+		if _provoked <= 0.0:
+			health.reset()
 		return Vector3.ZERO
 	_facing = Combat.flat(home - global_position).normalized()
 	return _nav_velocity(home)
@@ -379,6 +388,8 @@ func _find_target() -> Player:
 	for player: Player in get_tree().get_nodes_in_group("players"):
 		var dist := player.global_position.distance_squared_to(global_position)
 		var reach := aggro_radius * (1.5 if player == _target else 1.0)
+		if _provoked > 0.0:
+			reach = maxf(reach, PROVOKED_REACH)
 		if not player.is_targetable() or dist > reach * reach:
 			continue
 		if Combat.flat(player.global_position - home).length() > leash_radius:
