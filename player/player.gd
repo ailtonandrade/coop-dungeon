@@ -192,6 +192,7 @@ func _ready() -> void:
 	_model = Characters.build_model({"model": body, "chip_color": chip_color, "look": look})
 	$Model.add_child(_model)
 	_animator = CharacterAnimator.new(_model, AnimSets.HUMANOID)
+	_animator.enable_feel(GameConfig.LAYER_SOLID)
 	_setup_aim_arm()
 	ItemVisuals.dress(_model, _visual)
 	# Veste de novo logo depois de nascer: na entrada do mundo o esqueleto ainda não tinha a
@@ -528,7 +529,8 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	if _aim_dir != Vector3.ZERO:
 		_facing = _aim_dir
 	elif moving:
-		_facing = dir.normalized()
+		# Sem mirar, o corpo vira com inércia: rápido andando, aberto correndo (faz curva).
+		_facing = _turn_toward(_facing, dir.normalized(), _turn_speed() * delta)
 	if _jump_buffer > 0.0 and _coyote > 0.0:
 		velocity.y = GameConfig.JUMP_VELOCITY
 		_jump_buffer = 0.0
@@ -567,7 +569,18 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	_update_gait()
 
 	var target := dir * move_speed() * _strafe_factor(dir) * _gait()
-	_move = _move.move_toward(target, GameConfig.PLAYER_ACCEL * delta)
+	if _aim_dir == Vector3.ZERO and moving:
+		# Anda para onde o corpo aponta: virando, faz a curva; dando meia-volta, freia, gira e
+		# arranca de novo (em vez de inverter a velocidade no mesmo quadro).
+		var align := _facing.dot(dir.normalized())
+		target = _facing * target.length() * clampf(align, 0.0, 1.0)
+		var rate := MOVE_ACCEL if target.length() > Combat.flat(_move).length() else MOVE_DECEL
+		_move = _move.move_toward(target, rate * delta)
+	elif _aim_dir == Vector3.ZERO:
+		# Soltou o direcional: freia com um passinho de inércia.
+		_move = _move.move_toward(Vector3.ZERO, MOVE_DECEL * delta)
+	else:
+		_move = _move.move_toward(target, GameConfig.PLAYER_ACCEL * delta)
 	_arm_aim = (aiming or _shoot_pose > 0.0) and drawn_weapon == "ranged"
 	# Pose de queda só no ar de verdade (pulo, muro, buraco): um tropeço de degrau não conta.
 	if not grounded:
@@ -579,6 +592,36 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	elif _anim_lock == 0.0:
 		_play_locomotion(aiming)
 	return _move
+
+
+## Peso do corpo (sem mirar): arranque e freada em m/s², e giro (rad/s) por velocidade.
+const MOVE_ACCEL := 16.0
+const MOVE_DECEL := 22.0
+const TURN_IDLE := 16.0
+const TURN_WALK := 13.0
+const TURN_JOG := 9.0
+const TURN_SPRINT := 6.0
+
+
+func _turn_speed() -> float:
+	var speed := Combat.flat(_move).length()
+	if speed < 0.5:
+		return TURN_IDLE
+	if speed <= GameConfig.PLAYER_WALK_SPEED:
+		return TURN_WALK
+	if speed <= GameConfig.PLAYER_SPEED:
+		return lerpf(TURN_WALK, TURN_JOG, inverse_lerp(GameConfig.PLAYER_WALK_SPEED, GameConfig.PLAYER_SPEED, speed))
+	return lerpf(TURN_JOG, TURN_SPRINT, clampf(inverse_lerp(GameConfig.PLAYER_SPEED, GameConfig.PLAYER_SPEED * GameConfig.SPRINT_FACTOR, speed), 0.0, 1.0))
+
+
+static func _turn_toward(from: Vector3, to: Vector3, max_angle: float) -> Vector3:
+	var angle := from.angle_to(to)
+	if angle <= max_angle or from.length_squared() < 0.0001:
+		return to
+	var side := signf(from.cross(to).y)
+	if side == 0.0:
+		side = 1.0
+	return from.rotated(Vector3.UP, side * max_angle).normalized()
 
 
 ## Andando de costas ou de lado (mirando) é mais devagar que de frente.

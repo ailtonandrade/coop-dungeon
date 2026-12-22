@@ -31,6 +31,22 @@ var _actions: Dictionary
 ## registrar as classes depois de um git pull.
 const HitReactScript := preload("res://characters/hit_react.gd")
 var _hit_react: HitReactScript
+const FeelScript := preload("res://characters/locomotion_feel.gd")
+var _feel: Node
+
+
+## Pés no chão (IK) e tronco com peso: só para quem a câmera acompanha de perto (heróis).
+func enable_feel(collision_mask: int) -> void:
+	if _feel or _hit_react == null:
+		return
+	var skeleton := _hit_react.get_parent() as Skeleton3D
+	if skeleton == null:
+		return
+	_feel = FeelScript.new()
+	_feel.setup(skeleton, collision_mask)
+	# Antes do tranco do golpe (que vem por cima).
+	skeleton.add_child(_feel)
+	skeleton.move_child(_feel, _hit_react.get_index())
 
 
 func _init(model: Node, anim_set: Dictionary) -> void:

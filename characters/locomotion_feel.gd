@@ -1,0 +1,216 @@
+extends SkeletonModifier3D
+## Camada de "malemolência" por cima de qualquer animação de andar/correr (estilo GTA):
+##
+## 1. Pés no chão (IK): cada pé procura o chão embaixo dele; em degrau, rampa ou calçada o pé
+##    pisa na altura certa, o quadril desce o que for preciso e o pé deita na inclinação.
+##    No chão plano não muda nada.
+## 2. Corpo com peso: o tronco inclina para a frente ao arrancar, para trás ao frear e para dentro
+##    da curva (pela aceleração de verdade do corpo, numa mola, não por clipe).
+##
+## Lê só o movimento do próprio esqueleto no mundo: funciona no host, nos clientes e em qualquer
+## boneco com o mesmo esqueleto. Carregado por caminho (preload), sem class_name.
+
+const LEGS := {"L": ["UpperLeg.L", "LowerLeg.L", "Foot.L"], "R": ["UpperLeg.R", "LowerLeg.R", "Foot.R"]}
+## Tronco que inclina (osso: parte da inclinação).
+const SPINE := {"Abdomen": 0.35, "Torso": 0.3, "Chest": 0.35}
+## Quanto o quadril pode descer para o pé de baixo alcançar o chão (m).
+const MAX_HIP_DROP := 0.32
+## Diferença de altura que um pé corrige (acima disso é pulo/queda, não degrau).
+const MAX_FOOT_FIX := 0.45
+## Inclinação: rad por m/s² de aceleração, e o máximo.
+const LEAN_PER_ACCEL := 0.022
+const MAX_LEAN := 0.2
+const LEAN_STIFFNESS := 60.0
+const LEAN_DAMPING := 11.0
+
+var mask := 1
+var _legs := {}  # lado -> [coxa, canela, pé]
+var _hips := -1
+var _spine := {}  # osso -> parte
+var _last_origin := Vector3.ZERO
+var _velocity := Vector3.ZERO
+var _accel := Vector3.ZERO
+var _has_last := false
+## Inclinação atual (x: frente/trás, z: lado) e velocidade da mola.
+var _lean := Vector2.ZERO
+var _lean_speed := Vector2.ZERO
+var _hip_drop := 0.0
+var _plant := 0.0  # 0..1: quanto a correção dos pés vale agora (some no ar)
+
+
+func setup(skeleton: Skeleton3D, collision_mask: int) -> void:
+	mask = collision_mask
+	for side: String in LEGS:
+		var bones: Array = []
+		for bone_name: String in LEGS[side]:
+			bones.append(skeleton.find_bone(bone_name))
+		if not bones.has(-1):
+			# Comprimentos de coxa e canela pela pose de descanso (no homem o pé não é filho da
+			# canela: a distância joelho-pé da animação muda quando a bacia desce).
+			var hip := skeleton.get_bone_global_rest(bones[0]).origin
+			var knee := skeleton.get_bone_global_rest(bones[1]).origin
+			var ankle := skeleton.get_bone_global_rest(bones[2]).origin
+			bones.append(hip.distance_to(knee))
+			bones.append(knee.distance_to(ankle))
+			_legs[side] = bones
+	# Bacia: o osso de onde as pernas saem (no homem "Body", na mulher a raiz).
+	if _legs.has("L"):
+		_hips = skeleton.get_bone_parent(_legs.L[0])
+	for bone_name: String in SPINE:
+		var bone := skeleton.find_bone(bone_name)
+		if bone != -1:
+			_spine[bone] = SPINE[bone_name]
+
+
+func _process_modification_with_delta(delta: float) -> void:
+	var skeleton := get_skeleton()
+	if skeleton == null or not skeleton.is_inside_tree() or delta <= 0.0:
+		return
+	delta = minf(delta, 0.05)
+	_track_motion(skeleton, delta)
+	_apply_lean(skeleton, delta)
+	_apply_feet(skeleton, delta)
+
+
+func _track_motion(skeleton: Skeleton3D, delta: float) -> void:
+	var origin := skeleton.global_position
+	if not _has_last or origin.distance_to(_last_origin) > 3.0:
+		_last_origin = origin
+		_has_last = true
+		return
+	var velocity := (origin - _last_origin) / delta
+	velocity.y = 0.0
+	_last_origin = origin
+	var smoothing := 1.0 - exp(-14.0 * delta)
+	var accel := (velocity - _velocity) / delta
+	_velocity = _velocity.lerp(velocity, smoothing)
+	_accel = _accel.lerp(accel, 1.0 - exp(-8.0 * delta))
+
+
+func _apply_lean(skeleton: Skeleton3D, delta: float) -> void:
+	if _spine.is_empty():
+		return
+	# Aceleração no espaço do corpo (frente = +Z do modelo).
+	var body := skeleton.global_basis.orthonormalized()
+	var local := body.inverse() * _accel
+	var target := Vector2(clampf(local.z * LEAN_PER_ACCEL, -MAX_LEAN, MAX_LEAN),
+			clampf(-local.x * LEAN_PER_ACCEL, -MAX_LEAN, MAX_LEAN))
+	_lean_speed += (LEAN_STIFFNESS * (target - _lean) - LEAN_DAMPING * _lean_speed) * delta
+	_lean += _lean_speed * delta
+	if _lean.length_squared() < 0.00001:
+		return
+	# Frente/trás: gira no eixo X do corpo; lado: no eixo Z (para dentro da curva).
+	for bone: int in _spine:
+		var part: float = _spine[bone]
+		var global_rotation := skeleton.get_bone_global_pose(bone).basis.orthonormalized()
+		var tilt := Quaternion(global_rotation.inverse() * Vector3.RIGHT, _lean.x * part) \
+				* Quaternion(global_rotation.inverse() * Vector3.BACK, _lean.y * part)
+		skeleton.set_bone_pose_rotation(bone, (skeleton.get_bone_pose_rotation(bone) * tilt).normalized())
+
+
+## Pés: chão embaixo de cada pé, quadril desce, perna dobra (IK de dois ossos), pé deita na rampa.
+func _apply_feet(skeleton: Skeleton3D, delta: float) -> void:
+	if _legs.size() < 2 or _hips == -1:
+		return
+	var to_world := skeleton.global_transform
+	var to_skeleton := to_world.affine_inverse()
+	var space := skeleton.get_world_3d().direct_space_state
+	# Chão embaixo do próprio corpo: a altura de referência da animação.
+	var root_hit := _ground(space, to_world.origin, 0.6, 0.6)
+	var grounded := not root_hit.is_empty()
+	_plant = move_toward(_plant, 1.0 if grounded else 0.0, delta * 6.0)
+	var offsets := {}
+	var normals := {}
+	var lowest := 0.0
+	if grounded:
+		var root_y: float = root_hit.position.y
+		for side: String in _legs:
+			var foot_world := to_world * skeleton.get_bone_global_pose(_legs[side][2]).origin
+			var lift := foot_world.y - root_y
+			var hit := _ground(space, Vector3(foot_world.x, root_y, foot_world.z), 0.5, 0.7)
+			if hit.is_empty():
+				continue
+			var fix: float = hit.position.y - root_y
+			if absf(fix) > MAX_FOOT_FIX:
+				continue
+			offsets[side] = fix
+			normals[side] = hit.normal
+			lowest = minf(lowest, fix)
+			# O pé no alto do passo não precisa descer até o chão: só pisa quem está pisando.
+			if lift > 0.25:
+				offsets[side] = maxf(fix, 0.0) * 0.5
+	var drop := clampf(lowest, -MAX_HIP_DROP, 0.0) * _plant
+	_hip_drop = lerpf(_hip_drop, drop, 1.0 - exp(-12.0 * delta))
+	if absf(_hip_drop) < 0.002 and offsets.values().all(func(v: float) -> bool: return absf(v) < 0.01):
+		return
+	# Quadril desce (no espaço do esqueleto, o "cima" do mundo).
+	var up := (to_skeleton.basis * Vector3.UP)
+	# Onde cada pé estava na animação (antes do quadril descer: no homem o pé é um controlador
+	# preso na raiz e não desce junto com a bacia).
+	var feet_before := {}
+	for side: String in offsets:
+		feet_before[side] = skeleton.get_bone_global_pose(_legs[side][2]).origin
+	var hips_global := skeleton.get_bone_global_pose(_hips)
+	hips_global.origin += up * _hip_drop
+	_set_global(skeleton, _hips, hips_global)
+	for side: String in offsets:
+		var bones: Array = _legs[side]
+		var target: Vector3 = feet_before[side] + up * float(offsets[side]) * _plant
+		_two_bone(skeleton, bones[0], bones[1], bones[2], target, bones[3], bones[4])
+		# Pé deitado na inclinação do chão.
+		var normal: Vector3 = (to_skeleton.basis * (normals[side] as Vector3)).normalized()
+		var tilt := Quaternion(up.normalized(), normal).slerp(Quaternion.IDENTITY, 1.0 - _plant)
+		var foot_now := skeleton.get_bone_global_pose(bones[2])
+		foot_now.basis = Basis(tilt) * foot_now.basis
+		_set_global(skeleton, bones[2], foot_now)
+
+
+func _ground(space: PhysicsDirectSpaceState3D, at: Vector3, above: float, below: float) -> Dictionary:
+	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * above, at - Vector3.UP * below, mask)
+	return space.intersect_ray(query)
+
+
+## IK analítico de dois ossos: dobra o joelho para a distância certa e aponta a perna para o alvo,
+## mantendo o plano do joelho da animação.
+func _two_bone(skeleton: Skeleton3D, upper: int, lower: int, end: int, target: Vector3, a: float, b: float) -> void:
+	var hip := skeleton.get_bone_global_pose(upper)
+	var knee := skeleton.get_bone_global_pose(lower)
+	var ankle := skeleton.get_bone_global_pose(end)
+	if a < 0.001 or b < 0.001:
+		return
+	# Ponta da canela: segue o osso da canela (que aponta para +Y) pelo comprimento dela.
+	var foot_basis := ankle.basis
+	ankle.origin = knee.origin + knee.basis.y.normalized() * b
+	var reach := clampf(hip.origin.distance_to(target), absf(a - b) + 0.001, a + b - 0.001)
+	# Ângulo atual e desejado no joelho (lei dos cossenos).
+	var bend_axis := (knee.origin - hip.origin).cross(ankle.origin - knee.origin)
+	if bend_axis.length() < 0.00001:
+		bend_axis = hip.basis.x
+	bend_axis = bend_axis.normalized()
+	var current := (hip.origin - knee.origin).angle_to(ankle.origin - knee.origin)
+	var wanted := acos(clampf((a * a + b * b - reach * reach) / (2.0 * a * b), -1.0, 1.0))
+	var knee_turn := Quaternion(bend_axis, current - wanted)
+	knee.basis = Basis(knee_turn) * knee.basis
+	var new_ankle := knee.origin + knee_turn * (ankle.origin - knee.origin)
+	# Aponta a perna inteira para o alvo.
+	var from := (new_ankle - hip.origin).normalized()
+	var to := (target - hip.origin).normalized()
+	var swing := Quaternion(from, to) if from.dot(to) < 0.99999 else Quaternion.IDENTITY
+	hip.basis = Basis(swing) * hip.basis
+	knee.origin = hip.origin + swing * (knee.origin - hip.origin)
+	knee.basis = Basis(swing) * knee.basis
+	var foot_at := hip.origin + swing * (new_ankle - hip.origin)
+	_set_global(skeleton, upper, hip)
+	_set_global(skeleton, lower, knee)
+	# O pé vai para a ponta da perna nova com a orientação que tinha. (No homem o pé é um
+	# controlador preso na raiz, não filho da canela: por isso a posição é posta aqui.)
+	_set_global(skeleton, end, Transform3D(foot_basis, foot_at))
+
+
+## Põe a pose global de um osso convertendo para a pose local (relativa ao pai).
+static func _set_global(skeleton: Skeleton3D, bone: int, wanted: Transform3D) -> void:
+	var parent := skeleton.get_bone_parent(bone)
+	var parent_global := skeleton.get_bone_global_pose(parent) if parent != -1 else Transform3D.IDENTITY
+	var local := parent_global.affine_inverse() * wanted
+	skeleton.set_bone_pose_position(bone, local.origin)
+	skeleton.set_bone_pose_rotation(bone, local.basis.get_rotation_quaternion())
