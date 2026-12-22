@@ -222,12 +222,14 @@ Abre quando eu falo,Opens when I talk
 Abrigo de %s,%s's shelter
 Abrigo no limite de peças.,Shelter is at its piece limit.
 Abrindo o mundo para a internet...,Opening the world to the internet...
+Abrindo o portão do ferro-velho...,Opening the junkyard gate...
 Abrindo uma porta,Opening a door
 Abrir,Open
 Abrir a página da versão,Open the release page
 Abrir o cofre,Open the vault
 Accept: application/vnd.github+json,
 Aceito,Deal
+Acendendo os postes...,Turning on the street lights...
 Adventurer,
 Agora não,Not now
 Agora não.,Not now.
@@ -290,6 +292,7 @@ Baixar no site,Download from the site
 Bandido de cano,Pipe thug
 Bandidos de cano,Pipe thugs
 Barba,Beard
+"Barra de vida baixa? Afaste-se, beba e volte. Morrer custa tempo, não paciência.","Low health? Back off, drink and come back. Dying costs time, not patience."
 Bases,
 Baú,Chest
 Baú do Ferro-Velho,Junkyard chest
@@ -315,6 +318,7 @@ CONSTRUÇÃO · %s (%d/%d),BUILDING · %s (%d/%d)
 CONTEÚDO DO CONTÊINER,CONTAINER CONTENTS
 Cabelo,Hair
 Cabeça,Head
+"Cada arma de fogo gasta a própria munição: prego, 9mm, rifle ou cartucho. Fique de olho no contador.","Each firearm uses its own ammo: nails, 9mm, rifle or shells. Keep an eye on the counter."
 Caderno de capa vermelha,Red-covered notebook
 "Caderno de capa vermelha, na casa da Helena","Red notebook, in Helena's house"
 Caixa,Box
@@ -339,6 +343,7 @@ Chip,
 Chip %s,%s chip
 "Chip pirata, mod na peça, sem perguntas. Pergunta demais queima o chip, rapaz. Clica em Instalar mods que eu mexo na tua peça.","Pirate chips, mods on your gear, no questions. Too many questions fry the chip, kid. Hit Install mods and I'll work on your gear."
 Chips e mods,Chips and mods
+Chuva apaga o barulho dos passos. Ótima hora para chegar de mansinho.,Rain muffles footsteps. Great time to sneak up.
 Chuva começando.,Rain starting.
 Chuva de loot,Loot rain
 Chuva parando.,Rain stopping.
@@ -385,6 +390,7 @@ Copiado! Mande para o amigo: %s,Copied! Send it to your friend: %s
 Copiar código do mundo (%s),Copy world code (%s)
 Cor do cabelo,Hair color
 Corpo a corpo,Melee
+"Correndo para trás você ainda atira: o tronco segue a mira, as pernas seguem o caminho.","Running backwards you can still shoot: the torso follows the aim, the legs follow the path."
 Correr,Sprint
 Corrompido,Corrupted
 Corrompidos,Corrupted
@@ -430,6 +436,7 @@ Direcional escolhe · A confirma · B tchau · analógico direito rola a convers
 Direcional escolhe · A tenta · B sai,D-pad picks · A tries · B exits
 Disparo,Shooting
 Diário de {nome},{nome}'s diary
+Diários e papéis no chão contam o que aconteceu. Alguns começam missões.,Diaries and papers on the ground tell what happened. Some start quests.
 Do grupo todo · RB/Q inventário · B fecha,Shared by the whole group · RB/Q inventory · B closes
 Documento: %s (%s),
 "Dra. Helena Vasconcelos · Bioenergia · Sinapse, Laboratório 4","Dr. Helena Vasconcelos · Bioenergy · Sinapse, Lab 4"
@@ -512,6 +519,7 @@ Fechar (Esc),
 "Feche a porta. ...Vocês leram o terminal do Rafael, não leram?","Close the door. ...You read Rafael's terminal, didn't you?"
 Feet,
 Ferro-Velho,
+Ferro-velho do fim do mundo,Junkyard at the end of the world
 Fibra de vidro,Fiberglass
 Fixo (norte pra cima),Fixed (north up)
 "Fixo (sólido, ninguém mexe)","Fixed (solid, nobody moves it)"
@@ -536,6 +544,7 @@ Gotas,
 "Gouveia. Ex-gerente de agência da Sinapse. Hoje, guardião de cofre de sucata.","Gouveia. Former Sinapse branch manager. Now, keeper of a scrap vault."
 Granada,Grenade
 Granada caseira,Homemade grenade
+Granada é para grupo: espere os bichos se juntarem antes de arremessar.,Grenades are for crowds: wait for them to bunch up before throwing.
 Granadas,Grenades
 Ground,
 Gráficos,Graphics
@@ -637,6 +646,7 @@ Mari Curto,
 Martelo hidráulico,Hydraulic hammer
 Master,
 Mata dos Cabos,Cable Woods
+"Material de base (metal, madeira, fibra) cai dos inimigos e das pilhas de sucata.","Base materials (metal, wood, fiber) drop from enemies and scrap piles."
 Material desconhecido.,Unknown material.
 Mecânico (upgrade),Mechanic (upgrade)
 "Mensagem para a sala (Enter manda, Esc fecha)","Message to the room (Enter sends, Esc closes)"
@@ -701,6 +711,7 @@ Modo construtor desligado.,Builder mode off.
 Modo construtor ligado (%s de novo para sair).,Builder mode on (%s again to exit).
 Modo de construção desligado.,Building mode off.
 Modo de construção ligado (/construir de novo para sair).,Building mode on (/construir again to exit).
+Montando o terreno e a vizinhança...,Building the terrain and the neighborhood...
 Motor nas pernas,Leg motor
 Moustache,
 Mudo p/ mim,Mute for me
@@ -757,7 +768,9 @@ pelo inventário): ""Criar item para
 ler"" e depois /editar, Missoes,
 item de missao (F escolhe o item).
 Missão: objetivo ""ler"" com o id.",
+"No sofá, cada controle aperta Start para entrar com o próprio personagem.","On the couch, each controller presses Start to join with its own character."
 "No sofá, todos deste PC falam pelo mesmo microfone (o Godot capta um por vez).","On the couch, everyone on this PC talks through the same microphone (Godot captures one at a time)."
+No terminal da base dá para guardar o que não cabe na mochila.,At the base terminal you can store what doesn't fit in the backpack.
 Nome,Name
 Nome do mundo,World name
 Nome do personagem,Character name
@@ -802,6 +815,7 @@ O arquivo baixado não confere com o do GitHub. Tente de novo.,The downloaded fi
 O caderno da Helena,Helena's notebook
 "O cofre guarda o que é teu. O resto, a ferrugem leva.","The vault keeps what's yours. The rest, the rust takes."
 O código do caderno,The code in the notebook
+O ferro-velho fica no fim da rua sem saída. Quem entra sem ferramenta sai sem nada.,The junkyard is at the end of the dead-end street. Whoever goes in without tools leaves with nothing.
 O grupo inteiro sabe o mesmo · RB/Q inventário · B fecha,The whole group knows the same · RB/Q inventory · B closes
 O grupo inteiro sabe o mesmo · RB/Q missões · B fecha,The whole group knows the same · RB/Q quests · B closes
 O host fechou o mundo ou a conexão caiu.,The host closed the world or the connection dropped.
@@ -809,11 +823,13 @@ O host te mutou: ninguém ouve sua voz.,The host muted you: nobody hears your vo
 "O jogo baixa a versão nova, fecha e abre de novo já atualizado.","The game downloads the new version, closes and reopens already updated."
 "O jogo reabre ao voltar para o menu, para trocar o modo de desenho.","The game restarts when you return to the menu, to switch the rendering mode."
 O log do Rafael,Rafael's log
+"O mapa completo abre no M ou no direcional ◀: mostra missões, bases e quem está por perto.","The full map opens with M or D-pad ◀: it shows quests, bases and who is nearby."
 O mundo está cheio (%d jogadores).,The world is full (%d players).
 O nome dele: D3M1URGO,Its name: D3M1URGO
 O portão de serviço abriu com 70-R-ALFA-9.,The service gate opened with 70-R-ALFA-9.
 "O portão de serviço do laboratório tem teclado. Digita a chave do caderno. Eu não vou contigo, não: o Rafael tinha medo de alguma coisa nos fios, e o Rafael não tinha medo de nada.","The lab's service gate has a keypad. Type the key from the notebook. I'm not going with you, no: Rafael was afraid of something in the wires, and Rafael wasn't afraid of anything."
 "O portão do Rafael já deve abrir pra ti. Eu não entro lá, não. Ele tinha medo de alguma coisa nos fios.",Rafael's gate should open for you now. I'm not going in there. He was scared of something in the wires.
+O que você constrói fica salvo no mundo. Os amigos que entrarem veem tudo igual.,What you build stays saved in the world. Friends who join see it all.
 O registro do servidor mostra que a transferência do Lab 4 foi ordenada pelo D3M e a Helena foi afastada.,The server log shows the Lab 4 move was ordered by D3M and Helena was removed.
 O roteador não abriu a porta sozinho (UPnP desligado). Libere a porta %d (UDP) no roteador; aí o código %s funciona.,The router didn't open the port by itself (UPnP off). Forward port %d (UDP) on the router; then the code %s works.
 O seu mapa ou os seus itens são diferentes dos do host (arquivos do jogo alterados ou atualização diferente).,Your map or items differ from the host's (modified game files or a different update).
@@ -910,6 +926,7 @@ Quem eu sou e o que vim fazer aqui,Who I am and why I came here
 Rafael,
 Rafael Toledo · Analista de Infraestrutura · Sinapse,Rafael Toledo · Infrastructure Analyst · Sinapse
 "Raio (m) — o círculo onde conta ""chegou""",
+"Raridade aparece no brilho do item no chão: quanto mais forte, melhor a peça.","Rarity shows in the item's glow on the ground: the stronger it is, the better the piece."
 Receita desconhecida.,Unknown recipe.
 Recompensa (cada um do grupo),
 Recompensa (para cada um do grupo),
@@ -933,7 +950,9 @@ Retirou %s,Withdrew %s
 Rifle de caça,Hunting rifle
 Rifle de rebites,Rivet rifle
 Rita Neon,
+Robô da Sinapse não tem medo: tem bateria. Quebre a distância e ataque pelos lados.,"Sinapse robots feel no fear, only battery. Break the distance and hit from the sides."
 Rocha,
+Rodovia interditada não é enfeite: o que vem de lá não volta para a vila.,The closed highway is no decoration: whatever comes from there never goes back to the village.
 Rolar,Roll
 Roll,
 Run,
@@ -955,6 +974,7 @@ Salvo: ,
 Salvo: %s,
 Saída,Exit
 "Segundo o Zé Gato, o código do caderno abre os portões de serviço da Sinapse, como o do Laboratório 4, no Lixão Alto (sudeste).","According to Zé Gato, the notebook's code opens Sinapse service gates, like the one at Lab 4, in the High Dump (southeast)."
+Segure LB + RB para abrir o modo de construção perto do terminal da sua base.,Hold LB + RB to open build mode near your base terminal.
 Sem %s,Out of %s
 Sem granadas,Out of grenades
 Sem mochila,No backpack
@@ -1264,3 +1284,4 @@ ze gato,
 ◆ RASTREANDO,◆ TRACKING
 ◢ CANAL // MUNDO,◢ CHANNEL // WORLD
 ⬆ Versão %s disponível · atualizar,⬆ Version %s available · update
+DICA,TIP

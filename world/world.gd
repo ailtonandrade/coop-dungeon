@@ -56,7 +56,11 @@ func _saved_spot(default: Vector3) -> Vector3:
 	if NetService.mode == NetService.Mode.CLIENT or not NetService.world.has("id"):
 		return default
 	var spot: Variant = SaveService.character_place(Settings.active_character, str(NetService.world.id))
-	return spot if spot is Vector3 and spot.y > GameConfig.KILL_Y + 2.0 else default
+	# Lugar salvo só vale se estiver em cima de um bloco do mapa (save de antes de mudar o mapa,
+	# ou de quem caiu, volta para o ponto de partida).
+	if not (spot is Vector3) or spot.y <= GameConfig.KILL_Y + 2.0 or spot.y > 60.0:
+		return default
+	return spot if _streamer.scene_path_of(_streamer._key_at(spot)) != "" else default
 
 
 ## Guarda onde cada herói desta máquina está (último mundo e posição) de tempos em tempos e ao
