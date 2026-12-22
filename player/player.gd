@@ -1254,7 +1254,7 @@ func _pick_up() -> void:
 	if loot:
 		if give_item(loot.item):
 			loot.queue_free()
-			_pickup_gesture("pickup", 0.8)
+			_pickup_gesture("pickup", 0.6)
 		return
 	# Sem loot perto: abre o baú/contêiner que estiver ao alcance.
 	var container := LootContainer.nearest(get_tree(), global_position)

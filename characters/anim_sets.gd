@@ -60,7 +60,8 @@ const HUMANOID := {
 		"hit_heavy": ["ual/Hit_Knockback", "HitRecieve_2"],
 		"death": ["ual/Death01", "Death"],
 		"death_alt": ["ual/Death02", "Death"],
-		"pickup": ["ual/PickUp_Kneeling", "Interact"],
+		# Pegar: inclinada leve do tronco (não ajoelha até o chão).
+		"pickup": ["ual/PickUp_Table", "ual/PickUp_Kneeling", "Interact"],
 		"throw": ["ual/OverhandThrow", "Punch_Right"],
 		"drink": ["ual/Consume", "Interact"],
 		"open": ["ual/Chest_Open", "Interact"],
