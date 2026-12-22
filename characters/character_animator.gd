@@ -23,6 +23,7 @@ var serial := 0
 
 var _anim: AnimationPlayer
 var _actions: Dictionary
+var _hit_react: HitReact
 
 
 func _init(model: Node, anim_set: Dictionary) -> void:
@@ -34,6 +35,9 @@ func _init(model: Node, anim_set: Dictionary) -> void:
 		var skeletons := model.find_children("*", "Skeleton3D", true, false)
 		if not skeletons.is_empty():
 			ProceduralAnims.install(_anim, skeletons[0], model.get_path_to(skeletons[0]))
+			_hit_react = HitReact.new()
+			_hit_react.setup(skeletons[0])
+			skeletons[0].add_child(_hit_react)
 	# Bibliotecas extras (captura de movimento), depois das montadas por código (que mexem só
 	# nos clipes do próprio modelo).
 	var libraries: Dictionary = anim_set.get("libraries", {})
@@ -93,6 +97,47 @@ func play_move(action: String, ground_speed: float, blend := LOCOMOTION_BLEND) -
 	current = action
 	clip = found
 	return true
+
+
+## Reação ao golpe: tranco físico no tronco e, com `animate`, a animação de impacto pelo lado
+## de onde veio (`push` é para onde o golpe empurra, no mundo; `facing`, para onde o corpo olha).
+## Golpe pesado derruba para trás. Retorna a ação tocada ("" se só o tranco).
+## O tranco em si vai pelo efeito do golpe (kick), que roda em todas as máquinas.
+func react(push: Vector3, facing: Vector3, heavy: bool, duration := 0.0) -> String:
+	var action := "hit"
+	var flat := Vector3(push.x, 0.0, push.z)
+	if heavy and has("hit_heavy"):
+		action = "hit_heavy"
+	elif flat.length() > 0.01 and facing.length() > 0.01:
+		var dir := flat.normalized()
+		var forward := dir.dot(facing)
+		var right := dir.dot(facing.cross(Vector3.UP))
+		if absf(right) > absf(forward):
+			# Empurrado para a direita = golpe veio da esquerda (ombro esquerdo).
+			action = "hit_left" if right > 0.0 else "hit_right"
+		elif forward < 0.0:
+			# Empurrado para trás = golpe de frente: peito, barriga ou cabeça.
+			action = ["hit", "hit_stomach", "hit_head"][randi() % 3]
+	if not has(action):
+		action = "hit"
+	play(action, duration, true, 0.05)
+	return action
+
+
+## Morte: sorteia entre as quedas que o modelo tem.
+func play_death() -> void:
+	var options: Array[String] = []
+	for action: String in ["death", "death_alt"]:
+		if has(action):
+			options.append(action)
+	if not options.is_empty():
+		play(options[randi() % options.size()], 0.0, true, 0.1)
+
+
+## Só o tranco (clientes: vem pelo efeito do golpe, que já chega em todas as máquinas).
+func kick(push: Vector3, heavy: bool) -> void:
+	if _hit_react:
+		_hit_react.kick(push, 1.0 if heavy else 0.5)
 
 
 func is_playing(action: String) -> bool:

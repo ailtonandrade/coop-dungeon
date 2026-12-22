@@ -172,14 +172,14 @@ func take_hit(amount: float, knockback := Vector3.ZERO, ranged := false) -> void
 	if state == State.DEAD or not health.take_hit(amount):
 		return
 	# Número, faísca e som em todas as máquinas (o golpe que mata também mostra o número).
-	_broadcast("fx_hit", [amount, knockback.length() >= HEAVY_KNOCKBACK, ranged])
+	_broadcast("fx_hit", [amount, knockback.length() >= HEAVY_KNOCKBACK, ranged, Combat.flat(knockback)])
 	_knockback = Combat.flat(knockback)
 	if state == State.DEAD:
 		return
 	# Apanhar interrompe o ataque em preparo.
 	state = State.STAGGER
 	_timer = STAGGER_TIME
-	_animator.play("hit", STAGGER_TIME, true)
+	_animator.react(knockback, _facing, knockback.length() >= HEAVY_KNOCKBACK, STAGGER_TIME)
 
 
 func _broadcast(method: String, args: Array) -> void:
@@ -190,8 +190,10 @@ func _broadcast(method: String, args: Array) -> void:
 		callv(method, args)
 
 
-func fx_hit(amount: float, heavy: bool, ranged := false) -> void:
+func fx_hit(amount: float, heavy: bool, ranged := false, push := Vector3.ZERO) -> void:
 	fx_flash()
+	if _animator:
+		_animator.kick(push, heavy)
 	var chest := global_position + Vector3.UP * 1.2
 	HitFx.damage_number(self, global_position + Vector3.UP * 2.0, amount, "heavy" if heavy else "hit")
 	var spark := Color(1.0, 0.75, 0.35)
@@ -390,7 +392,7 @@ func _find_target() -> Player:
 func _on_died() -> void:
 	_broadcast("fx_die", [])
 	_become_dead()
-	_animator.play("death", 0.0, true)
+	_animator.play_death()
 	Loot.roll_drops(self, power + randi_range(0, 1), _stats.id)
 	_grant_xp()
 	Quests.on_kill(_stats.id)

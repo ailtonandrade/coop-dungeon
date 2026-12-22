@@ -277,8 +277,14 @@ func take_hit(amount: float, knockback := Vector3.ZERO, _ranged := false) -> voi
 	amount *= 100.0 / (100.0 + armor() * 2.0)
 	if health.take_hit(amount):
 		_knockback = Combat.flat(knockback)
-		_fx("fx_hurt", [amount])
+		_fx("fx_hurt", [amount, _knockback])
 		_fx("fx_shake", [0.25])
+		# Parado ou andando devagar, sem estar no meio de um golpe: a animação de impacto pelo
+		# lado do golpe. Correndo ou atacando, só o tranco (não tira o controle do jogador).
+		if state == State.NORMAL and _anim_lock == 0.0 and Combat.flat(_move).length() < 2.0 and is_on_floor():
+			var heavy := knockback.length() >= 6.0
+			_animator.react(knockback, _facing, heavy, 0.55 if heavy else 0.35)
+			_anim_lock = 0.45 if heavy else 0.25
 		train("vigor", amount / 4.0)
 		train("resiliencia", 1.0)
 
@@ -848,8 +854,9 @@ func fx_sound(event: String) -> void:
 	Sound.play(event, global_position + Vector3.UP * 1.0)
 
 
-func fx_hurt(amount: float) -> void:
+func fx_hurt(amount: float, push := Vector3.ZERO) -> void:
 	fx_flash(Color(1.0, 0.2, 0.2, 0.6), 0.1)
+	_animator.kick(push if push.length() > 0.1 else -_facing, amount >= 15.0)
 	HitFx.damage_number(self, global_position + Vector3.UP * 2.1, amount, "hurt")
 	HitFx.sparks(self, global_position + Vector3.UP * 1.1, Color(1.0, 0.3, 0.25), 8, 3.5)
 	Sound.play("player_hurt", global_position + Vector3.UP * 1.0)
@@ -1033,7 +1040,7 @@ func _on_died() -> void:
 	state = State.DOWNED
 	revive_progress = 0.0
 	_move = Vector3.ZERO
-	_animator.play("death")
+	_animator.play_death()
 	downed.emit()
 
 
