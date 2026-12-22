@@ -162,6 +162,20 @@ static func apply_look(model: Node3D, model_id: String, look: Dictionary) -> voi
 				painted.append(beard)
 	var skin_color := SKIN_TONES[look.skin]
 	var hair_color := HAIR_COLORS[look.hair_color]
+	# Cor "natural": a do cabelo da cabeça escolhida, e a barba acompanha (ela vem de outro
+	# modelo, com a cor dele).
+	if hair_color.a == 0.0 and head and head.mesh:
+		var best := 99
+		for i in head.mesh.get_surface_count():
+			var hair := head.mesh.surface_get_material(i) as StandardMaterial3D
+			if hair == null or not hair.resource_name in HAIR_MATERIALS:
+				continue
+			# Prefere o cabelo (Hair*), depois outra cor de cabelo (Red do moicano), por fim a sobrancelha.
+			var rank := 0 if hair.resource_name.begins_with("Hair") else (2 if hair.resource_name == "Eyebrows" else 1)
+			if rank < best:
+				best = rank
+				hair_color = hair.albedo_color
+	var natural := HAIR_COLORS[look.hair_color].a == 0.0
 	for node in model.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D
 		if mesh_node.mesh == null:
@@ -175,7 +189,8 @@ static func apply_look(model: Node3D, model_id: String, look: Dictionary) -> voi
 				color = skin_color
 			elif base.resource_name == "Skin_Darker":
 				color = skin_color.darkened(0.12)
-			elif hair_color.a > 0.0 and mesh_node in painted and base.resource_name in HAIR_MATERIALS:
+			elif hair_color.a > 0.0 and mesh_node in painted and base.resource_name in HAIR_MATERIALS \
+					and (not natural or mesh_node.name == "Barba"):
 				color = hair_color
 			if color.a > 0.0:
 				mesh_node.set_surface_override_material(i, _painted(base, color))

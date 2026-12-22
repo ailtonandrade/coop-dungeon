@@ -150,7 +150,9 @@ func _save_head(id: String, head: MeshInstance3D, skip: Array, female: bool) -> 
 	if head == null:
 		push_error("Sem cabeça: " + id)
 		return
-	var mesh := _copy_mesh(head.mesh, skip, Callable(), _lift if female else Transform3D.IDENTITY)
+	# Cabeças masculinas: sem a barba que vem no modelo (a barba é escolhida à parte).
+	var keep := Callable() if female else _no_beard(head.mesh)
+	var mesh := _copy_mesh(head.mesh, skip, keep, _lift if female else Transform3D.IDENTITY)
 	mesh.set_meta("skin", _renamed_skin(head.skin, head.get_node_or_null(head.skeleton) as Skeleton3D) if female else head.skin.duplicate())
 	print(id, ": ", ResourceSaver.save(mesh, OUT + id + ".res", ResourceSaver.FLAG_COMPRESS))
 
@@ -201,6 +203,33 @@ static func _own(node: Node, root: Node) -> void:
 		if child.owner == null or child.owner != root:
 			child.owner = root
 		_own(child, root)
+
+
+## Filtro que tira do cabelo os triângulos abaixo da linha dos olhos e na frente do rosto
+## (barba e bigode embutidos); costeletas, nuca e coque ficam.
+func _no_beard(mesh: Mesh) -> Callable:
+	var eye := Vector3.ZERO
+	var skin_z := 0.0
+	for i in mesh.get_surface_count():
+		var material := mesh.surface_get_material(i)
+		var verts: PackedVector3Array = mesh.surface_get_arrays(i)[Mesh.ARRAY_VERTEX]
+		var center := Vector3.ZERO
+		for v in verts:
+			center += v
+		center /= maxf(verts.size(), 1)
+		if material and material.resource_name == "Eye":
+			eye = center
+		elif material and material.resource_name == "Skin":
+			skin_z = center.z
+	var forward := signf(eye.z - skin_z)
+	var below := eye.y - 0.04
+	return func(a: Vector3, b: Vector3, c: Vector3, material: Material) -> bool:
+		if material == null or not (material.resource_name.begins_with("Hair") or material.resource_name == "Moustache"):
+			return true
+		for v: Vector3 in [a, b, c]:
+			if v.y > below or (v.z - skin_z) * forward < 0.0:
+				return true
+		return false
 
 
 ## Barbas: o bigode do Worker e, da cabeça do King (cabelo e barba brancos numa peça só), os
