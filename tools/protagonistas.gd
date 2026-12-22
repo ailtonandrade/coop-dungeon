@@ -129,9 +129,14 @@ static func _copy_mesh(source: Mesh, skip_materials: Array, keep_triangle := Cal
 	return mesh
 
 
-func _renamed_skin(skin: Skin) -> Skin:
+func _renamed_skin(skin: Skin, source: Skeleton3D = null) -> Skin:
 	var copy := skin.duplicate() as Skin
 	for i in copy.get_bind_count():
+		# Arquivo aberto em tempo de execução liga os ossos só pelo número: pega o nome no
+		# esqueleto de origem (senão a correção por nome abaixo não pega e a cabeça sai do lugar).
+		if String(copy.get_bind_name(i)).is_empty() and source and copy.get_bind_bone(i) >= 0:
+			copy.set_bind_name(i, source.get_bone_name(copy.get_bind_bone(i)))
+			copy.set_bind_bone(i, -1)
 		var bind := String(copy.get_bind_name(i))
 		if RENAME.has(bind):
 			bind = RENAME[bind]
@@ -146,7 +151,7 @@ func _save_head(id: String, head: MeshInstance3D, skip: Array, female: bool) -> 
 		push_error("Sem cabeça: " + id)
 		return
 	var mesh := _copy_mesh(head.mesh, skip, Callable(), _lift if female else Transform3D.IDENTITY)
-	mesh.set_meta("skin", _renamed_skin(head.skin) if female else head.skin.duplicate())
+	mesh.set_meta("skin", _renamed_skin(head.skin, head.get_node_or_null(head.skeleton) as Skeleton3D) if female else head.skin.duplicate())
 	print(id, ": ", ResourceSaver.save(mesh, OUT + id + ".res", ResourceSaver.FLAG_COMPRESS))
 
 
