@@ -3,8 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://bbpd3qwhw7cy4"
-path="res://.godot/imported/DeadTree_1_NormalTree_Bark_normal.png-f3dfb1bb6a4efe8940b0b24b82254038.ctex"
+path.s3tc="res://.godot/imported/DeadTree_1_NormalTree_Bark_normal.png-f3dfb1bb6a4efe8940b0b24b82254038.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/nature/DeadTree_1_NormalTree_Bark_normal.png"
-dest_files=["res://.godot/imported/DeadTree_1_NormalTree_Bark_normal.png-f3dfb1bb6a4efe8940b0b24b82254038.ctex"]
+dest_files=["res://.godot/imported/DeadTree_1_NormalTree_Bark_normal.png-f3dfb1bb6a4efe8940b0b24b82254038.s3tc.ctex"]
 
 [params]
 

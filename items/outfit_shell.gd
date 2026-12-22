@@ -7,13 +7,16 @@ extends RefCounted
 ## Carregado por caminho (preload), sem class_name.
 
 const ATTACH_META := "equipment_piece"
+const RigProfile := preload("res://characters/rig_profile.gd")
 
-## Região -> ossos que a cobrem. "max_y"/"min_y" limitam pela altura na pose do modelo (m).
+## Região -> ossos que a cobrem. "max_y"/"min_y" limitam a altura PELOS OSSOS (vale para
+## bonecos de qualquer tamanho): [osso A, osso B, fração] = altura de A + fração até B, na pose
+## em que a malha foi feita.
 const REGIONS := {
-	"vest": {"bones": ["Abdomen", "Torso", "Chest", "Hips"], "min_y": 0.95},
-	"plate": {"bones": ["Abdomen", "Torso", "Chest", "Hips", "Shoulder.L", "Shoulder.R", "Neck"], "min_y": 0.9},
-	"legs": {"bones": ["UpperLeg.L", "UpperLeg.R", "LowerLeg.L", "LowerLeg.R", "Hips", "Body", "Root"], "max_y": 1.0, "min_y": 0.16},
-	"boots": {"bones": ["Foot.L", "Foot.R", "LowerLeg.L", "LowerLeg.R", "Root"], "max_y": 0.3},
+	"vest": {"bones": ["Abdomen", "Torso", "Chest", "Hips"], "min_y": ["UpperLeg.L", "Torso", 0.0]},
+	"plate": {"bones": ["Abdomen", "Torso", "Chest", "Hips", "Shoulder.L", "Shoulder.R", "Neck"], "min_y": ["LowerLeg.L", "UpperLeg.L", 0.86]},
+	"legs": {"bones": ["UpperLeg.L", "UpperLeg.R", "LowerLeg.L", "LowerLeg.R", "Hips", "Body", "Root"], "max_y": ["UpperLeg.L", "Torso", 0.2], "min_y": ["Foot.L", "LowerLeg.L", 0.27]},
+	"boots": {"bones": ["Foot.L", "Foot.R", "LowerLeg.L", "LowerLeg.R", "Root"], "max_y": ["Foot.L", "LowerLeg.L", 0.55]},
 }
 ## Peso mínimo da região num vértice para ele entrar.
 const MIN_WEIGHT := 0.5
@@ -31,8 +34,7 @@ static func make(skeleton: Skeleton3D, look: String, thickness: float, material:
 	for body: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
 		if body.has_meta(ATTACH_META) or body.skin == null or body.mesh == null:
 			continue
-		var lower := String(body.name).to_lower()
-		if not (lower.ends_with("body") or lower.ends_with("legs") or lower.ends_with("feet")):
+		if not RigProfile.body_part(body, skeleton) in ["body", "legs", "feet"]:
 			continue
 		# Uma pele só por peça: junta as superfícies da malha do corpo que mais cobre a região.
 		var mesh := _shell_of(body, skeleton, wanted, region, thickness)
@@ -88,11 +90,13 @@ static func _shell_of(body: MeshInstance3D, skeleton: Skeleton3D, wanted: Array,
 		if bones == null or weights == null or vertices.is_empty():
 			continue
 		var per: int = (bones as PackedInt32Array).size() / vertices.size()
+		var low := _height(skeleton, region.get("min_y"), -INF)
+		var high := _height(skeleton, region.get("max_y"), INF)
 		var inside := PackedByteArray()
 		inside.resize(vertices.size())
 		for i in vertices.size():
 			var y: float = (body.transform * vertices[i]).y
-			if y < float(region.get("min_y", -INF)) or y > float(region.get("max_y", INF)):
+			if y < low or y > high:
 				continue
 			var share := 0.0
 			for k in per:
@@ -156,7 +160,7 @@ static func bind_pose(skeleton: Skeleton3D, fallback: Array[Transform3D]) -> Arr
 static func chest_front(skeleton: Skeleton3D, height: float) -> Vector3:
 	var best := Vector3(0.0, height, -INF)
 	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
-		if mesh.has_meta(ATTACH_META) or mesh.mesh == null or not String(mesh.name).to_lower().ends_with("body"):
+		if mesh.has_meta(ATTACH_META) or mesh.mesh == null or RigProfile.body_part(mesh, skeleton) != "body":
 			continue
 		for surface in mesh.mesh.get_surface_count():
 			for vertex: Vector3 in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
@@ -164,3 +168,18 @@ static func chest_front(skeleton: Skeleton3D, height: float) -> Vector3:
 				if absf(at.x) < 0.06 and absf(at.y - height) < 0.05 and at.z > best.z:
 					best = at
 	return best if best.z > -INF else Vector3(0.0, height, 0.12)
+
+
+## Altura de um limite [osso A, osso B, fração] na pose da malha (ou `fallback` sem limite).
+static func _height(skeleton: Skeleton3D, limit: Variant, fallback: float) -> float:
+	if not limit is Array:
+		return fallback
+	var rest: Array[Transform3D] = []
+	for bone in skeleton.get_bone_count():
+		rest.append(skeleton.get_bone_global_rest(bone))
+	var pose := bind_pose(skeleton, rest)
+	var a := skeleton.find_bone(limit[0])
+	var b := skeleton.find_bone(limit[1])
+	if a == -1 or b == -1:
+		return fallback
+	return lerpf(pose[a].origin.y, pose[b].origin.y, float(limit[2]))

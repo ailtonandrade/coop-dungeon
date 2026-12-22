@@ -49,6 +49,7 @@ const PAINTS := {}
 ## Armaduras feitas de peças nos ossos (tronco, ombros, coxas, canelas, pés).
 const SkinGlue := preload("res://items/skin_glue.gd")
 const OutfitShell := preload("res://items/outfit_shell.gd")
+const RigProfile := preload("res://characters/rig_profile.gd")
 const ARMOR_LOOKS := ["vest", "plate", "legs", "boots"]
 
 
@@ -147,6 +148,7 @@ static func dress(model: Node, visual: Array) -> void:
 	if skeletons.is_empty():
 		return
 	var skeleton: Skeleton3D = skeletons[0]
+	RigProfile.normalize(skeleton)
 	var pose := _reference_pose(model, skeleton)
 	for child in skeleton.get_children():
 		if child.has_meta(ATTACH_META):
@@ -224,11 +226,9 @@ static func dress(model: Node, visual: Array) -> void:
 	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
 		if mesh.has_meta(ATTACH_META):
 			continue
-		var part := ""
-		for key in ["body", "legs", "feet"]:
-			if mesh.name.to_lower().ends_with(key):
-				part = key
-		if part:
+		# Parte do corpo pelos pesos da pele (vale para qualquer modelo, não só pelo nome da malha).
+		var part := RigProfile.body_part(mesh, skeleton)
+		if part in ["body", "legs", "feet"]:
 			mesh.material_overlay = paints.get(part)
 			mesh.visible = not hidden.has(part)
 	# Armadura colada na pele: dobra junto com o corpo (joelho, tornozelo, cintura).

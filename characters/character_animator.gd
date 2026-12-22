@@ -54,6 +54,8 @@ func _init(model: Node, anim_set: Dictionary) -> void:
 	_anim = model.find_child("AnimationPlayer", true, false)
 	if _anim == null:
 		return
+	# Qualquer esqueleto humanoide fica com os nomes de osso do jogo (animações, IK, roupa).
+	RigProfileScript.normalize_model(model)
 	if anim_set.get("rig") == "quaternius_humanoid":
 		var skeletons := model.find_children("*", "Skeleton3D", true, false)
 		if not skeletons.is_empty():
@@ -75,6 +77,7 @@ func _init(model: Node, anim_set: Dictionary) -> void:
 
 
 const MatcherScript := preload("res://characters/motion_matcher.gd")
+const RigProfileScript := preload("res://characters/rig_profile.gd")
 var _matcher: MatcherScript
 
 

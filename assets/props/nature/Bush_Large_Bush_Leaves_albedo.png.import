@@ -3,8 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://cvxv2aghgwstk"
-path="res://.godot/imported/Bush_Large_Bush_Leaves_albedo.png-d83da979984214b38e01a0dc29c20cd2.ctex"
+path.s3tc="res://.godot/imported/Bush_Large_Bush_Leaves_albedo.png-d83da979984214b38e01a0dc29c20cd2.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/nature/Bush_Large_Bush_Leaves_albedo.png"
-dest_files=["res://.godot/imported/Bush_Large_Bush_Leaves_albedo.png-d83da979984214b38e01a0dc29c20cd2.ctex"]
+dest_files=["res://.godot/imported/Bush_Large_Bush_Leaves_albedo.png-d83da979984214b38e01a0dc29c20cd2.s3tc.ctex"]
 
 [params]
 

@@ -3,8 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://comdkofa2xknw"
-path="res://.godot/imported/DeadTree_6_MapleTree_Bark_albedo.png-64b60b5a6f68841c84bf605b354600c1.ctex"
+path.s3tc="res://.godot/imported/DeadTree_6_MapleTree_Bark_albedo.png-64b60b5a6f68841c84bf605b354600c1.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/nature/DeadTree_6_MapleTree_Bark_albedo.png"
-dest_files=["res://.godot/imported/DeadTree_6_MapleTree_Bark_albedo.png-64b60b5a6f68841c84bf605b354600c1.ctex"]
+dest_files=["res://.godot/imported/DeadTree_6_MapleTree_Bark_albedo.png-64b60b5a6f68841c84bf605b354600c1.s3tc.ctex"]
 
 [params]
 

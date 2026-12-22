@@ -3,8 +3,9 @@
 importer="texture"
 type="CompressedTexture2D"
 uid="uid://5ale2b312ol3"
-path="res://.godot/imported/Rock_3_Rock_albedo.png-5bb8cdc058f917d7b1fc355705337e43.ctex"
+path.s3tc="res://.godot/imported/Rock_3_Rock_albedo.png-5bb8cdc058f917d7b1fc355705337e43.s3tc.ctex"
 metadata={
+"imported_formats": ["s3tc_bptc"],
 "vram_texture": true
 }
 generator_parameters={
@@ -14,7 +15,7 @@ generator_parameters={
 [deps]
 
 source_file="res://assets/props/nature/Rock_3_Rock_albedo.png"
-dest_files=["res://.godot/imported/Rock_3_Rock_albedo.png-5bb8cdc058f917d7b1fc355705337e43.ctex"]
+dest_files=["res://.godot/imported/Rock_3_Rock_albedo.png-5bb8cdc058f917d7b1fc355705337e43.s3tc.ctex"]
 
 [params]
 
