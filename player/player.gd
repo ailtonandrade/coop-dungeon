@@ -121,10 +121,17 @@ var _climb_to := Vector3.ZERO
 var _climb_wall := Vector3.ZERO
 ## Velocidade que o controle pede (antes da inércia), para o motion matching prever.
 var _wish := Vector3.ZERO
+## Pulo: tempo mínimo entre pulos e depois de pousar (s).
+const JUMP_COOLDOWN := 0.55
+const JUMP_LAND_REST := 0.25
+var _jump_rest := 0.0
+var _was_airborne := false
 var _climb_time := 0.4
 ## Borda acima disto (m) usa a escalada alta (pendura e puxa); clipe tocado a 1/CLIMB_PLAYBACK.
 const CLIMB_HIGH := 1.0
 const CLIMB_PLAYBACK := 0.85
+## Distância de cada mão ao meio, na quina (m).
+const CLIMB_HAND_SPREAD := 0.2
 var _animator: CharacterAnimator
 var _model: Node3D
 var _input: PlayerInput
@@ -539,7 +546,9 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	elif moving:
 		# Sem mirar, o corpo vira com inércia: rápido andando, aberto correndo (faz curva).
 		_facing = _turn_toward(_facing, dir.normalized(), _turn_speed() * delta)
-	if _jump_buffer > 0.0 and _coyote > 0.0:
+	_jump_rest = maxf(_jump_rest - delta, 0.0)
+	if _jump_buffer > 0.0 and _coyote > 0.0 and _jump_rest <= 0.0:
+		_jump_rest = JUMP_COOLDOWN
 		velocity.y = GameConfig.JUMP_VELOCITY
 		_jump_buffer = 0.0
 		_coyote = 0.0
@@ -548,6 +557,11 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		_animator.play("jump", 0.6, true, 0.08)
 	# No quadro do pulo o herói ainda conta como "no chão"; a subida já vale como ar.
 	var grounded := is_on_floor() and velocity.y <= 0.0
+	# Recém-pousado: espera um pouco para pular de novo (aterrissagem conta).
+	if grounded and _was_airborne:
+		_jump_rest = maxf(_jump_rest, JUMP_LAND_REST)
+	_was_airborne = not grounded
+	_animator.set_airborne(not grounded and state != State.CLIMBING)
 	# No ar, empurrando contra uma borda alcançável: escala.
 	if not grounded and moving and _try_mantle():
 		return Vector3.ZERO
@@ -583,7 +597,8 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		# arranca de novo (em vez de inverter a velocidade no mesmo quadro).
 		# Na meia-volta não para de vez (nunca abaixo de 45%): faz o "U" sem piscar a pose de parado.
 		var align := _facing.dot(dir.normalized())
-		target = _facing * target.length() * clampf(remap(align, -1.0, 1.0, 0.45, 1.0), 0.45, 1.0)
+		# Meia-volta: freia e gira quase no lugar (antes mantinha 45% e "derrapava" fazendo o U).
+		target = _facing * target.length() * clampf(remap(align, 0.0, 1.0, 0.0, 1.0), 0.0, 1.0)
 		var rate := MOVE_ACCEL if target.length() > Combat.flat(_move).length() else MOVE_DECEL
 		_move = _move.move_toward(target, rate * delta)
 	elif _aim_dir == Vector3.ZERO:
@@ -784,9 +799,17 @@ func _update_climb(delta: float) -> void:
 	var pos := base.lerp(_climb_to, forward)
 	pos.y = lerpf(_climb_from.y, _climb_to.y, rise)
 	global_position = pos
+	# Mãos agarradas na quina enquanto o corpo sobe; soltam quando ele passa por cima.
+	var side := Vector3.UP.cross(_facing).normalized()
+	var edge := Vector3(_climb_wall.x, _climb_to.y + 0.02, _climb_wall.z) + _facing * (GameConfig.PLAYER_RADIUS + 0.08)
+	var hold := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.72, 0.95, t))
+	_animator.set_hands({"L": edge + side * CLIMB_HAND_SPREAD, "R": edge - side * CLIMB_HAND_SPREAD}, hold)
 	if t >= 1.0:
 		state = State.NORMAL
 		velocity = Vector3.ZERO
+		_animator.set_hands({}, 0.0)
+		# Termina de pé e parado em cima (não entra na pose de queda).
+		_animator.play("idle", 0.0, true, 0.2)
 
 
 ## Escada de alçapão / esgoto: desce (ou sobe) pela escada e sai do outro lado.

@@ -95,6 +95,19 @@ func enable_matching() -> void:
 		_matcher = null
 
 
+## O jogo avisa quando está no ar de verdade (pulo/queda): pernas fecham já na saída.
+func set_airborne(on: bool) -> void:
+	if _feel:
+		_feel.airborne = on
+
+
+## Mãos presas em pontos do mundo ({"L": pos, "R": pos}), com peso 0..1 (0 solta).
+func set_hands(targets: Dictionary, weight: float) -> void:
+	if _feel:
+		_feel.hand_targets = targets
+		_feel.hand_weight = weight
+
+
 func matching() -> bool:
 	return _matcher != null
 
@@ -107,6 +120,8 @@ func play_matched(delta: float, velocity: Vector2, desired: Vector2, forward_onl
 	if _matcher.update(delta, velocity, desired, forward_only):
 		clip = _matcher.current_clip()
 	speed = _matcher.rate
+	if _feel:
+		_feel.stride = _matcher.stride
 
 
 ## O modelo sabe fazer essa ação?
@@ -129,6 +144,8 @@ func play(action: String, duration := 0.0, restart := false, blend := DEFAULT_BL
 		return true
 	if current == "matched" and _matcher:
 		_matcher.release()
+		if _feel:
+			_feel.stride = 1.0
 	speed = _anim.get_animation(found).length / duration if duration > 0.0 else 1.0
 	_anim.play(found, blend, speed)
 	if restart:
@@ -158,6 +175,8 @@ func play_move(action: String, ground_speed: float, blend := LOCOMOTION_BLEND) -
 		wanted = clampf(ground_speed / natural, MIN_PLAYBACK, WALK_MAX_PLAYBACK)
 	if current == "matched" and _matcher:
 		_matcher.release()
+		if _feel:
+			_feel.stride = 1.0
 	if current == action and _anim.is_playing():
 		# Mesmo clipe: só ajusta a velocidade (continua de onde está).
 		if absf(wanted - speed) > 0.04:

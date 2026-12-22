@@ -27,7 +27,10 @@ const BLEND := 0.2
 ## Faixa de velocidade de reprodução para casar a velocidade do clipe com a real.
 const MIN_RATE := 0.75
 const MAX_RATE := 1.35
-const WALK_MAX_RATE := 2.1
+## Andar acelera só até aqui; o resto da velocidade vem de passada mais longa (stride).
+const WALK_MAX_RATE := 1.5
+## Passada esticada máxima.
+const MAX_STRIDE := 1.35
 
 const FEET := ["Foot.L", "Foot.R"]
 
@@ -39,6 +42,8 @@ var _bank: Dictionary
 var _clip := ""
 var _timer := 0.0
 var rate := 1.0
+## Passada esticada pedida ao LocomotionFeel (velocidade que a cadência não cobre).
+var stride := 1.0
 
 
 ## Monta (ou pega do cache) o banco. `clips` = {nome do clipe: true se é de frente}.
@@ -69,6 +74,7 @@ func update(delta: float, velocity: Vector2, desired: Vector2, forward_only: boo
 		var natural: float = _bank.speeds[_clip]
 		rate = clampf(velocity.length() / natural, MIN_RATE, _max_rate(natural)) if natural > 0.1 else 1.0
 		_anim.speed_scale = rate
+		stride = clampf(velocity.length() / (natural * rate), 1.0, MAX_STRIDE) if natural > 0.1 else 1.0
 	_timer -= delta
 	if _timer > 0.0 and playing == _clip:
 		return false
@@ -97,6 +103,7 @@ func update(delta: float, velocity: Vector2, desired: Vector2, forward_only: boo
 	_clip = chosen.clip
 	var natural: float = _bank.speeds.get(_clip, 0.0)
 	rate = clampf(velocity.length() / natural, MIN_RATE, _max_rate(natural)) if natural > 0.1 else 1.0
+	stride = clampf(velocity.length() / (natural * rate), 1.0, MAX_STRIDE) if natural > 0.1 else 1.0
 	_anim.play(_clip, BLEND, 1.0)
 	_anim.speed_scale = rate
 	_anim.seek(chosen.time, false)
@@ -107,6 +114,7 @@ func update(delta: float, velocity: Vector2, desired: Vector2, forward_only: boo
 func release() -> void:
 	_clip = ""
 	_timer = 0.0
+	stride = 1.0
 	if _anim:
 		_anim.speed_scale = 1.0
 
@@ -146,7 +154,8 @@ func _cost(f: Dictionary, now: int, aim: Vector2) -> float:
 	var v: Vector2 = f.velocity
 	var reach := aim
 	if v.length() > 0.1:
-		var fit := clampf(aim.dot(v) / v.length_squared(), MIN_RATE, _max_rate(v.length()))
+		var stretch := MAX_STRIDE if v.length() < 1.5 else 1.0
+		var fit := clampf(aim.dot(v) / v.length_squared(), MIN_RATE, _max_rate(v.length()) * stretch)
 		reach = aim - v * fit
 	elif aim.length() > 0.0:
 		reach = aim

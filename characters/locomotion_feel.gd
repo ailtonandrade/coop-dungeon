@@ -22,7 +22,9 @@ const LEAN_PER_ACCEL := 0.022
 const MAX_LEAN := 0.2
 const LEAN_STIFFNESS := 60.0
 ## Pernas no ar: quanto juntar (0..1), coxa à frente (graus) e dobra do joelho (graus).
-const AIR_TUCK := 0.75
+const AIR_TUCK := 0.85
+## Quanto o quadril desce por unidade de passada esticada (m).
+const STRIDE_HIP_DROP := 0.12
 const AIR_THIGH_FORWARD := 22.0
 ## Distância quadril-pé no ar (fração da perna esticada: menos = joelho mais dobrado).
 const AIR_REACH := 0.8
@@ -40,6 +42,15 @@ var _has_last := false
 var _lean := Vector2.ZERO
 var _lean_speed := Vector2.ZERO
 var _hip_drop := 0.0
+## Passada esticada (stride warping): >1 alonga o passo para a frente/trás no lugar de acelerar
+## o clipe (passo curto e rápido = andar de pato). Quem define é o motion matching.
+var stride := 1.0
+## No ar de verdade (o jogo avisa): as pernas fecham já na saída do chão.
+var airborne := false
+## Mãos presas num ponto do mundo (escalada: agarrar a quina). Lado -> posição global.
+var hand_targets := {}
+var hand_weight := 0.0
+var _arms := {}
 var _plant := 0.0  # 0..1: quanto a correção dos pés vale agora (some no ar)
 
 
@@ -58,6 +69,14 @@ func setup(skeleton: Skeleton3D, collision_mask: int) -> void:
 			bones.append(hip.distance_to(knee))
 			bones.append(knee.distance_to(ankle))
 			_legs[side] = bones
+	for side: String in ["L", "R"]:
+		var arm: Array = [skeleton.find_bone("UpperArm." + side), skeleton.find_bone("LowerArm." + side), skeleton.find_bone("Wrist." + side)]
+		if not arm.has(-1):
+			var shoulder := skeleton.get_bone_global_rest(arm[0]).origin
+			var elbow := skeleton.get_bone_global_rest(arm[1]).origin
+			arm.append(shoulder.distance_to(elbow))
+			arm.append(elbow.distance_to(skeleton.get_bone_global_rest(arm[2]).origin))
+			_arms[side] = arm
 	# Bacia: o osso de onde as pernas saem (no homem "Body", na mulher a raiz).
 	if _legs.has("L"):
 		_hips = skeleton.get_bone_parent(_legs.L[0])
@@ -76,6 +95,21 @@ func _process_modification_with_delta(delta: float) -> void:
 	_apply_lean(skeleton, delta)
 	_apply_feet(skeleton, delta)
 	_apply_air_tuck(skeleton)
+	_apply_hands(skeleton)
+
+
+## Mãos nos alvos (IK de dois ossos no braço), na proporção de hand_weight.
+func _apply_hands(skeleton: Skeleton3D) -> void:
+	if hand_weight < 0.01:
+		return
+	var to_skeleton := skeleton.global_transform.affine_inverse()
+	for side: String in hand_targets:
+		if not _arms.has(side):
+			continue
+		var arm: Array = _arms[side]
+		var wrist := skeleton.get_bone_global_pose(arm[2]).origin
+		var target := wrist.lerp(to_skeleton * (hand_targets[side] as Vector3), clampf(hand_weight, 0.0, 1.0))
+		_two_bone(skeleton, arm[0], arm[1], arm[2], target, arm[3], arm[4])
 
 
 func _track_motion(skeleton: Skeleton3D, delta: float) -> void:
@@ -123,8 +157,8 @@ func _apply_feet(skeleton: Skeleton3D, delta: float) -> void:
 	var space := skeleton.get_world_3d().direct_space_state
 	# Chão embaixo do próprio corpo: a altura de referência da animação.
 	var root_hit := _ground(space, to_world.origin, 0.6, 0.6)
-	var grounded := not root_hit.is_empty()
-	_plant = move_toward(_plant, 1.0 if grounded else 0.0, delta * 6.0)
+	var grounded := not root_hit.is_empty() and not airborne
+	_plant = move_toward(_plant, 1.0 if grounded else 0.0, delta * (6.0 if grounded else 12.0))
 	var offsets := {}
 	var normals := {}
 	var lowest := 0.0
@@ -145,6 +179,15 @@ func _apply_feet(skeleton: Skeleton3D, delta: float) -> void:
 			# O pé no alto do passo não precisa descer até o chão: só pisa quem está pisando.
 			if lift > 0.25:
 				offsets[side] = maxf(fix, 0.0) * 0.5
+	# Passada esticada: todos os pés que tocam o chão entram (mesmo em chão plano).
+	var stretch := (stride - 1.0) * _plant
+	if stretch > 0.01:
+		for side: String in _legs:
+			if not offsets.has(side):
+				offsets[side] = 0.0
+				normals[side] = Vector3.UP
+		# Perna mais aberta pede quadril um tiquinho mais baixo.
+		lowest = minf(lowest, -stretch * STRIDE_HIP_DROP)
 	var drop := clampf(lowest, -MAX_HIP_DROP, 0.0) * _plant
 	_hip_drop = lerpf(_hip_drop, drop, 1.0 - exp(-12.0 * delta))
 	if absf(_hip_drop) < 0.002 and offsets.values().all(func(v: float) -> bool: return absf(v) < 0.01):
@@ -162,6 +205,12 @@ func _apply_feet(skeleton: Skeleton3D, delta: float) -> void:
 	for side: String in offsets:
 		var bones: Array = _legs[side]
 		var target: Vector3 = feet_before[side] + up * float(offsets[side]) * _plant
+		if stretch > 0.01:
+			# Afasta o pé da bacia na direção da frente do corpo (frente = +Z do modelo).
+			var forward := (to_skeleton.basis * skeleton.global_basis.z).normalized()
+			var pelvis := skeleton.get_bone_global_pose(_hips).origin
+			var ahead := (target - pelvis).dot(forward)
+			target += forward * ahead * stretch
 		_two_bone(skeleton, bones[0], bones[1], bones[2], target, bones[3], bones[4])
 		# Pé deitado na inclinação do chão.
 		var normal: Vector3 = (to_skeleton.basis * (normals[side] as Vector3)).normalized()

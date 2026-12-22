@@ -507,7 +507,7 @@ static func look_fits_body(def: Dictionary) -> bool:
 
 
 ## Espessura da roupa feita da pele do corpo (OutfitShell), por tipo.
-const SHELL_THICKNESS := {"vest": 0.022, "plate": 0.038, "legs": 0.016, "boots": 0.026}
+const SHELL_THICKNESS := {"vest": 0.022, "plate": 0.038, "legs": 0.016, "boots": 0.03}
 
 
 static func _armor(skeleton: Skeleton3D, pose: Array[Transform3D], look: String, def: Dictionary, entry: Dictionary) -> void:
@@ -538,17 +538,9 @@ static func _armor(skeleton: Skeleton3D, pose: Array[Transform3D], look: String,
 				var outward := 0.085 if side == "L" else -0.085
 				_segment(skeleton, pose, "UpperLeg." + side, "UpperLeg." + side, "LowerLeg." + side, 0.3, 0.55, Vector3(0.05, 0, 0.11), dark, Vector3(outward, 0, 0))
 		"boots":
-			# Sola grossa embaixo do pé (a bota em si é a pele do pé).
-			for side: String in ["L", "R"]:
-				var fit := FootFit.make(skeleton, side)
-				if fit == null:
-					continue
-				var piece := Node3D.new()
-				_material_box(piece, Vector3(fit.width + 0.04, 0.035, fit.length + 0.04), Vector3(0, -0.005, 0), \
-						_armor_material(Color(0.12, 0.11, 0.1), false, Color.BLACK))
-				fit.set_meta(ATTACH_META, true)
-				fit.add_child(piece)
-				skeleton.add_child(fit)
+			# A bota é só a pele do pé engrossada (OutfitShell): a sola solta numa caixa ficava
+			# torta (o pé do modelo inclina e a caixa não acompanhava a planta).
+			pass
 	if shell == null:
 		# Modelo sem pele de corpo: só os detalhes.
 		pass
