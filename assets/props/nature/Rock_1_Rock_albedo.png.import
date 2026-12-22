@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://c7i8yjixbcn13"
 path="res://.godot/imported/Rock_1_Rock_albedo.png-8dc103f345e1d0b6aa134216c2440b5e.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "5cbf2f287b8b64aeeceda58b5236edb5"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/Rock_1_Rock_albedo.png-8dc103f345e1d0b6aa1342
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

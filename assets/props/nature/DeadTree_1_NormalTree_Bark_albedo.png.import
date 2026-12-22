@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://3b3o3qcrtc1c"
 path="res://.godot/imported/DeadTree_1_NormalTree_Bark_albedo.png-fd0e0c6629235b4470c8d3579c1b8c1d.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "a5be6197c0a157e36e1a7098325d8445"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/DeadTree_1_NormalTree_Bark_albedo.png-fd0e0c6
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0

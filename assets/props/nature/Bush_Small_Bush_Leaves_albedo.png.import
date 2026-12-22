@@ -5,7 +5,7 @@ type="CompressedTexture2D"
 uid="uid://cp2l1g0wh3g0b"
 path="res://.godot/imported/Bush_Small_Bush_Leaves_albedo.png-f957c6a0ca76fbc5e7e9ccda7ce2db68.ctex"
 metadata={
-"vram_texture": false
+"vram_texture": true
 }
 generator_parameters={
 "md5": "0bebdab313cd080053d08e8b152d0c8c"
@@ -18,7 +18,7 @@ dest_files=["res://.godot/imported/Bush_Small_Bush_Leaves_albedo.png-f957c6a0ca7
 
 [params]
 
-compress/mode=0
+compress/mode=2
 compress/high_quality=false
 compress/lossy_quality=0.7
 compress/uastc_level=0
@@ -40,4 +40,4 @@ process/normal_map_invert_y=false
 process/hdr_as_srgb=false
 process/hdr_clamp_exposure=false
 process/size_limit=0
-detect_3d/compress_to=1
+detect_3d/compress_to=0
