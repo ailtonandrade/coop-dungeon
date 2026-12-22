@@ -6,6 +6,13 @@ extends RefCounted
 ## (hit-stop), animações montadas por código e o estado que vai pela rede.
 
 const DEFAULT_BLEND := 0.15
+## Troca entre clipes de locomoção (direção, andar/trote/sprint): mais longa, para fluir.
+const LOCOMOTION_BLEND := 0.22
+## Velocidade da animação de locomoção em relação à do clipe: limites (fora disso, troca de clipe).
+const MIN_PLAYBACK := 0.55
+const MAX_PLAYBACK := 1.7
+## Abaixo disso (m/s) é andar; acima, trote.
+const WALK_MAX_SPEED := 2.2
 
 ## Ação e clipe tocando agora.
 var current := ""
@@ -27,6 +34,12 @@ func _init(model: Node, anim_set: Dictionary) -> void:
 		var skeletons := model.find_children("*", "Skeleton3D", true, false)
 		if not skeletons.is_empty():
 			ProceduralAnims.install(_anim, skeletons[0], model.get_path_to(skeletons[0]))
+	# Bibliotecas extras (captura de movimento), depois das montadas por código (que mexem só
+	# nos clipes do próprio modelo).
+	var libraries: Dictionary = anim_set.get("libraries", {})
+	for library_name: String in libraries:
+		if not _anim.has_animation_library(library_name) and ResourceLoader.exists(libraries[library_name]):
+			_anim.add_animation_library(library_name, load(libraries[library_name]))
 	for action: String in anim_set.get("loop", []):
 		var looped := _clip_for(action)
 		if looped:
@@ -61,6 +74,27 @@ func play(action: String, duration := 0.0, restart := false, blend := DEFAULT_BL
 	return true
 
 
+## Locomoção: toca o clipe da ação na velocidade da passada casada com a velocidade real
+## (`ground_speed` em m/s), para o pé não deslizar. Clipe sem a medida toca normal.
+func play_move(action: String, ground_speed: float, blend := LOCOMOTION_BLEND) -> bool:
+	var found := _clip_for(action)
+	if found.is_empty():
+		return false
+	var natural := float(_anim.get_animation(found).get_meta("ground_speed", 0.0))
+	var wanted := clampf(ground_speed / natural, MIN_PLAYBACK, MAX_PLAYBACK) if natural > 0.1 and ground_speed > 0.05 else 1.0
+	if current == action and _anim.is_playing():
+		# Mesmo clipe: só ajusta a velocidade (continua de onde está).
+		if absf(wanted - speed) > 0.04:
+			speed = wanted
+			_anim.play(found, blend, speed)
+		return true
+	speed = wanted
+	_anim.play(found, blend, speed)
+	current = action
+	clip = found
+	return true
+
+
 func is_playing(action: String) -> bool:
 	return current == action and _anim != null and _anim.is_playing()
 
@@ -82,26 +116,36 @@ func apply_net_state(s: Array) -> void:
 		_anim.play(net_clip, DEFAULT_BLEND, s[2])
 		if s[3] != serial:
 			_anim.seek(0.0, true)
+	elif _anim and _anim.has_animation(net_clip) and absf(float(s[2]) - speed) > 0.04:
+		# Mesmo clipe, velocidade nova (locomoção): continua de onde está.
+		_anim.play(net_clip, DEFAULT_BLEND, s[2])
 	current = s[0]
 	clip = net_clip
 	speed = s[2]
 	serial = s[3]
 
 
-## Ação das pernas pela direção do movimento em relação a para onde o corpo olha:
-## parado, para a frente, de costas ou de lado. Serve para quem anda olhando para outro
-## lugar (herói mirando, atirador recuando de frente para o alvo).
-static func locomotion_action(velocity: Vector3, facing: Vector3, min_speed := 0.5) -> String:
+## Ação das pernas pela velocidade e pela direção do movimento em relação a para onde o corpo
+## olha (8 direções): parado; andando ("walk_*") ou trotando ("move_*"); para a frente com o
+## sprint ligado, "sprint". Serve para quem anda olhando para outro lugar (herói mirando,
+## atirador recuando de frente para o alvo).
+const _DIRECTIONS := ["", "_fr", "_right", "_br", "_back", "_bl", "_left", "_fl"]
+
+
+static func locomotion_action(velocity: Vector3, facing: Vector3, min_speed := 0.5, sprinting := false) -> String:
 	var horizontal := Vector3(velocity.x, 0.0, velocity.z)
-	if horizontal.length() < min_speed:
+	var ground_speed := horizontal.length()
+	if ground_speed < min_speed:
 		return "idle"
 	var dir := horizontal.normalized()
-	var forward := dir.dot(facing)
-	if forward > 0.5:
-		return "move"
-	if forward < -0.5:
-		return "move_back"
-	return "move_right" if dir.dot(facing.cross(Vector3.UP)) > 0.0 else "move_left"
+	var flat_facing := Vector3(facing.x, 0.0, facing.z).normalized() if Vector3(facing.x, 0.0, facing.z).length() > 0.01 else dir
+	var forward := dir.dot(flat_facing)
+	var right := dir.dot(flat_facing.cross(Vector3.UP))
+	var sector := posmod(roundi(atan2(right, forward) / (PI / 4.0)), 8)
+	if sector == 0 and sprinting:
+		return "sprint"
+	var base := "walk" if ground_speed < WALK_MAX_SPEED else "move"
+	return base + _DIRECTIONS[sector]
 
 
 func _clip_for(action: String) -> String:

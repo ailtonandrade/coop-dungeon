@@ -106,7 +106,8 @@ static func straighten_stance_feet(anim: AnimationPlayer, skeleton: Skeleton3D) 
 		return
 	for anim_name: StringName in anim.get_animation_list():
 		var clip := anim.get_animation(anim_name)
-		if clip == null or clip == source or clip.has_meta(STRAIGHT_META):
+		# Só os clipes do próprio modelo (os de bibliotecas extras, "ual/...", já vêm retos).
+		if clip == null or clip == source or clip.has_meta(STRAIGHT_META) or String(anim_name).contains("/"):
 			continue
 		clip.set_meta(STRAIGHT_META, true)
 		var crooked := false

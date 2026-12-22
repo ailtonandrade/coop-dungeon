@@ -31,7 +31,7 @@ const STATS := {
 	Kind.CORRUPTED: {
 		"id": "corrompido", "xp": 18, "model": "res://assets/characters/Casual_2.glb", "tint": Color(0.9, 0.15, 0.1, 0.35), "scale": 1.05,
 		"hp": 22.0, "speed": 5.0, "attack_range": 1.5, "windup": 0.3, "recover": 0.5,
-		"damage": 9.0, "knockback": 4.0, "attack": "punch", "anims": AnimSets.HUMANOID,
+		"damage": 9.0, "knockback": 4.0, "attack": "punch", "anims": "zombie",
 		"chip": Color(1.0, 0.1, 0.05),
 	},
 	Kind.ANDROID: {
@@ -122,7 +122,9 @@ func _ready() -> void:
 		_add_chip(pivot, _stats.chip)
 	_tint = Combat.overlay_material(_stats.tint)
 	Combat.set_overlay(_model, _tint)
-	_animator = CharacterAnimator.new(_model, _stats.anims)
+	# "zombie": o corpo humano com andar e ataque de zumbi (montado na hora, não cabe em const).
+	var anims: Dictionary = AnimSets.zombie() if _stats.anims is String else _stats.anims
+	_animator = CharacterAnimator.new(_model, anims)
 
 	health.max_hp = _stats.hp
 	add_child(health)
@@ -278,7 +280,11 @@ func _physics_process(delta: float) -> void:
 	basis = basis.slerp(Basis.looking_at(_facing), minf(TURN_SPEED * delta, 1.0)).orthonormalized()
 	if state == State.CHASE or (state == State.RECOVER and desired != Vector3.ZERO):
 		# Recuando ou desviando de frente para o alvo, as pernas andam de costas ou de lado.
-		_animator.play(CharacterAnimator.locomotion_action(desired, _facing, 0.3))
+		var action := CharacterAnimator.locomotion_action(desired, _facing, 0.3)
+		if action == "idle":
+			_animator.play("idle")
+		else:
+			_animator.play_move(action, Vector2(desired.x, desired.z).length())
 	elif state == State.RECOVER:
 		_animator.play("idle")
 

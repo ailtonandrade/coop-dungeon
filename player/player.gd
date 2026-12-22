@@ -53,7 +53,7 @@ var grenade_cooldown := 0.0
 ## da arma fica esticado por cima (AimArm). O host decide; vai aos clientes no estado.
 var _arm_aim := false
 var _aim_arm_node: AimArm
-const ARM_POSES := ["idle_aim", "move_shoot", "shoot"]
+const ARM_POSES := ["idle_aim", "shoot"]
 ## Tempo no ar antes de virar a pose de queda (descer degrau ou quina não chega nisso).
 const FALL_POSE_DELAY := 0.22
 
@@ -104,6 +104,10 @@ var _combo_queued := false
 var _hit_done := false
 var _hitstop := 0.0
 var _anim_lock := 0.0
+## Quanto o herói está virando (rad/s, + para a esquerda): correndo numa curva, inclina o corpo.
+var _turn_rate := 0.0
+var _last_facing := Vector3.FORWARD
+const LEAN_TURN_RATE := 2.2
 var _shoot_pose := 0.0
 var _aim_dir := Vector3.ZERO
 var _coyote := 0.0
@@ -357,6 +361,10 @@ func _physics_process(delta: float) -> void:
 	potion_cooldown = maxf(potion_cooldown - delta, 0.0)
 	grenade_cooldown = maxf(grenade_cooldown - delta, 0.0)
 	_anim_lock = maxf(_anim_lock - delta, 0.0)
+	if delta > 0.0:
+		var turned := signf(_last_facing.cross(_facing).y) * _last_facing.angle_to(_facing)
+		_turn_rate = lerpf(_turn_rate, turned / delta, 1.0 - exp(-10.0 * delta))
+		_last_facing = _facing
 	_shoot_pose = maxf(_shoot_pose - delta, 0.0)
 	_coyote = GameConfig.COYOTE_TIME if is_on_floor() else maxf(_coyote - delta, 0.0)
 	# Pousou depois de um tempo no ar (pulo, queda de um muro): baque no chão e, parado, amortece
@@ -365,7 +373,7 @@ func _physics_process(delta: float) -> void:
 		if _air_time > 0.35:
 			_fx("fx_sound", ["land"])
 			if _air_time > 0.5 and state == State.NORMAL and Combat.flat(_move).length() < 0.5:
-				_animator.play("land", 0.28, true, 0.05)
+				_animator.play("land", 0.45, true, 0.06)
 				_anim_lock = 0.22
 		_air_time = 0.0
 	else:
@@ -514,7 +522,8 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		_jump_buffer = 0.0
 		_coyote = 0.0
 		_fx("fx_sound", ["jump"])
-		_animator.play("jump", 0.0, true, 0.08)
+		# O início do pulo da captura dura ~1,3 s: acelerado, e depois vem a pose de queda.
+		_animator.play("jump", 0.6, true, 0.08)
 	# No quadro do pulo o herói ainda conta como "no chão"; a subida já vale como ar.
 	var grounded := is_on_floor() and velocity.y <= 0.0
 	# No ar, empurrando contra uma borda alcançável: escala.
@@ -523,7 +532,7 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	if building or base_building:
 		var walk := dir * move_speed() * (GameConfig.SPRINT_FACTOR if is_sprinting() else 1.0)
 		_move = _move.move_toward(walk, GameConfig.PLAYER_ACCEL * delta)
-		_animator.play(_locomotion_anim(false))
+		_play_locomotion(false)
 		return _move
 	if grounded and _try_dodge():
 		return _update_dodge(0.0)
@@ -549,12 +558,13 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	_arm_aim = (aiming or _shoot_pose > 0.0) and drawn_weapon == "ranged"
 	# Pose de queda só no ar de verdade (pulo, muro, buraco): um tropeço de degrau não conta.
 	if not grounded:
-		if not _animator.is_playing("jump") and _air_time > FALL_POSE_DELAY:
+		# Descendo, a pose de queda entra mesmo que o início do pulo não tenha acabado.
+		if (not _animator.is_playing("jump") or velocity.y < -1.0) and _air_time > FALL_POSE_DELAY:
 			_animator.play("fall", 0.0, false, 0.2)
 		elif not _animator.is_playing("jump") and _anim_lock == 0.0:
-			_animator.play(_locomotion_anim(aiming))
+			_play_locomotion(aiming)
 	elif _anim_lock == 0.0:
-		_animator.play(_locomotion_anim(aiming))
+		_play_locomotion(aiming)
 	return _move
 
 
@@ -566,13 +576,26 @@ func _strafe_factor(dir: Vector3) -> float:
 	return lerpf(GameConfig.BACKPEDAL_SPEED_FACTOR, 1.0, (forward + 1.0) / 2.0)
 
 
-## Ação das pernas: parado, correndo, ou (mirando/atirando) de costas e de lado.
+## Pernas: o clipe da velocidade e da direção, tocando na velocidade da passada (sem deslizar).
+func _play_locomotion(aiming: bool) -> void:
+	var action := _locomotion_anim(aiming)
+	if action.begins_with("move") or action.begins_with("walk") or action == "sprint":
+		_animator.play_move(action, Vector2(_move.x, _move.z).length())
+	else:
+		_animator.play(action, 0.0, false, 0.25)
+
+
+## Ação das pernas: parado, andando, trotando ou em sprint, nas 8 direções (mirando, o corpo olha
+## para a mira e as pernas andam para onde o movimento vai).
 func _locomotion_anim(aiming: bool) -> String:
-	var action := CharacterAnimator.locomotion_action(_move, _facing)
+	var action := CharacterAnimator.locomotion_action(_move, _facing, 0.5, is_sprinting())
 	if action == "idle":
 		return "idle_aim" if aiming else "idle"
 	if action == "move" and _shoot_pose > 0.0:
 		return "move_shoot"
+	# Correndo numa curva: o corpo inclina para dentro (clipes de trote inclinado).
+	if action == "move" and absf(_turn_rate) > LEAN_TURN_RATE:
+		return "move_lean_l" if _turn_rate > 0.0 else "move_lean_r"
 	return action
 
 
@@ -986,8 +1009,9 @@ func _throw_grenade() -> void:
 	Grenade.throw(self, from, forward * GRENADE_THROW_SPEED + Vector3.UP * lift + Combat.flat(velocity) * 0.5, GRENADE_DAMAGE * damage_factor())
 	_fx("fx_sound", ["swing"])
 	if is_on_floor():
-		_animator.play("punch", 0.35, true, 0.05)
-		_anim_lock = 0.3
+		# Arremesso por cima do ombro (captura de movimento).
+		_animator.play("throw", 0.55, true, 0.05)
+		_anim_lock = 0.45
 
 
 func _drink_potion() -> void:
@@ -998,6 +1022,10 @@ func _drink_potion() -> void:
 	potion_cooldown = potion_cooldown_total()
 	_fx("fx_heal", [health.hp - before])
 	train("vigor", (health.hp - before) / 8.0)
+	# Bebendo parado: o gesto inteiro; andando, só o efeito (não trava as pernas).
+	if is_on_floor() and Combat.flat(_move).length() < 1.0:
+		_animator.play("drink", 0.9, true, 0.1)
+		_anim_lock = 0.75
 
 
 func _on_died() -> void:
@@ -1206,11 +1234,20 @@ func _pick_up() -> void:
 	if loot:
 		if give_item(loot.item):
 			loot.queue_free()
+			_pickup_gesture("pickup", 0.8)
 		return
 	# Sem loot perto: abre o baú/contêiner que estiver ao alcance.
 	var container := LootContainer.nearest(get_tree(), global_position)
-	if container:
-		container.open_by(self)
+	if container and container.open_by(self):
+		_pickup_gesture("pickup" if container is QuestItem else "open", 0.8)
+
+
+## Abaixa para pegar / abre o baú (captura de movimento), virado para o que pegou; andando, não
+## trava as pernas.
+func _pickup_gesture(action: String, duration: float) -> void:
+	if is_on_floor() and Combat.flat(_move).length() < 1.5 and state == State.NORMAL:
+		_animator.play(action, duration, true, 0.08)
+		_anim_lock = duration * 0.85
 
 
 ## Host: guarda o item na mochila. Retorna false se não couber.

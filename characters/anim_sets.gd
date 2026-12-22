@@ -9,33 +9,75 @@ extends RefCounted
 ## animações montadas por código (ProceduralAnims); outros usam só os clipes do modelo.
 ## "loop" lista as ações que repetem.
 
+## Clipes "ual/...": captura de movimento (Universal Animation Library, CC0) transferida para o
+## esqueleto dos personagens (assets/animations/ual_humanoid.res, tools/retarget_ual.gd). Os do
+## pacote original (sem "ual/") ficam de reserva.
 const HUMANOID := {
 	"rig": "quaternius_humanoid",
-	"loop": ["idle", "idle_aim", "move", "move_back", "move_left", "move_right", "move_shoot", "fall"],
+	"libraries": {"ual": "res://assets/animations/ual_humanoid.res"},
+	"loop": ["idle", "idle_aim", "idle_alt", "talk", "sprint", "fall",
+		"move", "move_back", "move_left", "move_right", "move_fl", "move_fr", "move_bl", "move_br", "move_shoot",
+		"move_lean_l", "move_lean_r",
+		"walk", "walk_back", "walk_left", "walk_right", "walk_fl", "walk_fr", "walk_bl", "walk_br"],
 	"actions": {
-		"idle": ["Idle"],
-		"idle_aim": ["Idle_Gun_Pointing", "Idle"],
-		"move": ["Run"],
-		"move_back": ["Run_Back", "Run"],
-		"move_left": ["Run_Left", "Run"],
-		"move_right": ["Run_Right", "Run"],
-		"move_shoot": ["Run_Shoot", "Run"],
-		"jump": ["Jump"],
-		"fall": ["Fall", "Jump"],
-		"land": ["Land"],
-		"climb": ["Climb", "Interact"],
-		"roll": ["Roll"],
-		"slash": ["Sword_Slash", "Punch_Right"],
-		"shoot": ["Gun_Shoot", "Interact"],
-		"punch": ["Punch_Right"],
-		"hit": ["HitRecieve", "HitRecieve_2"],
-		"death": ["Death"],
+		"idle": ["ual/Idle_Loop", "Idle"],
+		"idle_aim": ["ual/Pistol_Aim_Neutral", "Idle_Gun_Pointing", "Idle"],
+		# Trote (velocidade normal) em 8 direções em relação a para onde o corpo olha.
+		"move": ["ual/Jog_Fwd_Loop", "Run"],
+		"move_back": ["ual/Jog_Bwd_Loop", "Run_Back", "Run"],
+		"move_left": ["ual/Jog_Left_Loop", "Run_Left", "Run"],
+		"move_right": ["ual/Jog_Right_Loop", "Run_Right", "Run"],
+		"move_fl": ["ual/Jog_Fwd_L_Loop", "Run"],
+		"move_fr": ["ual/Jog_Fwd_R_Loop", "Run"],
+		"move_bl": ["ual/Jog_Bwd_L_Loop", "Run_Back", "Run"],
+		"move_br": ["ual/Jog_Bwd_R_Loop", "Run_Back", "Run"],
+		"move_shoot": ["ual/Jog_Fwd_Loop", "Run_Shoot", "Run"],
+		"move_lean_l": ["ual/Jog_Fwd_LeanL_Loop", "Run"],
+		"move_lean_r": ["ual/Jog_Fwd_LeanR_Loop", "Run"],
+		# Andando (devagar).
+		"walk": ["ual/Walk_Fwd_Loop", "Walk", "Run"],
+		"walk_back": ["ual/Walk_Bwd_Loop", "Run_Back", "Run"],
+		"walk_left": ["ual/Walk_L_Loop", "Run_Left", "Run"],
+		"walk_right": ["ual/Walk_R_Loop", "Run_Right", "Run"],
+		"walk_fl": ["ual/Walk_Fwd_L_Loop", "Walk", "Run"],
+		"walk_fr": ["ual/Walk_Fwd_R_Loop", "Walk", "Run"],
+		"walk_bl": ["ual/Walk_Bwd_L_Loop", "Run_Back", "Run"],
+		"walk_br": ["ual/Walk_Bwd_R_Loop", "Run_Back", "Run"],
+		"sprint": ["ual/Sprint_Loop", "Run"],
+		"jump": ["ual/Jump_Start", "Jump"],
+		"fall": ["ual/Jump_Loop", "Fall", "Jump"],
+		"land": ["ual/Jump_Land", "Land"],
+		"climb": ["ual/ClimbUp_1m", "Climb", "Interact"],
+		"roll": ["ual/Roll", "Roll"],
+		"slash": ["ual/Sword_Attack", "Sword_Slash", "Punch_Right"],
+		"shoot": ["ual/Pistol_Shoot", "Gun_Shoot", "Interact"],
+		"punch": ["ual/Punch_Cross", "Punch_Right"],
+		"hit": ["ual/Hit_Chest", "HitRecieve", "HitRecieve_2"],
+		"death": ["ual/Death01", "Death"],
+		"pickup": ["ual/PickUp_Kneeling", "Interact"],
+		"throw": ["ual/OverhandThrow", "Punch_Right"],
+		"drink": ["ual/Consume", "Interact"],
+		"open": ["ual/Chest_Open", "Interact"],
+		"talk": ["ual/Idle_Talking_Loop", "Idle"],
 		# Gestos dos NPCs.
 		"wave": ["Wave"],
-		"fidget": ["Interact", "Idle_Neutral"],
-		"idle_alt": ["Idle_Neutral", "Idle"],
+		"fidget": ["ual/Interact", "Interact", "Idle_Neutral"],
+		"idle_alt": ["ual/Idle_LookAround_Loop", "Idle_Neutral", "Idle"],
 	},
 }
+
+## Corrompidos: o mesmo corpo humano, com o andar e o ataque de zumbi.
+static func zombie() -> Dictionary:
+	var anims: Dictionary = HUMANOID.duplicate(true)
+	var actions: Dictionary = anims.actions
+	actions["idle"] = ["ual/Zombie_Idle_Loop", "Idle"]
+	for action: String in ["move", "move_fl", "move_fr", "move_shoot", "sprint"]:
+		actions[action] = ["ual/Zombie_Run_Fwd_Loop", "Run"]
+	for action: String in ["walk", "walk_fl", "walk_fr"]:
+		actions[action] = ["ual/Zombie_Walk_Fwd_Loop", "Walk", "Run"]
+	actions["punch"] = ["ual/Zombie_Scratch", "ual/Zombie_Bite", "Punch_Right"]
+	return anims
+
 
 ## Exemplo de como fica um quadrúpede (cachorro, lobo, rato) quando entrar um modelo dele:
 ## os nomes dos clipes dependem do pacote; ajuste para o que o modelo trouxer.

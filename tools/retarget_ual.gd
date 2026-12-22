@@ -5,7 +5,10 @@ extends SceneTree
 ## e grava uma biblioteca de animação que todos os personagens usam (mesmo esqueleto).
 ##
 ## Rodar (os .glb da UAL ficam fora do projeto, são grandes):
-##   godot --headless --path coop-dungeon -s tools/retarget_ual.gd -- <UAL1.glb> <UAL2.glb>
+##   godot --headless --path coop-dungeon -s tools/retarget_ual.gd -- UAL1.glb UAL2.glb UAL1_RM.glb UAL2_RM.glb
+## Os arquivos "_RM" (com o deslocamento gravado, "root motion") só servem para medir a velocidade
+## de cada clipe de locomoção: o jogo toca a animação nessa proporção da velocidade real, para o
+## pé não deslizar no chão (meta "ground_speed" em m/s e "ground_dir", direção no modelo).
 ##
 ## Como funciona:
 ## 1. Pose de referência em T dos dois lados: a UAL já descansa em T; a nossa parte da pose em que a
@@ -106,7 +109,13 @@ func _initialize() -> void:
 	_build_target_reference(target)
 	var library := AnimationLibrary.new()
 	var made := 0
+	var speeds := {}
 	for path in args:
+		if path.get_file().get_basename().ends_with("_RM"):
+			_read_speeds(path, speeds)
+	for path in args:
+		if path.get_file().get_basename().ends_with("_RM"):
+			continue
 		var doc := GLTFDocument.new()
 		var state := GLTFState.new()
 		if doc.append_from_file(path, state) != OK:
@@ -122,9 +131,19 @@ func _initialize() -> void:
 			library.add_animation(clip_name, _retarget(player.get_animation(clip_name), clip_name))
 			made += 1
 		scene.free()
+	# Velocidade de cada clipe (na escala do nosso personagem: quadril mais baixo, passo menor).
+	var hip_scale := _tgt_ref_globals[_tgt.find_bone("Body")].origin.y / 0.92
+	for clip_name: String in speeds:
+		if library.has_animation(clip_name):
+			var motion: Vector2 = speeds[clip_name]
+			library.get_animation(clip_name).set_meta("ground_speed", motion.length() * hip_scale)
+			library.get_animation(clip_name).set_meta("ground_dir", motion.normalized() if motion.length() > 0.01 else Vector2.ZERO)
 	DirAccess.make_dir_recursive_absolute(ProjectSettings.globalize_path(OUT.get_base_dir()))
 	var err := ResourceSaver.save(library, OUT, ResourceSaver.FLAG_COMPRESS)
 	print("animações transferidas: %d -> %s (%s)" % [made, OUT, error_string(err)])
+	for clip_name: String in library.get_animation_list():
+		if clip_name.contains("Walk") or clip_name.contains("Jog") or clip_name.contains("Sprint") or clip_name.contains("Run") or clip_name.contains("Crouch_"):
+			print("  %-24s %.2f m/s" % [clip_name, float(library.get_animation(clip_name).get_meta("ground_speed", 0.0))])
 	var missing := CLIPS.filter(func(c: String) -> bool: return not library.has_animation(c))
 	if not missing.is_empty():
 		print("não achadas: ", missing)
@@ -263,6 +282,27 @@ func _retarget(source: Animation, clip_name: String) -> Animation:
 			if pair[1] != -1:
 				out.position_track_insert_key(pair[1], time, locals[bone].origin)
 	return out
+
+
+## Deslocamento médio por segundo (x, z) do osso "root" de cada clipe com root motion.
+static func _read_speeds(path: String, speeds: Dictionary) -> void:
+	var doc := GLTFDocument.new()
+	var state := GLTFState.new()
+	if doc.append_from_file(path, state) != OK:
+		return
+	var scene: Node3D = doc.generate_scene(state)
+	var player: AnimationPlayer = scene.find_children("*", "AnimationPlayer", true, false)[0]
+	for clip_name: StringName in player.get_animation_list():
+		var clip := player.get_animation(clip_name)
+		for track in clip.get_track_count():
+			if clip.track_get_type(track) != Animation.TYPE_POSITION_3D or not String(clip.track_get_path(track)).ends_with(":root"):
+				continue
+			var count := clip.track_get_key_count(track)
+			if count < 2 or clip.length <= 0.0:
+				continue
+			var delta: Vector3 = clip.track_get_key_value(track, count - 1) - clip.track_get_key_value(track, 0)
+			speeds[String(clip_name)] = Vector2(delta.x, delta.z) / clip.length
+	scene.free()
 
 
 ## Trilhas do clipe de origem por osso: {osso: [trilha de rotação, trilha de posição]}.
