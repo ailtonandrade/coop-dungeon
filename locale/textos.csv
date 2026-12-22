@@ -67,6 +67,8 @@ Saves straight into the chunk scenes (official map)."
 %s · %s%% · %s un. · %s,%s · %s%% · %s pcs · %s
 %s · chip %s · nível %d,%s · %s chip · level %d
 %s · chip %s · nível %d · ▶ é com ele que você entra no mundo,%s · %s chip · level %d · ▶ this is who you play as
+%s · nível %d,%s · level %d
+%s · nível %d · ▶ é com ele que você entra no mundo,%s · level %d · ▶ this is who you enter the world with
 %s · offline,%s · offline
 %s · online (host) · %s · %d/%d,%s · online (host) · %s · %d/%d
 %s · online · %d/%d,%s · online · %d/%d
@@ -291,7 +293,6 @@ Barba,Beard
 Bases,
 Baú,Chest
 Baú do Ferro-Velho,Junkyard chest
-Beach,
 Besta de pregos,Nail crossbow
 Bite,
 Biu Gambiarra,
@@ -422,6 +423,7 @@ Digite a chave e Enter · Esc sai,Type the key and Enter · Esc exits
 Digite o IP do host.,Type the host's IP.
 Digite o nome · ← → visual · Enter entra · Esc volta,Type the name · ← → look · Enter join · Esc back
 Digite o nome · ↑ ↓ escolhe · ← → muda · Enter entra · Esc volta,Type the name · ↑ ↓ select · ← → change · Enter enter · Esc back
+Digite o nome · ↑ ↓ escolhe · ← → muda · Enter salva e entra · Esc volta,Type the name · ↑ ↓ select · ← → change · Enter save and enter · Esc back
 "Digite uma palavra e Enter (ex.: trabalho, água, nome)","Type a word and Enter (e.g. work, water, name)"
 Direcional anda · A digita · X apaga · Start confirma · B sai,D-pad moves · A types · X deletes · Start confirms · B exits
 Direcional escolhe · A confirma · B tchau · analógico direito rola a conversa,D-pad choose · A confirm · B goodbye · right stick scrolls the conversation
@@ -789,6 +791,7 @@ Não dá para vender isso,You can't sell that
 Não foi possível conectar.,Couldn't connect.
 Não lembra de onde,Can't remember where
 "Não vim só. Vieram comigo uns conhecidos tão sem rumo quanto eu. Um bando de tontos, mas é o bando que eu tenho, e com mais gente a sucata pesa menos.","I didn't come alone. Some acquaintances as lost as I am came along. A bunch of fools, but they're the bunch I've got, and with more hands the scrap weighs less."
+Nível %d · %s,Level %d · %s
 Nível %d · %s · chip %s,Level %d · %s · %s chip
 Nível %d · XP %d/%d · pontos para instalar: %d,Level %d · XP %d/%d · points to install: %d
 O Davi... era o menino do prédio da Helena. A mãe dele ainda passa aqui toda semana perguntando se alguém viu. Ninguém viu.,Davi... he was the boy from Helena's building. His mother still comes by every week asking if anyone's seen him. Nobody has.
@@ -946,7 +949,7 @@ START / ESC  ·  menu e controles,START / ESC  ·  menu and controls
 Sair,Quit
 Sair da construção: segure LB + RB  %d%%,Leave building: hold LB + RB  %d%%
 Sair para o menu,Quit to menu
-Salvar,
+Salvar,Save
 Salvar senha,Save password
 Salvo: ,
 Salvo: %s,
@@ -983,7 +986,6 @@ Subir,Go up
 Sucata,Scrap
 Sucata de metal,Scrap metal
 Sucateiro,Scrap dealer
-Suit,
 Surfista do lixão,Dump surfer
 Só aparece se o grupo já sabe (fatos),
 TECLADO · LB / F,KEYPAD · LB / F
@@ -1086,19 +1088,25 @@ analógico direito,right stick
 analógico move · RT / LB zoom · ◀ ou B fecha,stick moves · RT / LB zoom · ◀ or B closes
 aqui,here
 arma,weapon
+baixinho,buzz cut
 banco,bank
 barba cheia,full beard
 barraco,shack
 beber,drink
+bigode,moustache
 cabelo %s,%s hair
 caderno,notebook
 caixa,box
+castanho,brown
 castanho escuro,dark brown
+cavanhaque,goatee
+chanel,bob
 chcp 65001 >nul,
 chip,chip
 chips,chips
 "chmod +x ""%s""",
 ciano,cyan
+clara,light
 clique direito / K,right click / K
 clique esquerdo / J,left click / J
 codigo,code
@@ -1106,10 +1114,12 @@ cofre,vault
 coisas,things
 conserto,repair
 contêiner,container
+coque,bun
 cor %s,color %s
 "cp -rf ""%s""/. ""%s""/",
 credito,credit
 criancas,children
+curto,short
 código %s,code %s
 d3m,
 d3m1urgo,
@@ -1134,18 +1144,22 @@ ex.: K7Q2-9XM  ou  192.168.0.10,e.g. K7Q2-9XM  or  192.168.0.10
 filtro,filter
 fixo (cai até o chão),
 fixo (norte pra cima),fixed (north up)
+franja,bangs
 físico (cai e rola),physical (falls and rolls)
 garrafa,bottle
 gato,
 gatonet,hookup
 gatos,
 gira com a câmera,turns with the camera
+grisalho,grey
 guardar,store
 guardou,kept
 helena,
 lab,
 laboratorio,
 ler,read
+loiro,blond
+longo,long
 lugar,place
 magenta,magenta
 "matar: classe da criatura · falar: use o campo NPC · interagir: id do gatilho · chegar: id da área
@@ -1156,13 +1170,18 @@ menino,boy
 microsoft basic,
 mod,
 mods,
+moicano,mohawk
+morena,tan
 mouse (segurando o clique),mouse (holding the click)
 máximo,max
 média,medium
 média clara,medium light
+médio,medium
 na mão,in hand
 nada ainda,nothing yet
+natural,natural
 negocio,business
+negra,black
 no inventário,in the inventory
 no máximo,maxed
 nome,name
@@ -1176,11 +1195,14 @@ padrão do sistema,system default
 parafusos,bolts
 parda escura,dark brown
 pele %s,%s skin
+penteado,combed
 perigo,danger
 peça pronta,ready piece
 pirata,pirate
 por 2 segundos para entrar,for 2 seconds to join
 portao,gate
+preto,black
+punk,punk
 quem,who
 rabo de cavalo,ponytail
 radeon r5,
@@ -1193,15 +1215,19 @@ refino,refine
 "robocopy ""%s"" ""%s"" /E /R:10 /W:1 /NFL /NDL /NJH /NJS /NP >nul",
 rotativo (gira com o herói),rotating (turns with the hero)
 roxo,purple
+ruivo,red
 sede,thirst
 segure LB + RB,hold LB + RB
 sem barba,no beard
 senha,password
 sinapse,
+solto,loose
 "start """" ""%s""",
 sucata,scrap
+surfista,surfer
 "tasklist /FI ""PID eq %d"" 2>nul | find ""%d"" >nul && (timeout /t 1 /nobreak >nul & goto espera)",
 title Atualizando o Corrumpted,
+topete,quiff
 trabalho,work
 upgrade,
 usar,use
@@ -1228,6 +1254,7 @@ ze gato,
 "Ô, meu filho! Chega mais, que ferrugem não espera ninguém.","Oh, my son! Come closer, rust waits for no one."
 área segura,safe area
 âmbar,amber
+▲ ▼ escolhe · ◀ ▶ muda · X sorteia nome · A salva e entra · B volta,▲ ▼ select · ◀ ▶ change · X random name · A save and enter · B back
 ▲ ▼ escolhe · ◀ ▶ muda · Y cor do chip · X sorteia nome · A entra · B volta,▲ ▼ select · ◀ ▶ change · Y chip color · X random name · A enter · B back
 ▲▼ escolhe · A/Espaço rastreia · RB/Q inventário · B fecha,▲▼ choose · A/Space track · RB/Q inventory · B closes
 ◀ ▶ escolhe · A entra · B desiste,◀ ▶ choose · A join · B cancel
@@ -1237,26 +1264,3 @@ ze gato,
 ◆ RASTREANDO,◆ TRACKING
 ◢ CANAL // MUNDO,◢ CHANNEL // WORLD
 ⬆ Versão %s disponível · atualizar,⬆ Version %s available · update
-curto,short
-baixinho,buzz cut
-topete,quiff
-penteado,combed
-surfista,surfer
-moicano,mohawk
-longo,long
-solto,loose
-chanel,bob
-coque,bun
-punk,punk
-franja,bangs
-bigode,moustache
-cavanhaque,goatee
-clara,light
-morena,tan
-negra,black
-natural,natural
-preto,black
-castanho,brown
-loiro,blond
-ruivo,red
-grisalho,grey

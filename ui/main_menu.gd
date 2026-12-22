@@ -25,7 +25,7 @@ var _char_list: VBoxContainer
 var _char_name: LineEdit
 var _char_model: OptionButton
 var _char_look: VBoxContainer
-var _char_colors: HBoxContainer
+var _char_save: Button
 var _char_preview: CharacterPreview
 var _char_info: Label
 var _char_delete: Button
@@ -153,7 +153,7 @@ func _refresh_active_card() -> void:
 		Settings.set_active_character(active.id)
 	_active_preview.show_character(active)
 	_active_name.text = active.name.to_upper()
-	_active_info.text = Txt.t("Nível %d · %s · chip %s") % [Characters.level_of(active), Txt.t(Characters.MODELS.get(active.model, Characters.MODELS.values()[0])), Txt.t(Characters.CHIP_COLOR_NAMES[active.chip_color])]
+	_active_info.text = Txt.t("Nível %d · %s") % [Characters.level_of(active), Txt.t(Characters.MODELS.get(active.model, Characters.MODELS.values()[0]))]
 	var last := SaveService.last_world_of(active.id)
 	_continue_button.visible = not last.is_empty()
 	_continue_button.text = Txt.t("Continuar · %s") % str(last.get("name", "")) if not last.is_empty() else ""
@@ -296,9 +296,6 @@ func _build_characters() -> Control:
 	var editor := _vbox()
 	editor.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	row.add_child(editor)
-	_char_preview = CharacterPreview.new()
-	_char_preview.custom_minimum_size = Vector2(0, 230)
-	editor.add_child(_char_preview)
 	_char_name = LineEdit.new()
 	_char_name.placeholder_text = "Nome do personagem"
 	_char_name.max_length = Characters.NAME_MAX
@@ -324,21 +321,6 @@ func _build_characters() -> Control:
 		value.set_meta("look_field", [key, field[1]])
 		line.add_child(value)
 		_button(line, "▶", func() -> void: _step_look(key, 1))
-	_char_colors = HBoxContainer.new()
-	_char_colors.add_theme_constant_override("separation", 6)
-	editor.add_child(_char_colors)
-	for i in Characters.CHIP_COLORS.size():
-		var swatch := Button.new()
-		swatch.custom_minimum_size = Vector2(44, 40)
-		swatch.tooltip_text = Txt.t("Chip %s") % Txt.t(Characters.CHIP_COLOR_NAMES[i])
-		var style := StyleBoxFlat.new()
-		style.bg_color = Characters.CHIP_COLORS[i]
-		style.set_corner_radius_all(4)
-		swatch.add_theme_stylebox_override("normal", style)
-		swatch.add_theme_stylebox_override("hover", style)
-		swatch.add_theme_stylebox_override("pressed", style)
-		swatch.pressed.connect(func() -> void: _edit_character("chip_color", i))
-		_char_colors.add_child(swatch)
 	_char_info = _label("", 16, UiSkin.DIM)
 	editor.add_child(_char_info)
 	var actions := HBoxContainer.new()
@@ -347,6 +329,20 @@ func _build_characters() -> Control:
 		_char_name.text = Characters.random_name()
 		_edit_character("name", _char_name.text))
 	_char_delete = _button(actions, "Apagar", _delete_character)
+	_char_save = _button(editor, "Salvar", _save_character)
+	# Prévia grande à direita, parada; ◀ ▶ embaixo giram o boneco.
+	var stage := _vbox()
+	stage.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	row.add_child(stage)
+	_char_preview = CharacterPreview.new()
+	_char_preview.custom_minimum_size = Vector2(420, 560)
+	_char_preview.size_flags_vertical = Control.SIZE_EXPAND_FILL
+	stage.add_child(_char_preview)
+	var turn := HBoxContainer.new()
+	turn.alignment = BoxContainer.ALIGNMENT_CENTER
+	stage.add_child(turn)
+	_button(turn, "◀", func() -> void: _char_preview.turn(-PI / 4.0))
+	_button(turn, "▶", func() -> void: _char_preview.turn(PI / 4.0))
 	_button(box, "Voltar", func() -> void: _show("main"))
 	return box
 
@@ -385,7 +381,7 @@ func _select_character(character_id: String) -> void:
 func _show_editing() -> void:
 	var has := not _editing.is_empty()
 	_refresh_look()
-	for control: Control in [_char_name, _char_model, _char_colors, _char_delete, _char_look]:
+	for control: Control in [_char_name, _char_model, _char_save, _char_delete, _char_look]:
 		control.visible = has
 	_char_preview.show_character(_editing)
 	if not has:
@@ -393,7 +389,7 @@ func _show_editing() -> void:
 		return
 	_char_name.text = _editing.name
 	_char_model.select(Characters.MODELS.keys().find(_editing.model))
-	_char_info.text = Txt.t("%s · chip %s · nível %d · ▶ é com ele que você entra no mundo") % [Txt.t(Characters.MODELS.get(_editing.model, Characters.MODELS.values()[0])), Txt.t(Characters.CHIP_COLOR_NAMES[_editing.chip_color]), Characters.level_of(_editing)]
+	_char_info.text = Txt.t("%s · nível %d · ▶ é com ele que você entra no mundo") % [Txt.t(Characters.MODELS.get(_editing.model, Characters.MODELS.values()[0])), Characters.level_of(_editing)]
 	_char_delete.text = "Apagar"
 
 
@@ -405,7 +401,7 @@ func _edit_character(field: String, value: Variant) -> void:
 	_editing = SaveService.load_character(_editing.id)
 	_char_preview.show_character(_editing)
 	_refresh_look()
-	_char_info.text = Txt.t("%s · chip %s · nível %d") % [Txt.t(Characters.MODELS.get(_editing.model, Characters.MODELS.values()[0])), Txt.t(Characters.CHIP_COLOR_NAMES[_editing.chip_color]), Characters.level_of(_editing)]
+	_char_info.text = Txt.t("%s · nível %d") % [Txt.t(Characters.MODELS.get(_editing.model, Characters.MODELS.values()[0])), Characters.level_of(_editing)]
 
 
 func _step_look(key: String, step: int) -> void:
@@ -435,6 +431,15 @@ func _refresh_look() -> void:
 			"skin": text = Characters.SKIN_NAMES[look.skin]
 			"hair_color": text = Characters.HAIR_COLOR_NAMES[look.hair_color]
 		value.text = "%s: %s" % [Txt.t(field[1]), Txt.t(text)]
+
+
+## Salvar: grava o nome digitado e a aparência, deixa ele como ativo e volta ao menu.
+func _save_character() -> void:
+	if _editing.is_empty():
+		return
+	_edit_character("name", _char_name.text)
+	Settings.set_active_character(_editing.id)
+	_show("main")
 
 
 ## Apagar pede confirmação (o personagem leva junto inventário e nível).

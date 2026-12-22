@@ -184,7 +184,7 @@ func _ready() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_tag.modulate = color
 
-	var body: String = model_id if Characters.MODELS.has(model_id) else ["Adventurer", "Beach", "Suit"][index % 3]
+	var body: String = model_id if Characters.MODELS.has(model_id) else ["Adventurer", "Woman"][index % 2]
 	_model = Characters.build_model({"model": body, "chip_color": chip_color, "look": look})
 	$Model.add_child(_model)
 	_animator = CharacterAnimator.new(_model, AnimSets.HUMANOID)

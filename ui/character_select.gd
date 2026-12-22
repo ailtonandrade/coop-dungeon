@@ -2,10 +2,10 @@ class_name CharacterSelect
 extends PanelContainer
 ## Escolha de personagem de quem entra no sofá depois do primeiro (segurou Y na pausa).
 ## Cards com prévia dos personagens deste PC e um card "Novo"; no "Novo", escolhe visual,
-## cor do chip e nome (sorteado no controle; digitado no teclado) e entra.
+## aparência e nome (sorteado no controle; digitado no teclado) e entra.
 ##
 ## Cards:   esquerda/direita escolhe · A entra (ou cria, no "Novo") · B desiste
-## Criação: esquerda/direita visual · Y cor do chip · X sorteia nome · A entra · B volta
+## Criação: ▲▼ escolhe a linha · ◀▶ muda · X sorteia nome · A salva e entra · B volta
 ## Teclado:  nos cards A/D · Espaço · Shift; na criação, digita o nome, ← → visual, Enter, Esc
 
 signal finished(character_id: String)
@@ -85,7 +85,7 @@ func _build() -> void:
 	create_row.add_theme_constant_override("separation", 16)
 	_create_box.add_child(create_row)
 	_create_preview = CharacterPreview.new()
-	_create_preview.custom_minimum_size = Vector2(200, 270)
+	_create_preview.custom_minimum_size = Vector2(280, 400)
 	create_row.add_child(_create_preview)
 	var fields := VBoxContainer.new()
 	fields.add_theme_constant_override("separation", 10)
@@ -186,8 +186,8 @@ func _start_create() -> void:
 	_title.text = Txt.t("P%d · novo personagem") % (slot + 1)
 	var keyboard := InputService.device_of(slot) == InputService.KEYBOARD
 	_field = 0
-	_hint.text = "▲ ▼ escolhe · ◀ ▶ muda · Y cor do chip · X sorteia nome · A entra · B volta" if not keyboard \
-			else "Digite o nome · ↑ ↓ escolhe · ← → muda · Enter entra · Esc volta"
+	_hint.text = "▲ ▼ escolhe · ◀ ▶ muda · X sorteia nome · A salva e entra · B volta" if not keyboard \
+			else "Digite o nome · ↑ ↓ escolhe · ← → muda · Enter salva e entra · Esc volta"
 	_name_edit.text = _draft.name
 	_name_edit.editable = keyboard
 	if keyboard:
@@ -264,10 +264,6 @@ func _physics_process(delta: float) -> void:
 		_accept()
 	elif InputService.back_just_pressed(slot):
 		_back()
-	elif _creating and InputService.raw_just_pressed(slot, InputService.Action.POTION):
-		_draft.chip_color = wrapi(int(_draft.chip_color) + 1, 0, Characters.CHIP_COLORS.size())
-		Sound.play("ui_move")
-		_refresh_create()
 	elif _creating and InputService.raw_just_pressed(slot, InputService.Action.MELEE):
 		_draft.name = Characters.random_name()
 		_name_edit.text = _draft.name

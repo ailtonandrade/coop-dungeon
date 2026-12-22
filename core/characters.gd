@@ -14,8 +14,6 @@ const MAX := 5
 const MODELS := {
 	"Adventurer": "Homem",
 	"Woman": "Mulher",
-	"Beach": "Surfista do lixão",
-	"Suit": "Ex-executivo da Sinapse",
 }
 const FEMALE_MODELS := ["Woman"]
 const MODEL_FILES := {"Woman": "res://assets/characters/Woman.scn"}
@@ -28,8 +26,8 @@ const LOOKS := "res://assets/characters/looks/"
 const HAIRS_MALE := ["m_curto", "m_raspado", "m_topete", "m_social", "m_surfista", "m_moicano"]
 const HAIRS_FEMALE := ["f_longo", "f_rabo", "f_solto", "f_chanel", "f_coque", "f_punk", "f_franja"]
 const HAIR_NAMES := {
-	"m_curto": "curto", "m_raspado": "baixinho", "m_topete": "topete", "m_social": "penteado",
-	"m_surfista": "surfista", "m_moicano": "moicano", "f_longo": "longo", "f_rabo": "rabo de cavalo",
+	"m_curto": "curto", "m_raspado": "coque", "m_topete": "topete", "m_social": "penteado",
+	"m_surfista": "médio", "m_moicano": "moicano", "f_longo": "longo", "f_rabo": "rabo de cavalo",
 	"f_solto": "solto", "f_chanel": "chanel", "f_coque": "coque", "f_punk": "punk", "f_franja": "franja",
 }
 const BEARDS := ["", "barba_bigode", "barba_cavanhaque", "barba_cheia"]
@@ -125,12 +123,11 @@ static func look_text(data: Dictionary) -> String:
 	return " · ".join(parts)
 
 
-## Modelo pronto do personagem: corpo, cabelo, barba, cores e chip.
+## Modelo pronto do personagem: corpo, cabelo, barba e cores (sem chip na cabeça).
 static func build_model(data: Dictionary) -> Node3D:
 	var clean := sanitize(data)
 	var model := model_scene(clean.model).instantiate() as Node3D
 	apply_look(model, clean.model, clean.look)
-	attach_chip(model, chip_color(clean.chip_color))
 	return model
 
 

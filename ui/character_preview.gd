@@ -1,6 +1,6 @@
 class_name CharacterPreview
 extends SubViewportContainer
-## Prévia 3D de um personagem girando devagar (escolha e criação de personagem).
+## Prévia 3D de um personagem (escolha e criação de personagem); gira só pelas setas.
 
 var _viewport: SubViewport
 var _holder: Node3D
@@ -24,10 +24,10 @@ func _init() -> void:
 	fill.light_energy = 0.4
 	_viewport.add_child(fill)
 	var camera := Camera3D.new()
-	camera.fov = 30.0
-	camera.position = Vector3(0, 1.0, 4.2)
+	camera.fov = 24.0
+	camera.position = Vector3(0, 1.0, 5.0)
 	_viewport.add_child(camera)
-	camera.look_at_from_position(camera.position, Vector3(0, 0.9, 0))
+	camera.look_at_from_position(camera.position, Vector3(0, 0.95, 0))
 	_holder = Node3D.new()
 	_viewport.add_child(_holder)
 
@@ -62,5 +62,6 @@ func show_character(data: Dictionary) -> void:
 	ItemVisuals.dress(_model, Inventory.from_dict(inventory).visual() if inventory is Dictionary and not inventory.is_empty() else [])
 
 
-func _process(delta: float) -> void:
-	_holder.rotation.y += delta * 0.6
+## Gira o boneco (◀ ▶ da tela); parado o resto do tempo.
+func turn(step: float) -> void:
+	_holder.rotation.y += step

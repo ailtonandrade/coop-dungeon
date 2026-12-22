@@ -40,7 +40,7 @@ func _process(_delta: float) -> bool:
 			_check(p1 != null and p1.character_id == _hero_id, "P1 caiu direto no mundo com o personagem ativo do menu")
 			_check(p1 != null and p1.display_name == "Herói 1", "com o nome dele")
 			_check(p1 != null and int(p1.inventory.gold) == 321 and p1.inventory.equipment.melee.id == "axe" and p1.progress.level == 4, "com o inventário e o nível dele")
-			_check(p1 != null and p1.find_child("ChipPirata", true, false) != null, "chip pirata aceso na cabeça")
+			_check(p1 != null and p1.find_child("ChipPirata", true, false) == null, "sem chip na cabeça")
 			_check(_input_service().device_of(0) == -1, "P1 começou no teclado")
 			# Sozinho, apertar A no controle: o mesmo herói passa para o controle (não entra outro).
 			_joy(JOY_BUTTON_A, true)
@@ -81,7 +81,6 @@ func _process(_delta: float) -> bool:
 			_joy(JOY_BUTTON_Y, false)
 		SECOND + 162:
 			_check(_select(1)._draft.model != _model_before, "direita troca o visual")
-			_check(_select(1)._draft.chip_color != _color_before, "Y troca a cor do chip")
 			_joy(JOY_BUTTON_A, true)
 		SECOND + 164:
 			_joy(JOY_BUTTON_A, false)
