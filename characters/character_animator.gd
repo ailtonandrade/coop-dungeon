@@ -11,6 +11,9 @@ const LOCOMOTION_BLEND := 0.22
 ## Velocidade da animação de locomoção em relação à do clipe: limites (fora disso, troca de clipe).
 const MIN_PLAYBACK := 0.55
 const MAX_PLAYBACK := 1.7
+## Clipes a partir desta velocidade são de corrida (trote, sprint).
+const RUN_CLIP_SPEED := 2.5
+const RUN_MIN_PLAYBACK := 1.12
 ## Abaixo disso (m/s) é andar; acima, trote.
 const WALK_MAX_SPEED := 2.2
 
@@ -90,6 +93,11 @@ func play_move(action: String, ground_speed: float, blend := LOCOMOTION_BLEND) -
 		return false
 	var natural := float(_anim.get_animation(found).get_meta("ground_speed", 0.0))
 	var wanted := clampf(ground_speed / natural, MIN_PLAYBACK, MAX_PLAYBACK) if natural > 0.1 and ground_speed > 0.05 else 1.0
+	# Corrida (trote/sprint) nunca toca abaixo da cadência própria: os clipes andam mais rápido
+	# que o herói, e tocados devagar viram passada longa e lenta (perna esticada). Cadência um
+	# pouco acima dá passos curtos e ligeiros; o pé escorrega um tiquinho, ninguém repara.
+	if natural >= RUN_CLIP_SPEED:
+		wanted = maxf(wanted, RUN_MIN_PLAYBACK)
 	if current == action and _anim.is_playing():
 		# Mesmo clipe: só ajusta a velocidade (continua de onde está).
 		if absf(wanted - speed) > 0.04:

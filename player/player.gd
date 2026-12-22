@@ -178,6 +178,8 @@ func _ready() -> void:
 	material.albedo_color = color
 	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
 	_ring.material_override = material
+	# Sem círculo no chão: o herói se distingue pelo próprio visual.
+	_ring.visible = false
 	# Anel discreto: fino, um pouco translúcido e sem sombra (é marcação, não objeto).
 	material.transparency = BaseMaterial3D.TRANSPARENCY_ALPHA
 	material.albedo_color.a = 0.8
