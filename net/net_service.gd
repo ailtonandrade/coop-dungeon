@@ -576,6 +576,7 @@ func _advert() -> Dictionary:
 func _go_to(scene: String) -> void:
 	# O mundo entra pela tela de carregamento (dicas e barra); o menu troca direto.
 	if scene == LEVEL_SCENE and not Engine.has_meta("skip_loading_screen"):
-		LoadingScreen.go(get_tree(), scene)
+		# Pelo caminho (não pelo class_name): o editor pode ainda não ter registrado a classe.
+		load("res://ui/loading_screen.gd").go(get_tree(), scene)
 		return
 	get_tree().change_scene_to_file.call_deferred(scene)
