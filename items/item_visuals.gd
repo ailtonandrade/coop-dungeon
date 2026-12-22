@@ -47,6 +47,7 @@ const MOUNTS := {
 ## de corpo (ARMOR_LOOKS) agora são peças presas nos ossos; sobra o mapa para fichas antigas.
 const PAINTS := {}
 ## Armaduras feitas de peças nos ossos (tronco, ombros, coxas, canelas, pés).
+const SkinGlue := preload("res://items/skin_glue.gd")
 const ARMOR_LOOKS := ["vest", "plate", "legs", "boots"]
 
 
@@ -154,6 +155,7 @@ static func dress(model: Node, visual: Array) -> void:
 	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
 		if mesh.name.to_lower().contains("backpack"):
 			mesh.visible = false
+	var armor_pieces: Array[Node] = []
 	var paints := {}  # parte do corpo -> material
 	var hidden := {}  # parte do corpo -> true (escondida por baixo de uma peça)
 	for entry: Dictionary in visual:
@@ -164,7 +166,11 @@ static func dress(model: Node, visual: Array) -> void:
 		# Armadura sem modelo próprio: peças de verdade presas nos ossos, por cima da roupa
 		# (antes era uma pintura no corpo, que o piscar de dano apagava).
 		if ARMOR_LOOKS.has(look) and not def.has("model"):
+			var before := skeleton.get_children()
 			_armor(skeleton, pose, look, def, entry)
+			for child in skeleton.get_children():
+				if not before.has(child):
+					armor_pieces.append(child)
 			continue
 		for part: String in def.get("hide_body", []):
 			hidden[part] = true
@@ -207,6 +213,8 @@ static func dress(model: Node, visual: Array) -> void:
 		if part:
 			mesh.material_overlay = paints.get(part)
 			mesh.visible = not hidden.has(part)
+	# Armadura colada na pele: dobra junto com o corpo (joelho, tornozelo, cintura).
+	SkinGlue.glue(skeleton, pose, armor_pieces)
 	WeaponCarry.set_drawn(model, model.get_meta("drawn_weapon", "melee"))
 
 
