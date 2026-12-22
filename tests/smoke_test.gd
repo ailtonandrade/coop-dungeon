@@ -12,6 +12,7 @@ var _failed := false
 var _enemy: Node3D
 var _enemy_hp := 0.0
 var _armor_before := 0.0
+var _jump_floor_y := 0.0
 var _steps_seen := {}
 var _combo_starts := 0
 var _was_attacking := false
@@ -95,11 +96,16 @@ func _process(_delta: float) -> bool:
 		SECOND + 78:
 			_key(KEY_SPACE, false)
 			var p1 := _player(0)
-			_check(p1._animator.current == "jump" and not p1.is_on_floor(), "Espaço: P1 pulou com a animação de pulo (%s)" % p1._animator.current)
+			# Agacha antes (o impulso sai quando o pé deixa o chão no clipe): ainda no chão, já no pulo.
+			_check(p1._animator.current == "jump", "Espaço: P1 começa o pulo agachando (%s)" % p1._animator.current)
 		SECOND + 80:
+			_jump_floor_y = _player(0).global_position.y
 			# P2 mira para a direita da tela e anda para a esquerda: de costas, olhando para a mira.
 			_axis(JOY_AXIS_RIGHT_X, 1.0)
 			_axis(JOY_AXIS_LEFT_X, -1.0)
+		SECOND + 95:
+			var p1 := _player(0)
+			_check(not p1.is_on_floor() and p1.global_position.y > _jump_floor_y + 0.3, "depois de agachar, P1 sai do chão (subiu %.2f m)" % (p1.global_position.y - _jump_floor_y))
 		SECOND + 105:
 			var p2 := _player(1)
 			var aim := Vector3.RIGHT.rotated(Vector3.UP, deg_to_rad(45.0))

@@ -17,7 +17,7 @@ const HUMANOID := {
 	# "mixamo": animações baixadas da Mixamo (tools/importar_mixamo.gd); quando existe a mesma
 	# animação nela, passa na frente da "ual/" (CharacterAnimator._clip_for).
 	"libraries": {"ual": "res://assets/animations/ual_humanoid.res", "mixamo": "res://assets/animations/mixamo_humanoid.res"},
-	"loop": ["idle", "idle_aim", "idle_alt", "talk", "sprint", "fall",
+	"loop": ["idle", "idle_aim", "idle_alt", "talk", "sprint", "fall", "hang", "ladder",
 		"move", "move_back", "move_left", "move_right", "move_fl", "move_fr", "move_bl", "move_br", "move_shoot",
 		"move_lean_l", "move_lean_r",
 		"walk", "walk_back", "walk_left", "walk_right", "walk_fl", "walk_fr", "walk_bl", "walk_br"],
@@ -46,13 +46,38 @@ const HUMANOID := {
 		"walk_bl": ["ual/Walk_Bwd_L_Loop", "Run_Back", "Run"],
 		"walk_br": ["ual/Walk_Bwd_R_Loop", "Run_Back", "Run"],
 		"sprint": ["ual/Sprint_Loop", "Run"],
-		"jump": ["ual/Jump_Start", "Jump"],
+		# Pulo da Mixamo: "Jumping Up" (agacha, empurra e sobe), corrida com pulo, queda e aterrissagens.
+		"jump": ["mixamo/Jump_Up", "ual/Jump_Start", "Jump"],
+		"jump_run": ["mixamo/Jump_Run", "mixamo/Jump_Up", "ual/Jump_Start", "Jump"],
+		"jump_down": ["mixamo/Jump_Down", "ual/Jump_Loop", "Jump"],
 		"fall": ["ual/Jump_Loop", "Fall", "Jump"],
 		"land": ["ual/Jump_Land", "Land"],
+		"land_hard": ["mixamo/Land_Hard", "ual/Jump_Land", "Land"],
+		# Arranque, parada e viradas (entram no motion matching com a velocidade de cada quadro).
+		"start_walk": ["mixamo/Walk_Start"],
+		"stop": ["mixamo/Walk_Stop"],
+		"stop_run": ["ual/Sprint_Exit"],
+		"turn180": ["ual/Turn180_L"],
+		"turn180_walk": ["mixamo/Walk_Turn180", "ual/Turn180_L"],
+		"turn_l": ["ual/Turn90_L"],
+		"turn_r": ["ual/Turn90_R"],
 		"climb": ["ual/ClimbUp_1m", "Climb", "Interact"],
 		# Borda alta (acima do peito): agarra, pendura e puxa o corpo.
 		"climb_high": ["ual/ClimbUp_2m", "ual/ClimbUp_1m", "Climb", "Interact"],
+		# Escalada da Mixamo: pular e agarrar a quina, pendurado, subir agachando.
+		"jump_to_hang": ["mixamo/Jump_To_Hang", "mixamo/Hang_Grab"],
+		"hang_grab": ["mixamo/Hang_Grab"],
+		"hang": ["mixamo/Hang_Idle_Loop"],
+		"climb_hang": ["mixamo/Hang_ClimbUp", "ual/ClimbUp_2m"],
+		"climb_wall": ["mixamo/Climb_Wall", "ual/ClimbUp_2m"],
+		"ladder": ["mixamo/Ladder_Up_Loop"],
 		"roll": ["ual/Roll", "Roll"],
+		"roll_dive": ["mixamo/Roll_Dive", "ual/Roll"],
+		# Golpes do bastão da Mixamo (inteiros: preparação, golpe e volta).
+		"melee_h": ["mixamo/Melee_Horizontal"],
+		"melee_down": ["mixamo/Melee_Downward"],
+		"melee_back": ["mixamo/Melee_Backhand"],
+		"melee_heavy": ["mixamo/Melee_Heavy"],
 		# Combo do corpo a corpo: um clipe por golpe (o 3º é o mais pesado), cada um na velocidade
 		# natural, casando o instante do impacto (CharacterAnimator.impact_time) com o acerto.
 		"slash": ["ual/Sword_Regular_A", "ual/Sword_Attack", "Sword_Slash", "Punch_Right"],

@@ -126,6 +126,16 @@ const JUMP_COOLDOWN := 0.55
 const JUMP_LAND_REST := 0.25
 var _jump_rest := 0.0
 var _was_airborne := false
+## Pulo da captura: agacha um instante (JUMP_WINDUP) e o impulso sai no instante em que o pé
+## deixa o chão no clipe (CharacterAnimator.takeoff_time). Correndo, usa o pulo de corrida.
+const JUMP_WINDUP := 0.16
+const JUMP_ANIM_RATE := 1.35
+const JUMP_RUN_SPEED := 4.0
+## Aterrissagem: no ar por mais que isto (s) é queda forte; clipes tocados nesta velocidade.
+const LAND_HARD_AIR_TIME := 1.1
+const LAND_ANIM_RATE := 1.4
+var _jump_windup := -1.0
+var _jump_action := "jump"
 var _animator: CharacterAnimator
 var _model: Node3D
 var _input: PlayerInput
@@ -395,8 +405,13 @@ func _physics_process(delta: float) -> void:
 		if _air_time > 0.35:
 			_fx("fx_sound", ["land"])
 			if _air_time > 0.5 and state == State.NORMAL and Combat.flat(_move).length() < 0.5:
-				_animator.play("land", 0.45, true, 0.06)
-				_anim_lock = 0.22
+				# Queda longa: aterrissagem forte (agacha e se levanta); senão, amortece dobrando os joelhos.
+				# Os clipes começam no contato com o chão (mixamo_core.ROOT_MOTION "land").
+				var hard := _air_time > LAND_HARD_AIR_TIME and _animator.has("land_hard")
+				var action := "land_hard" if hard else "land"
+				var duration := _animator.length(action) / LAND_ANIM_RATE
+				_animator.play(action, duration, true, 0.06)
+				_anim_lock = duration * (0.7 if hard else 0.45)
 		_air_time = 0.0
 	else:
 		_air_time += delta
@@ -541,14 +556,17 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		# Sem mirar, o corpo vira com inércia: rápido andando, aberto correndo (faz curva).
 		_facing = _turn_toward(_facing, dir.normalized(), _turn_speed() * delta)
 	_jump_rest = maxf(_jump_rest - delta, 0.0)
-	if _jump_buffer > 0.0 and _coyote > 0.0 and _jump_rest <= 0.0:
+	if _jump_buffer > 0.0 and _coyote > 0.0 and _jump_rest <= 0.0 and _jump_windup < 0.0:
 		_jump_rest = JUMP_COOLDOWN
-		velocity.y = GameConfig.JUMP_VELOCITY
 		_jump_buffer = 0.0
-		_coyote = 0.0
-		_fx("fx_sound", ["jump"])
-		# O início do pulo da captura dura ~1,3 s: acelerado, e depois vem a pose de queda.
-		_animator.play("jump", 0.6, true, 0.08)
+		_start_jump()
+	if _jump_windup >= 0.0:
+		_jump_windup -= delta
+		if _jump_windup <= 0.0:
+			_jump_windup = -1.0
+			velocity.y = GameConfig.JUMP_VELOCITY
+			_coyote = 0.0
+			_fx("fx_sound", ["jump"])
 	# No quadro do pulo o herói ainda conta como "no chão"; a subida já vale como ar.
 	var grounded := is_on_floor() and velocity.y <= 0.0
 	# Recém-pousado: espera um pouco para pular de novo (aterrissagem conta).
@@ -604,13 +622,29 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	# Pose de queda só no ar de verdade (pulo, muro, buraco): um tropeço de degrau não conta.
 	if not grounded:
 		# Descendo, a pose de queda entra mesmo que o início do pulo não tenha acabado.
-		if (not _animator.is_playing("jump") or velocity.y < -1.0) and _air_time > FALL_POSE_DELAY:
+		if (not _animator.is_playing(_jump_action) or velocity.y < -1.0) and _air_time > FALL_POSE_DELAY:
 			_animator.play("fall", 0.0, false, 0.2)
-		elif not _animator.is_playing("jump") and _anim_lock == 0.0:
+		elif not _animator.is_playing(_jump_action) and _anim_lock == 0.0:
 			_play_locomotion(aiming)
 	elif _anim_lock == 0.0:
 		_play_locomotion(aiming)
 	return _move
+
+
+## Começa o pulo: parado/andando, agacha e empurra ("jump"); correndo, salta na passada
+## ("jump_run"). O impulso só sai quando o pé deixa o chão no clipe (o agachamento acontece no chão).
+func _start_jump() -> void:
+	var running := Combat.flat(_move).length() >= JUMP_RUN_SPEED and _animator.has("jump_run")
+	_jump_action = "jump_run" if running else "jump"
+	var takeoff := _animator.takeoff_time(_jump_action)
+	var from := maxf(takeoff - JUMP_WINDUP * JUMP_ANIM_RATE, 0.0)
+	if not _animator.play_from(_jump_action, from, JUMP_ANIM_RATE, 0.08):
+		_jump_action = "jump"
+	_jump_windup = (takeoff - from) / JUMP_ANIM_RATE
+	# Enquanto agacha, a locomoção não troca o clipe.
+	_anim_lock = maxf(_anim_lock, _jump_windup + 0.05)
+	if _jump_windup <= 0.0:
+		_jump_windup = 0.0
 
 
 ## Peso do corpo (sem mirar): arranque e freada em m/s², e giro (rad/s) por velocidade.

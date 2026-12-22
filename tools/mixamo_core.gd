@@ -55,7 +55,27 @@ const FINGERS := ["Index", "Middle", "Ring", "Pinky"]
 ## Nome padrão da Mixamo (minúsculo, sem espaço/traço) -> nome que o jogo procura.
 ## Os nomes do jogo são os mesmos da UAL: a animação da Mixamo passa na frente da UAL.
 const CANONICAL := {
-	"idle": "Idle_Loop", "breathingidle": "Idle_Loop", "happyidle": "Idle_Loop",
+	"idle": "Idle_Loop", "breathingidle": "Idle_Breathing_Loop", "happyidle": "Idle_Happy_Loop",
+	# Arranque, parada e viradas (velocidade variável: o motion matching guarda a de cada quadro).
+	"startwalking": "Walk_Start", "walkingfromstanding": "Walk_Start",
+	"stopwalking": "Walk_Stop", "walktostop": "Walk_Stop", "walkingtostandingidle": "Walk_Stop",
+	"walkingturn180": "Walk_Turn180",
+	# Pulo com impulso, queda e aterrissagens.
+	"runningjump": "Jump_Run", "jumpingfromasprint": "Jump_Run", "jumpingup": "Jump_Up",
+	"fallingtolanding": "Jump_Land", "hardlanding": "Land_Hard", "jumpingdown": "Jump_Down",
+	# Escalada: pular e agarrar, pendurado, subir.
+	"bracedhang": "Hang_Grab", "hangingidle": "Hang_Idle_Loop", "bracedhangtocrouch": "Hang_ClimbUp",
+	"climbingupwall": "Climb_Wall", "freehangclimb": "Hang_Free_ClimbUp", "climbingladder": "Ladder_Up_Loop",
+	"jumptohang": "Jump_To_Hang",
+	# Corpo a corpo (bastão).
+	"standingmeleeattackhorizontal": "Melee_Horizontal", "standingmeleeattackdownward": "Melee_Downward",
+	"standingmeleeattackbackhand": "Melee_Backhand", "standingmeleecombattackver1": "Melee_Combo2",
+	"standingmeleecomboattackver1": "Melee_Combo2", "standingmeleecomboattackver2": "Melee_Combo3",
+	"greatswordslash": "Melee_Heavy",
+	# Pistola, reações.
+	"pistolwalk": "Walk_Fwd_Loop_Pistol", "pistolstrafeleft": "Jog_Left_Loop_Pistol", "pistolstraferight": "Jog_Right_Loop_Pistol",
+	"shooting": "Pistol_Fire", "hitreaction": "Hit_Chest", "standingreactlargefromfront": "Hit_Knockback",
+	"walkingbackwardsloop": "Walk_Bwd_Loop",
 	"walking": "Walk_Fwd_Loop", "walk": "Walk_Fwd_Loop", "walkingbackwards": "Walk_Bwd_Loop",
 	"leftstrafewalking": "Walk_L_Loop", "leftstrafewalk": "Walk_L_Loop",
 	"rightstrafewalking": "Walk_R_Loop", "rightstrafewalk": "Walk_R_Loop",
@@ -67,13 +87,29 @@ const CANONICAL := {
 	"runtostop": "Sprint_Exit", "runningtostop": "Sprint_Exit",
 	"runningturn180": "Turn180_L", "leftturn90": "Turn90_L", "rightturn90": "Turn90_R",
 	"leftturn": "Turn90_L", "rightturn": "Turn90_R",
-	"jump": "Jump_Start", "fallingidle": "Jump_Loop", "falling": "Jump_Loop", "landing": "Jump_Land",
-	"standingdodgeleft": "Dodge_Left", "standingdodgeright": "Dodge_Right", "standtoroll": "Roll", "sprintingforwardroll": "Roll",
-	"pickingup": "PickUp_Table", "pickup": "PickUp_Table",
+	# "Jump" da Mixamo é o pulo parado inteiro (2,6 s): fica com nome próprio; o impulso do jogo
+	# é o "Jumping Up" (Jump_Up).
+	"jump": "Jump_InPlace", "fallingidle": "Jump_Loop", "falling": "Jump_Loop", "landing": "Jump_Land",
+	"standingdodgeleft": "Dodge_Left", "standingdodgeright": "Dodge_Right", "standtoroll": "Roll_Dive", "sprintingforwardroll": "Roll",
+	# "Picking Up" da Mixamo é longo (9,6 s, agacha até o chão): não substitui o pegar rápido.
+	"pickingup": "PickUp_Floor", "pickup": "PickUp_Floor",
 	"crouchidle": "Crouch_Idle_Loop", "crouchedwalking": "Crouch_Fwd_Loop", "crouchwalk": "Crouch_Fwd_Loop",
 	"pistolidle": "Pistol_Idle_Loop", "pistolrun": "Jog_Fwd_Loop_Pistol",
 	"deathfromthefront": "Death01", "dying": "Death01",
 	"zombiewalk": "Zombie_Walk_Fwd_Loop", "zombierunning": "Zombie_Run_Fwd_Loop", "zombieidle": "Zombie_Idle_Loop",
+}
+## Movimento vertical da bacia que vira movimento do corpo (cápsula), por clipe:
+## - "ground": pulo. A bacia nunca passa da altura de pé (quem sobe é a física) e o clipe marca
+##   `takeoff`, o instante em que o pé sai do chão (depois do agachamento): o jogo dá o impulso ali.
+## - "land": aterrissagem. Corta o começo (ainda no ar) e começa no contato com o chão.
+## - "extract": escalada. A subida da bacia sai do clipe e fica em `root_motion` (y por quadro, a
+##   FPS): a cápsula sobe seguindo essa curva, na escala da borda de verdade.
+## Clipe novo com esse tipo de movimento: só acrescentar aqui.
+const ROOT_MOTION := {
+	"Jump_Up": "ground", "Jump_Run": "ground",
+	"Jump_Land": "land", "Land_Hard": "land",
+	"Hang_ClimbUp": "extract", "Climb_Wall": "extract", "Jump_To_Hang": "extract", "Hang_Grab": "extract",
+	"Hang_Free_ClimbUp": "extract",
 }
 ## Parte mais baixa da trajetória de cada pé que conta como pisada.
 const STANCE_SHARE := 0.3
@@ -135,6 +171,8 @@ func build(files: Array, target_model: String, out_path: String) -> int:
 			var source: Animation = clips[clip_index]
 			var game_name := game_name_for(path.get_file().get_basename(), clip_index, clips.size(), player)
 			var made := _retarget(source, game_name)
+			if ROOT_MOTION.has(game_name):
+				_apply_root_motion(made, ROOT_MOTION[game_name])
 			if library.has_animation(game_name):
 				log_lines.append("! %s: já havia um %s (de %s); fica o deste arquivo" % [path.get_file(), game_name, library.get_animation(game_name).get_meta("arquivo", "?")])
 			made.set_meta("arquivo", path.get_file())
@@ -354,6 +392,106 @@ func _retarget(source: Animation, game_name: String) -> Animation:
 			out.set_meta("ground_dir", motion.normalized())
 			out.set_meta("speed_source", "deslocamento" if remove_drift else "estimada")
 	return out
+
+
+## Aplica um modo de ROOT_MOTION ao clipe já transferido (ver a tabela).
+func _apply_root_motion(anim: Animation, mode: String) -> void:
+	var body_track := _position_track(anim, "Body")
+	if body_track == -1 or anim.track_get_key_count(body_track) < 2:
+		return
+	# Faixas de posição que andam junto com a bacia: as dos ossos presos na mesma raiz que ela
+	# (no homem o pé é um controlador preso na raiz; na mulher é filho da canela e fica).
+	var body := _tgt.find_bone("Body")
+	if body == -1:
+		return
+	var followers: Array[int] = [body_track]
+	for side: String in ["L", "R"]:
+		var foot := _tgt.find_bone("Foot." + side)
+		var track := _position_track(anim, "Foot." + side)
+		if track != -1 and foot != -1 and _tgt.get_bone_parent(foot) == _tgt.get_bone_parent(body):
+			followers.append(track)
+	var count := anim.track_get_key_count(body_track)
+	var first: Vector3 = anim.track_get_key_value(body_track, 0)
+	var last: Vector3 = anim.track_get_key_value(body_track, count - 1)
+	match mode:
+		"ground", "land":
+			var stand := minf(first.y, last.y)
+			if mode == "land":
+				# Começa no primeiro quadro em que a bacia chega à altura de pé (pé tocando o chão).
+				for key in count:
+					if (anim.track_get_key_value(body_track, key) as Vector3).y <= stand + 0.02:
+						_trim_start(anim, anim.track_get_key_time(body_track, key))
+						break
+				count = anim.track_get_key_count(body_track)
+			else:
+				# Saída do chão: depois do ponto mais baixo (agachamento) a bacia volta à altura de pé.
+				var lowest := 0
+				for key in count:
+					if anim.track_get_key_time(body_track, key) > anim.length * 0.7:
+						break
+					if (anim.track_get_key_value(body_track, key) as Vector3).y < (anim.track_get_key_value(body_track, lowest) as Vector3).y:
+						lowest = key
+				var takeoff := 0.0
+				for key in range(lowest, count):
+					if (anim.track_get_key_value(body_track, key) as Vector3).y >= stand - 0.02:
+						takeoff = anim.track_get_key_time(body_track, key)
+						break
+				anim.set_meta("takeoff", takeoff)
+			_shift_followers(anim, body_track, followers, func(y: float) -> float: return minf(y, stand) - y)
+		"extract":
+			var curve := PackedFloat32Array()
+			var frames := maxi(1, ceili(anim.length * FPS))
+			for frame in frames + 1:
+				curve.append(anim.position_track_interpolate(body_track, minf(frame / FPS, anim.length)).y - first.y)
+			anim.set_meta("root_motion", curve)
+			anim.set_meta("root_motion_fps", FPS)
+			_shift_followers(anim, body_track, followers, func(y: float) -> float: return first.y - y)
+
+
+## Desloca em Y as faixas `followers` por `offset(y_da_bacia)` em cada quadro.
+static func _shift_followers(anim: Animation, body_track: int, followers: Array[int], offset: Callable) -> void:
+	var shifts := {}
+	for key in anim.track_get_key_count(body_track):
+		var time := anim.track_get_key_time(body_track, key)
+		shifts[snappedf(time, 0.0001)] = float(offset.call((anim.track_get_key_value(body_track, key) as Vector3).y))
+	for track in followers:
+		for key in anim.track_get_key_count(track):
+			var time := snappedf(anim.track_get_key_time(track, key), 0.0001)
+			var value: Vector3 = anim.track_get_key_value(track, key)
+			value.y += float(shifts.get(time, 0.0))
+			anim.track_set_key_value(track, key, value)
+
+
+## Corta o começo do clipe até `start` (s): todas as faixas andam para trás no tempo.
+static func _trim_start(anim: Animation, start: float) -> void:
+	if start <= 0.001:
+		return
+	for track in anim.get_track_count():
+		var kept: Array = []
+		var at_start: Variant = null
+		match anim.track_get_type(track):
+			Animation.TYPE_ROTATION_3D:
+				at_start = anim.rotation_track_interpolate(track, start)
+			Animation.TYPE_POSITION_3D:
+				at_start = anim.position_track_interpolate(track, start)
+		for key in anim.track_get_key_count(track):
+			var time := anim.track_get_key_time(track, key)
+			if time > start + 0.0001:
+				kept.append([time - start, anim.track_get_key_value(track, key)])
+		while anim.track_get_key_count(track) > 0:
+			anim.track_remove_key(track, 0)
+		if at_start != null:
+			anim.track_insert_key(track, 0.0, at_start)
+		for pair: Array in kept:
+			anim.track_insert_key(track, pair[0], pair[1])
+	anim.length = maxf(anim.length - start, 0.05)
+
+
+static func _position_track(anim: Animation, bone_name: String) -> int:
+	for track in anim.get_track_count():
+		if anim.track_get_type(track) == Animation.TYPE_POSITION_3D and String(anim.track_get_path(track)).ends_with(":" + bone_name):
+			return track
+	return -1
 
 
 ## Velocidade do corpo pelo pé apoiado: enquanto pisa, o pé anda para trás na mesma velocidade

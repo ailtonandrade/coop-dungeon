@@ -47,6 +47,8 @@ var _hip_drop := 0.0
 var stride := 1.0
 ## No ar de verdade (o jogo avisa): as pernas fecham já na saída do chão.
 var airborne := false
+## Quanto a pose de pernas encolhidas (montada por código) vale no ar: 0 com clipe de captura.
+var tuck := 1.0
 ## Mãos presas num ponto do mundo (escalada: agarrar a quina). Lado -> posição global.
 var hand_targets := {}
 var hand_weight := 0.0
@@ -223,7 +225,7 @@ func _apply_feet(skeleton: Skeleton3D, delta: float) -> void:
 ## No ar (pulo/queda): as coxas vão para a mesma direção, um pouco à frente, e os joelhos
 ## dobram — pernas juntas e encolhidas em vez da tesoura aberta do clipe de pulo.
 func _apply_air_tuck(skeleton: Skeleton3D) -> void:
-	var weight := (1.0 - _plant) * AIR_TUCK
+	var weight := (1.0 - _plant) * AIR_TUCK * tuck
 	if weight < 0.01 or _legs.size() < 2:
 		return
 	var body := skeleton.global_basis.orthonormalized().inverse()

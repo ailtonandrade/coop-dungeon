@@ -13,6 +13,13 @@ const CLIMB_HIGH := 1.0
 const CLIMB_PLAYBACK := 0.85
 ## Distância de cada mão ao meio, na quina (m).
 const CLIMB_HAND_SPREAD := 0.2
+## Salto até ficar pendurado na quina, quando a borda é mais alta que a subida do clipe (s).
+const GRAB_TIME := 0.3
+var _action := "climb"
+var _rise := 0.0
+var _scale := 1.0
+var _grab_time := 0.0
+var _hang_y := 0.0
 
 
 func _init(player: Player) -> void:
@@ -62,37 +69,75 @@ func try_mantle() -> bool:
 	_climb_wall = Vector3(wall.position.x, p.global_position.y, wall.position.z) - p._facing * (GameConfig.PLAYER_RADIUS + 0.05)
 	p.velocity = Vector3.ZERO
 	p._move = Vector3.ZERO
-	# Clipe no tempo natural (só um pouco mais rápido): o corpo sobe no ritmo dos braços puxando.
-	var action := "climb_high" if ledge.y - p.global_position.y > CLIMB_HIGH else "climb"
-	_climb_time = maxf(GameConfig.MANTLE_TIME, p._animator.length(action) * CLIMB_PLAYBACK) if p._animator.has(action) else GameConfig.MANTLE_TIME
-	p._animator.play(action, _climb_time, true, 0.08)
+	var height := ledge.y - p.global_position.y
+	# Borda alta: pula e agarra a quina, fica pendurado e sobe ("climb_hang"). Baixa: escala a
+	# parede direto ("climb_wall"). Sem esses clipes, os antigos ("climb_high"/"climb").
+	_action = ("climb_hang" if height > CLIMB_HIGH else "climb_wall")
+	if not p._animator.has(_action):
+		_action = "climb_high" if height > CLIMB_HIGH else "climb"
+	_climb_time = maxf(GameConfig.MANTLE_TIME, p._animator.length(_action) * CLIMB_PLAYBACK) if p._animator.has(_action) else GameConfig.MANTLE_TIME
+	# Curva de subida do clipe (root motion): a cápsula sobe junto com a bacia da captura. A borda
+	# mais alta que a subida do clipe começa pendurada: um salto curto até a quina antes.
+	_rise = p._animator.root_total(_action)
+	_grab_time = 0.0
+	_scale = 1.0
+	_hang_y = _climb_from.y
+	if _rise > 0.05:
+		if height > _rise:
+			_hang_y = ledge.y - _rise
+			_grab_time = GRAB_TIME
+		else:
+			_scale = height / _rise
+		# Pendurado no primeiro quadro do clipe enquanto salta até a quina.
+		p._animator.play_from(_action, 0.0, 0.0001 if _grab_time > 0.0 else 1.0 / CLIMB_PLAYBACK, 0.08)
+	else:
+		p._animator.play(_action, _climb_time, true, 0.08)
 	return true
 
 
-## Sobe reto até a altura da borda e depois avança para cima dela.
+## Fases: (borda alta) salta até ficar pendurado na quina -> sobe no ritmo do clipe (a cápsula
+## segue a curva de subida da captura) -> passa por cima e anda para cima da borda.
 func update_climb(delta: float) -> void:
 	p._state_timer += delta
+	if _grab_time > 0.0:
+		var g := clampf(p._state_timer / _grab_time, 0.0, 1.0)
+		var jump := Vector3(_climb_wall.x, lerpf(_climb_from.y, _hang_y, ease(g, 0.5)), _climb_wall.z)
+		p.global_position = _climb_from.lerp(jump, smoothstep(0.0, 0.6, g))
+		p.global_position.y = jump.y
+		_hold_hands(smoothstep(0.5, 1.0, g))
+		if g < 1.0:
+			return
+		_grab_time = 0.0
+		p._state_timer = 0.0
+		_climb_from = p.global_position
+		p._animator.play_from(_action, 0.0, 1.0 / CLIMB_PLAYBACK, 0.05)
 	var t := clampf(p._state_timer / _climb_time, 0.0, 1.0)
-	# Fases: encosta na parede (agarra) -> puxa para cima (lento no começo, como braço fazendo
-	# força) -> passa a perna e anda para cima da borda.
 	var grab := smoothstep(0.0, 0.15, t)
-	var rise := smoothstep(0.1, 0.7, t)
-	var forward := smoothstep(0.6, 1.0, t)
+	var forward := smoothstep(0.65, 1.0, t)
 	var base := _climb_from.lerp(_climb_wall, grab)
 	var pos := base.lerp(_climb_to, forward)
-	pos.y = lerpf(_climb_from.y, _climb_to.y, rise)
+	var curve := p._animator.root_rise(_action, p._state_timer / CLIMB_PLAYBACK) if _rise > 0.05 else -1.0
+	if curve >= 0.0:
+		# Sobe como a bacia da captura; no fim, assenta na borda.
+		pos.y = lerpf(_climb_from.y + maxf(curve, 0.0) * _scale, _climb_to.y, forward)
+	else:
+		pos.y = lerpf(_climb_from.y, _climb_to.y, smoothstep(0.1, 0.7, t))
 	p.global_position = pos
 	# Mãos agarradas na quina enquanto o corpo sobe; soltam quando ele passa por cima.
-	var side := Vector3.UP.cross(p._facing).normalized()
-	var edge := Vector3(_climb_wall.x, _climb_to.y + 0.02, _climb_wall.z) + p._facing * (GameConfig.PLAYER_RADIUS + 0.08)
-	var hold := smoothstep(0.0, 0.12, t) * (1.0 - smoothstep(0.72, 0.95, t))
-	p._animator.set_hands({"L": edge + side * CLIMB_HAND_SPREAD, "R": edge - side * CLIMB_HAND_SPREAD}, hold)
+	_hold_hands((1.0 if _rise > 0.05 and p._animator.has("climb_hang") else smoothstep(0.0, 0.12, t)) * (1.0 - smoothstep(0.72, 0.95, t)))
 	if t >= 1.0:
 		p.state = Player.State.NORMAL
 		p.velocity = Vector3.ZERO
 		p._animator.set_hands({}, 0.0)
 		# Termina de pé e parado em cima (não entra na pose de queda).
 		p._animator.play("idle", 0.0, true, 0.2)
+
+
+## Mãos presas na quina (IK), com peso `weight`.
+func _hold_hands(weight: float) -> void:
+	var side := Vector3.UP.cross(p._facing).normalized()
+	var edge := Vector3(_climb_wall.x, _climb_to.y + 0.02, _climb_wall.z) + p._facing * (GameConfig.PLAYER_RADIUS + 0.08)
+	p._animator.set_hands({"L": edge + side * CLIMB_HAND_SPREAD, "R": edge - side * CLIMB_HAND_SPREAD}, weight)
 
 
 ## Escada de alçapão / esgoto: desce (ou sobe) pela escada e sai do outro lado.

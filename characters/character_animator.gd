@@ -99,9 +99,52 @@ func enable_matching() -> void:
 
 
 ## O jogo avisa quando está no ar de verdade (pulo/queda): pernas fecham já na saída.
+## Clipe de captura (Mixamo) já traz as pernas do pulo: aí a pose montada por código não entra.
 func set_airborne(on: bool) -> void:
 	if _feel:
 		_feel.airborne = on
+		_feel.tuck = 0.0 if clip and _anim.has_animation(clip) and _anim.get_animation(clip).has_meta("mixamo") else 1.0
+
+
+## Toca a ação a partir de `from` (s do clipe), na velocidade `rate`.
+func play_from(action: String, from: float, rate := 1.0, blend := DEFAULT_BLEND) -> bool:
+	var found := _clip_for(action)
+	if found.is_empty():
+		return false
+	play(action, _anim.get_animation(found).length / maxf(rate, 0.01), true, blend)
+	_anim.seek(clampf(from, 0.0, _anim.get_animation(found).length), true)
+	return true
+
+
+## Instante (s) em que o pé sai do chão no clipe de pulo (o importador marca; 0 se não marcou).
+func takeoff_time(action: String) -> float:
+	var found := _clip_for(action)
+	return float(_anim.get_animation(found).get_meta("takeoff", 0.0)) if found else 0.0
+
+
+## Subida do corpo gravada no clipe (escalada, ver mixamo_core.ROOT_MOTION): altura (m) em
+## `time`. Sem curva, devolve -1 (quem chama usa o próprio caminho).
+func root_rise(action: String, time: float) -> float:
+	var curve := _root_curve(action)
+	if curve.is_empty():
+		return -1.0
+	var found := _clip_for(action)
+	var at := clampf(time, 0.0, _anim.get_animation(found).length) * float(_anim.get_animation(found).get_meta("root_motion_fps", 30.0))
+	var i := mini(int(at), curve.size() - 1)
+	return lerpf(curve[i], curve[mini(i + 1, curve.size() - 1)], at - i)
+
+
+## Subida total do clipe (m) no fim; 0 sem curva.
+func root_total(action: String) -> float:
+	var curve := _root_curve(action)
+	return curve[curve.size() - 1] if not curve.is_empty() else 0.0
+
+
+func _root_curve(action: String) -> PackedFloat32Array:
+	var found := _clip_for(action)
+	if found.is_empty():
+		return PackedFloat32Array()
+	return _anim.get_animation(found).get_meta("root_motion", PackedFloat32Array())
 
 
 ## Mãos presas em pontos do mundo ({"L": pos, "R": pos}), com peso 0..1 (0 solta).
