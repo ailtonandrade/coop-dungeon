@@ -1,3 +1,6 @@
 Ultimate Modular Men (fev/2022), por Quaternius - https://quaternius.com
 Licença: CC0 1.0 (domínio público). Pode usar, alterar e distribuir, inclusive comercialmente, sem atribuição obrigatória.
 Convertidos de glTF (assets/modelos/glTF) para GLB, sem alterar o conteúdo.
+
+Animações em assets/animations/ual_humanoid.res: Universal Animation Library 1 e 2, por @Quaternius,
+CC0 1.0 (domínio público), transferidas para o esqueleto destes personagens por tools/retarget_ual.gd.
