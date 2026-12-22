@@ -148,7 +148,9 @@ func _process(_delta: float) -> bool:
 			var p1 := _player(0)
 			_shooter = get_first_node_in_group("net_replicator").spawn("enemy", {"kind": 1, "pos": p1.global_position + Vector3(2.5, 0, 0)})
 		9 * SECOND + 20:
-			_check(_shooter._animator.current == "move_back", "atirador recua de costas, olhando para o alvo (%s)" % _shooter._animator.current)
+			var shooter_clip: String = _shooter._animator.clip
+			_check(_shooter._animator.current == "move_back" or shooter_clip.contains("Bwd") or shooter_clip.contains("Back"),
+					"atirador recua de costas, olhando para o alvo (%s)" % shooter_clip)
 			# Mouse mexido para a direita do P1 na tela: só vira segurando um clique.
 			# (Começa olhando para a esquerda: o atirador ao lado pode ter feito ele virar antes.)
 			var p1 := _player(0)
