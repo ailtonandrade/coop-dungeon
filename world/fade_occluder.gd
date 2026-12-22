@@ -37,6 +37,15 @@ func _ready() -> void:
 			_materials.append(material)
 
 
+## Troca as peças que somem: tira `old` (escondidas de vez) e passa a apagar as de `new_root`
+## (o NatureDresser troca as caixas da árvore pelo modelo novo depois de pronto).
+func replace_meshes(old: Array, new_root: Node) -> void:
+	for mesh: Node in old:
+		_meshes.erase(mesh)
+	for node in new_root.find_children("*", "GeometryInstance3D", true, false):
+		_meshes.append(node as GeometryInstance3D)
+
+
 func has_zone() -> bool:
 	return zone.size != Vector3.ZERO
 

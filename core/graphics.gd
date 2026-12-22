@@ -134,12 +134,12 @@ static func apply_environment(env: Environment, quality: String) -> void:
 	# Neblina de volume já faz parte do serviço: a exponencial afina para não dobrar.
 	env.set_meta("fog_factor", 0.75 if high else 1.0)
 	env.tonemap_exposure = 1.0
-	env.adjustment_saturation = 0.85
+	env.adjustment_saturation = 1.12
 	# Brilho mais caprichado no Forward+ (mais camadas de bloom, neon espalhando mais).
 	if high:
 		# O Forward+ calcula a luz em espaço linear e sai mais escuro que o leve: exposição compensa.
 		env.tonemap_exposure = 1.3
-		env.adjustment_saturation = 1.0
+		env.adjustment_saturation = 1.25
 		env.glow_normalized = true
 		var levels: Array[float] = [0.0, 0.0, 0.6, 1.0, 0.8, 0.5, 0.2]
 		for level in levels.size():

@@ -186,6 +186,7 @@ func _spawn(key: String, scene: PackedScene) -> void:
 	for entry: Dictionary in NetService.edits_for(key):
 		WorldEdits.spawn(chunk, entry)
 	bake_navigation(chunk)
+	NatureDresser.dress(chunk)
 	if batch_static:
 		StaticBatcher.batch(chunk, reaction_targets())
 	chunk_loaded.emit(key)
