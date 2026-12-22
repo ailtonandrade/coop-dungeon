@@ -128,6 +128,13 @@ func play_world(info: Dictionary) -> Error:
 		return OK
 
 	_ensure_fingerprint()
+	# Tentativa anterior que não chegou ao mundo pode ter deixado a porta aberta.
+	if multiplayer.multiplayer_peer is ENetMultiplayerPeer:
+		multiplayer.multiplayer_peer.close()
+	if is_instance_valid(internet):
+		internet.queue_free()
+	if is_instance_valid(_discovery):
+		_discovery.queue_free()
 	var peer := ENetMultiplayerPeer.new()
 	var err := peer.create_server(port, GameConfig.MAX_PLAYERS - 1)
 	if err != OK:

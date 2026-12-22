@@ -1,12 +1,14 @@
-class_name LoadingScreen
 extends CanvasLayer
 ## Tela de carregamento ao entrar no mundo: fundo escuro, engrenagem girando, dica do ferro-velho
 ## e barra de progresso. Fica por cima de tudo até o mundo estar de pé.
 ##
 ## Etapas:
-## 1. carrega em segundo plano a cena do mundo e os blocos do mapa (a tela continua animando);
+## 1. carrega em segundo plano a cena do mundo (a tela continua animando);
 ## 2. troca para o mundo e espera o streamer montar os blocos em volta do jogador;
 ## 3. segura alguns quadros (sombras e materiais compilando) e some num esmaecer.
+##
+## Sem class_name de propósito: é chamada pelo caminho (NetService), e assim funciona mesmo
+## quando o editor ainda não registrou classes novas depois de um git pull.
 
 const TIPS := [
 	"Cada arma de fogo gasta a própria munição: prego, 9mm, rifle ou cartucho. Fique de olho no contador.",
@@ -30,9 +32,8 @@ const TIP_SECONDS := 7.0
 ## Desiste de esperar o mundo depois disso (nunca prende o jogador na tela).
 const TIMEOUT := 45.0
 const SETTLE_FRAMES := 40
-const CHUNKS_DIR := "res://world/chunks/"
 
-static var _current: LoadingScreen
+static var _current: CanvasLayer
 
 var _scene := ""
 var _stage := 0
@@ -56,8 +57,8 @@ var _tip_label: Label
 static func go(tree: SceneTree, scene: String) -> void:
 	if is_instance_valid(_current):
 		return
-	var screen := LoadingScreen.new()
-	screen._scene = scene
+	var screen: CanvasLayer = (load("res://ui/loading_screen.gd") as GDScript).new()
+	screen.set("_scene", scene)
 	tree.root.add_child(screen)
 	_current = screen
 
@@ -72,9 +73,6 @@ func _ready() -> void:
 	_tip = randi() % TIPS.size()
 	_build()
 	_paths.append(_scene)
-	for file in DirAccess.get_files_at(CHUNKS_DIR):
-		if file.ends_with(".tscn") or file.ends_with(".scn"):
-			_paths.append(CHUNKS_DIR + file)
 	for path in _paths:
 		ResourceLoader.load_threaded_request(path)
 
@@ -155,7 +153,11 @@ func _process(delta: float) -> void:
 					_held.clear()
 					queue_free()
 					return
-	if _time > TIMEOUT and _stage < 3:
+	# Demorou demais: entra no mundo do jeito que estiver (nunca prende na tela nem no menu).
+	if _time > TIMEOUT and _stage == 0:
+		_stage = 1
+		get_tree().change_scene_to_file(_scene)
+	elif _time > TIMEOUT * 1.5 and _stage < 3:
 		_stage = 3
 	_shown = move_toward(_shown, _target, delta * 0.8)
 	_shown = lerpf(_shown, _target, minf(delta * 4.0, 1.0))
@@ -175,7 +177,8 @@ func _loading_files() -> void:
 				total += float(progress[0]) if not progress.is_empty() else 0.0
 			_:
 				total += 1.0
-	_target = 0.6 * total / maxf(_paths.size(), 1.0)
+	# O carregador avisa o progresso aos saltos: a barra anda devagar entre um e outro.
+	_target = maxf(0.5 * total / maxf(_paths.size(), 1.0), minf(0.45, _time * 0.035))
 	if not done:
 		return
 	var world: PackedScene = null
@@ -197,11 +200,11 @@ func _loading_files() -> void:
 func _building_world() -> void:
 	var streamer := get_tree().get_first_node_in_group("world_streamer")
 	if streamer == null:
-		_target = 0.62
+		_target = 0.52
 		return
 	var loaded: int = streamer.loaded_keys().size()
 	var pending: int = streamer._loading.size()
-	_target = 0.62 + 0.28 * float(loaded) / maxf(loaded + pending, 1.0)
+	_target = 0.52 + 0.38 * float(loaded) / maxf(loaded + pending, 1.0)
 	if loaded > 0 and pending == 0:
 		_stage = 2
 
