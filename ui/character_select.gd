@@ -35,6 +35,10 @@ var _hint: Label
 var _repeat := 0.0
 var _last_dir := 0
 var _taken_timer := 0.0
+## Linha da criação que ◀ ▶ muda (▲ ▼ troca): visual, cabelo, barba, pele, cor do cabelo.
+var _field := 0
+var _last_vertical := 0
+const FIELDS := ["Visual", "Cabelo", "Barba", "Pele", "Cor do cabelo"]
 
 
 func open_for(p_slot: int, source: Callable) -> void:
@@ -87,8 +91,8 @@ func _build() -> void:
 	fields.add_theme_constant_override("separation", 10)
 	fields.custom_minimum_size = Vector2(320, 0)
 	create_row.add_child(fields)
-	fields.add_child(UiSkin.label("Visual", 14, UiSkin.DIM, "Regular", 3))
-	_model_label = UiSkin.label("", 22, UiSkin.TEXT, "Bold", 4)
+	fields.add_child(UiSkin.label("Aparência", 14, UiSkin.DIM, "Regular", 3))
+	_model_label = UiSkin.label("", 17, UiSkin.TEXT, "Bold", 4)
 	fields.add_child(_model_label)
 	fields.add_child(UiSkin.label("Nome", 14, UiSkin.DIM, "Regular", 3))
 	_name_edit = LineEdit.new()
@@ -181,8 +185,9 @@ func _start_create() -> void:
 	_create_box.visible = true
 	_title.text = Txt.t("P%d · novo personagem") % (slot + 1)
 	var keyboard := InputService.device_of(slot) == InputService.KEYBOARD
-	_hint.text = "◀ ▶ visual · Y cor do chip · X sorteia nome · A entra · B volta" if not keyboard \
-			else "Digite o nome · ← → visual · Enter entra · Esc volta"
+	_field = 0
+	_hint.text = "▲ ▼ escolhe · ◀ ▶ muda · Y cor do chip · X sorteia nome · A entra · B volta" if not keyboard \
+			else "Digite o nome · ↑ ↓ escolhe · ← → muda · Enter entra · Esc volta"
 	_name_edit.text = _draft.name
 	_name_edit.editable = keyboard
 	if keyboard:
@@ -191,7 +196,20 @@ func _start_create() -> void:
 
 
 func _refresh_create() -> void:
-	_model_label.text = "◀  %s  ▶" % Txt.t(Characters.MODELS.get(_draft.model, Characters.MODELS.values()[0]))
+	_draft = Characters.sanitize(_draft)
+	var look: Dictionary = _draft.look
+	var values := [
+		Txt.t(Characters.MODELS.get(_draft.model, Characters.MODELS.values()[0])),
+		Txt.t(Characters.HAIR_NAMES[Characters.hairs_for(_draft.model)[look.hair]]),
+		Txt.t(Characters.BEARD_NAMES[look.beard]) if not Characters.is_female(_draft.model) else "—",
+		Txt.t(Characters.SKIN_NAMES[look.skin]),
+		Txt.t(Characters.HAIR_COLOR_NAMES[look.hair_color]),
+	]
+	var lines := []
+	for i in FIELDS.size():
+		var line := "%s: %s" % [Txt.t(FIELDS[i]), values[i]]
+		lines.append(("▸ ◀ %s ▶" % line) if i == _field else ("    " + line))
+	_model_label.text = "\n".join(lines)
 	_create_preview.show_character(_draft)
 
 
@@ -231,6 +249,15 @@ func _physics_process(delta: float) -> void:
 				_step(dir)
 				_repeat = REPEAT_RATE
 	_last_dir = dir
+	if _creating:
+		var vertical := 0 if absf(raw.y) < 0.5 else signi(roundi(raw.y))
+		if typing:
+			vertical = int(Input.is_physical_key_pressed(KEY_DOWN)) - int(Input.is_physical_key_pressed(KEY_UP))
+		if vertical != 0 and vertical != _last_vertical:
+			_field = wrapi(_field + vertical, 0, FIELDS.size())
+			Sound.play("ui_move")
+			_refresh_create()
+		_last_vertical = vertical
 	if typing:
 		return
 	if InputService.raw_just_pressed(slot, InputService.Action.JUMP) or InputService.raw_just_pressed(slot, InputService.Action.PAUSE):
@@ -250,7 +277,14 @@ func _physics_process(delta: float) -> void:
 func _step(dir: int) -> void:
 	Sound.play("ui_move")
 	if _creating:
-		_draft.model = Characters.step_model(_draft.model, dir)
+		var look: Dictionary = _draft.get("look", {})
+		match _field:
+			0: _draft.model = Characters.step_model(_draft.model, dir)
+			1: look.hair = int(look.get("hair", 0)) + dir
+			2: look.beard = wrapi(int(look.get("beard", 0)) + dir, 0, Characters.BEARDS.size())
+			3: look.skin = wrapi(int(look.get("skin", 0)) + dir, 0, Characters.SKIN_TONES.size())
+			4: look.hair_color = wrapi(int(look.get("hair_color", 0)) + dir, 0, Characters.HAIR_COLORS.size())
+		_draft.look = look
 		_refresh_create()
 	else:
 		_cursor = wrapi(_cursor + dir, 0, maxi(_row_count(), 1))

@@ -19,9 +19,11 @@ extends SceneTree
 ## 3. Bacia: anda o mesmo tanto (proporcional à altura do quadril). Pés (controladores na raiz):
 ##    a rotação vem do pé da UAL e a posição vai para o fim da canela, como no modelo original.
 
-const OUT := "res://assets/animations/ual_humanoid.res"
-const TARGET_MODEL := "res://assets/characters/Adventurer.glb"
-const SKELETON_PATH := "CharacterArmature/Skeleton3D"
+## Corpo feminino (assets/characters/Woman.scn): UAL_TARGET e UAL_OUT no ambiente, ex.
+##   UAL_TARGET=res://assets/characters/Woman.scn UAL_OUT=res://assets/animations/ual_humanoid_f.res
+var OUT := OS.get_environment("UAL_OUT") if OS.get_environment("UAL_OUT") else "res://assets/animations/ual_humanoid.res"
+var TARGET_MODEL := OS.get_environment("UAL_TARGET") if OS.get_environment("UAL_TARGET") else "res://assets/characters/Adventurer.glb"
+var SKELETON_PATH := "CharacterArmature/Skeleton3D"
 const FPS := 30.0
 
 ## Nosso osso -> osso da UAL.
@@ -106,6 +108,7 @@ func _initialize() -> void:
 		return
 	var target: Node3D = (load(TARGET_MODEL) as PackedScene).instantiate()
 	_tgt = target.find_children("*", "Skeleton3D", true, false)[0]
+	SKELETON_PATH = str(target.get_path_to(_tgt))
 	_build_target_reference(target)
 	var library := AnimationLibrary.new()
 	var made := 0

@@ -34,7 +34,7 @@ func _init() -> void:
 
 ## Mostra o personagem (troca o modelo só se mudou).
 func show_character(data: Dictionary) -> void:
-	var key := "%s|%s" % [data.get("model", ""), data.get("chip_color", 0)]
+	var key := "%s|%s|%s" % [data.get("model", ""), data.get("chip_color", 0), data.get("look", {})]
 	if key == _shown:
 		return
 	_shown = key
@@ -43,12 +43,19 @@ func show_character(data: Dictionary) -> void:
 	if data.is_empty():
 		_model = null
 		return
-	_model = Characters.model_scene(data.get("model", "")).instantiate()
+	_model = Characters.build_model(data)
 	_holder.add_child(_model)
-	Characters.attach_chip(_model, Characters.chip_color(int(data.get("chip_color", 0))))
+	# Parado como no jogo (a mesma animação; o corpo feminino tem a dela).
 	var anim: AnimationPlayer = _model.find_child("AnimationPlayer", true, false)
-	if anim and anim.has_animation("Idle"):
-		anim.play("Idle")
+	if anim:
+		var libraries: Dictionary = _model.get_meta("anim_libraries", AnimSets.HUMANOID.libraries)
+		if not anim.has_animation_library("ual") and ResourceLoader.exists(libraries.ual):
+			anim.add_animation_library("ual", load(libraries.ual))
+		if anim.has_animation("ual/Idle_Loop"):
+			anim.get_animation("ual/Idle_Loop").loop_mode = Animation.LOOP_LINEAR
+			anim.play("ual/Idle_Loop")
+		elif anim.has_animation("Idle"):
+			anim.play("Idle")
 	# Como fica no jogo: o equipamento dele (arma na mão, a outra no coldre), sem as armas
 	# que já vêm no modelo.
 	var inventory: Variant = data.get("inventory")

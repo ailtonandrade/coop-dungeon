@@ -256,12 +256,15 @@ Apagada: ,
 Apagado do mapa: %s,
 Apagado: %s,
 Apagar,Delete
+Aparência,Appearance
 Apertar para falar (V / direcional ↑),Push to talk (V / D-pad ↑)
 Aqui embaixo não dá: o abrigo tem que ser a céu aberto.,Not down here: the shelter has to be in the open.
+Arbusto,
 Arma de longe,
 Armadura,Armor
 "Armas na mão treinam: %s (corpo a corpo) e %s (distância). Vigor sobe aguentando dano; Resiliência, apanhando ou esquivando.",Weapons in hand train: %s (melee) and %s (ranged). Vigor rises by taking damage; Resilience by getting hit or dodging.
 Artefato,Artifact
+Arvore,
 Atacar,Attack
 Atirador de pregos,Nail shooter
 Atiradores de pregos,Nail shooters
@@ -284,6 +287,7 @@ Baixar no site,Download from the site
 "Baixe o .zip da versão nova, extraia e jogue por ele.","Download the new version's .zip, extract it and play from it."
 Bandido de cano,Pipe thug
 Bandidos de cano,Pipe thugs
+Barba,Beard
 Bases,
 Baú,Chest
 Baú do Ferro-Velho,Junkyard chest
@@ -302,11 +306,13 @@ Botina gasta,Worn boots
 Brando. De brando eu só tenho o nome.,Brando. 'Gentle' is only my name.
 Braço hidráulico,Hydraulic arm
 Buscar mundos (rede local / IP),Find worlds (local network / IP)
+Bush,
 Button,
 CAÍDO · chegue perto pra reviver,DOWN · get close to revive
 CONFIGURAÇÕES,SETTINGS
 CONSTRUÇÃO · %s (%d/%d),BUILDING · %s (%d/%d)
 CONTEÚDO DO CONTÊINER,CONTAINER CONTENTS
+Cabelo,Hair
 Cabeça,Head
 Caderno de capa vermelha,Red-covered notebook
 "Caderno de capa vermelha, na casa da Helena","Red notebook, in Helena's house"
@@ -317,6 +323,7 @@ Calça de lona,Canvas pants
 Cama,Bed
 Caneleiras de lata,Tin greaves
 Capacete de solda,Welding helmet
+Capricho,
 Capuz de lona,Canvas hood
 Carcaça reforçada,Reinforced shell
 Cartuchos,Shells
@@ -324,6 +331,7 @@ Cartuchos de escopeta,Shotgun shells
 Casa vazia,Empty house
 Catador,Scavenger
 Categoria,
+Cenario,
 Chat,
 Chest,
 Chip,
@@ -374,6 +382,7 @@ Conversa com o Zé Gato (assunto: o código do caderno),Talking to Zé Gato (top
 Convidado,Guest
 Copiado! Mande para o amigo: %s,Copied! Send it to your friend: %s
 Copiar código do mundo (%s),Copy world code (%s)
+Cor do cabelo,Hair color
 Corpo a corpo,Melee
 Correr,Sprint
 Corrompido,Corrupted
@@ -383,6 +392,7 @@ Criar e jogar,Create and play
 Criar item para ler,
 Criatura,
 Cris Ferrugem,
+Crown,
 Custo: %s,Cost: %s
 Câmera,Camera
 Câmera atrás: girar,Behind camera: turn
@@ -411,6 +421,7 @@ Desligado,Off
 Digite a chave e Enter · Esc sai,Type the key and Enter · Esc exits
 Digite o IP do host.,Type the host's IP.
 Digite o nome · ← → visual · Enter entra · Esc volta,Type the name · ← → look · Enter join · Esc back
+Digite o nome · ↑ ↓ escolhe · ← → muda · Enter entra · Esc volta,Type the name · ↑ ↓ select · ← → change · Enter enter · Esc back
 "Digite uma palavra e Enter (ex.: trabalho, água, nome)","Type a word and Enter (e.g. work, water, name)"
 Direcional anda · A digita · X apaga · Start confirma · B sai,D-pad moves · A types · X deletes · Start confirms · B exits
 Direcional escolhe · A confirma · B tchau · analógico direito rola a conversa,D-pad choose · A confirm · B goodbye · right stick scrolls the conversation
@@ -439,11 +450,13 @@ Enter,
 Entrada,Entrance
 Entrar,Join
 Entrou no Laboratório 4,Got into Lab 4
+Entulho,
 Equipamento,Equipment
 Esc,
 Escada,Ladder
 Escasso,Scarce
 "Escolha qual rastrear na tela de missões (inventário, RB/Q)","Choose which to track on the quests screen (inventory, RB/Q)"
+Escombros,
 Escopeta de cano serrado,Sawed-off shotgun
 "Escrito a lápis, nas folhas que sobraram","Written in pencil, on the pages that were left"
 Espaço,Space
@@ -466,6 +479,7 @@ Examinando algo,Examining something
 Examinar,Examine
 Experiência,Experience
 Explorando o lugar,Exploring the area
+Eyebrows,
 Facão de serra,Saw machete
 Fala ao entregar,
 Fala ao oferecer,
@@ -527,6 +541,7 @@ Gráficos: %s,Graphics: %s
 Guardar,Store
 Guardou %s,Stored %s
 Hacker de chips (mods),Chip hacker (mods)
+Hair,
 Head,
 Headbutt,
 Helena,
@@ -536,6 +551,7 @@ Herói %d,Hero %d
 Hips,
 Hit,
 Hm? Não entendi.,Hm? I didn't get that.
+Homem,Man
 Hora do mundo: %s,
 "Hã? Fala em português de gente, parça.","Huh? Talk like a person, bro."
 "Id (arquivo, sem espaço)",
@@ -624,6 +640,7 @@ Mecânico (upgrade),Mechanic (upgrade)
 "Mensagem para a sala (Enter manda, Esc fecha)","Message to the room (Enter sends, Esc closes)"
 "Mensagem rápida (cima/baixo, A manda, B fecha):","Quick message (up/down, A sends, B closes):"
 Menu,
+Mesh,
 Metal,Metal
 Meu diário,My diary
 "Meu diário, na mochila","My diary, in the backpack"
@@ -683,10 +700,12 @@ Modo construtor ligado (%s de novo para sair).,Builder mode on (%s again to exit
 Modo de construção desligado.,Building mode off.
 Modo de construção ligado (/construir de novo para sair).,Building mode on (/construir again to exit).
 Motor nas pernas,Leg motor
+Moustache,
 Mudo p/ mim,Mute for me
 Mudo p/ todos,Mute for all
 Muito apertado aqui: procure um pátio mais aberto.,Too cramped here: find a more open yard.
 Muito perto da cidade: procure um pátio afastado.,Too close to town: find a yard farther away.
+Mulher,Woman
 Mundo com senha.,World has a password.
 Mundo de %s,%s's world
 Mundo sem senha: quem tiver o código ou o IP entra.,No password: anyone with the code or IP can join.
@@ -711,6 +730,7 @@ Nada ainda. Leia documentos e terminais e converse com o povo da vila.,Nothing y
 Nada aqui.,Nothing here.
 Nada perto para reagir.,
 Nada seu aqui para desmontar.,Nothing of yours here to dismantle.
+Natureza,
 Navigation,
 Neck,
 Nenhum NPC no mapa.,
@@ -837,10 +857,12 @@ Passar bem.,Good day.
 Pegar %s,Get %s
 Pegar / falar,Pick up / talk
 Peito,Chest
+Pele,Skin
 Pernas,Legs
 Personagens,Characters
 Perto demais do abrigo de outra pessoa.,Too close to someone else's shelter.
 Peça do mapa só muda de lugar dentro do mesmo bloco.,
+Pink,
 Piso,Floor
 Pistola 9mm,9mm pistol
 Placas de sucata,Scrap plates
@@ -888,6 +910,7 @@ Rafael Toledo · Analista de Infraestrutura · Sinapse,Rafael Toledo · Infrastr
 Receita desconhecida.,Unknown recipe.
 Recompensa (cada um do grupo),
 Recompensa (para cada um do grupo),
+Red,
 Reflexo turbinado,Turbo reflex
 Reforço,Reinforcement
 Regular,
@@ -907,6 +930,7 @@ Retirou %s,Withdrew %s
 Rifle de caça,Hunting rifle
 Rifle de rebites,Rivet rifle
 Rita Neon,
+Rocha,
 Rolar,Roll
 Roll,
 Run,
@@ -949,6 +973,7 @@ Shift,
 Shift (segure),Shift (hold)
 Sinapse,
 Sinapse · Bioenergia · Laboratório 4,Sinapse · Bioenergy · Laboratory 4
+Skin,
 Sobem usando · RB/Q conhecimento · B fecha,Level up by use · RB/Q knowledge · B closes
 Sobem usando · RB/Q inventário · B fecha,Level up by using · RB/Q inventory · B close
 Some daqui sem deixar rastro.,Vanish without a trace.
@@ -992,6 +1017,7 @@ Trancada,Locked
 Traz a peça que eu dou um jeito. Só não me traz nada que ainda esteja se mexendo.,Bring me the part and I'll fix it. Just don't bring me anything that's still moving.
 Trocar personagem,Change character
 Tronco,Torso
+Trunk,
 Tá feito.,It's done.
 Tábuas,Planks
 Título,
@@ -1039,6 +1065,7 @@ Walk,
 Wave,
 Weather,
 What's Changed,
+Woman,
 X (segure = combo),X (hold = combo)
 X coloca · ◀ ▶ troca · ▼ categoria · Y gira · B desfaz · RB conteúdo do contêiner · %s no chat sai,X place · ◀ ▶ switch · ▼ category · Y rotate · B undo · RB container contents · %s in chat exits
 X coloca · ◀ ▶ troca · ▼ categoria · Y gira · R3/L3 altura · B desfaz · LB apaga · ▲ pega e muda de lugar · RB conteúdo do contêiner · %s no chat sai,
@@ -1060,10 +1087,13 @@ analógico move · RT / LB zoom · ◀ ou B fecha,stick moves · RT / LB zoom ·
 aqui,here
 arma,weapon
 banco,bank
+barba cheia,full beard
 barraco,shack
 beber,drink
+cabelo %s,%s hair
 caderno,notebook
 caixa,box
+castanho escuro,dark brown
 chcp 65001 >nul,
 chip,chip
 chips,chips
@@ -1076,6 +1106,7 @@ cofre,vault
 coisas,things
 conserto,repair
 contêiner,container
+cor %s,color %s
 "cp -rf ""%s""/. ""%s""/",
 credito,credit
 criancas,children
@@ -1127,6 +1158,8 @@ mod,
 mods,
 mouse (segurando o clique),mouse (holding the click)
 máximo,max
+média,medium
+média clara,medium light
 na mão,in hand
 nada ainda,nothing yet
 negocio,business
@@ -1141,12 +1174,15 @@ numero,number
 nível %d · %s,level %d · %s
 padrão do sistema,system default
 parafusos,bolts
+parda escura,dark brown
+pele %s,%s skin
 perigo,danger
 peça pronta,ready piece
 pirata,pirate
 por 2 segundos para entrar,for 2 seconds to join
 portao,gate
 quem,who
+rabo de cavalo,ponytail
 radeon r5,
 radeon r7,
 radeon(tm) graphics,
@@ -1159,6 +1195,7 @@ rotativo (gira com o herói),rotating (turns with the hero)
 roxo,purple
 sede,thirst
 segure LB + RB,hold LB + RB
+sem barba,no beard
 senha,password
 sinapse,
 "start """" ""%s""",
@@ -1191,6 +1228,7 @@ ze gato,
 "Ô, meu filho! Chega mais, que ferrugem não espera ninguém.","Oh, my son! Come closer, rust waits for no one."
 área segura,safe area
 âmbar,amber
+▲ ▼ escolhe · ◀ ▶ muda · Y cor do chip · X sorteia nome · A entra · B volta,▲ ▼ select · ◀ ▶ change · Y chip color · X random name · A enter · B back
 ▲▼ escolhe · A/Espaço rastreia · RB/Q inventário · B fecha,▲▼ choose · A/Space track · RB/Q inventory · B closes
 ◀ ▶ escolhe · A entra · B desiste,◀ ▶ choose · A join · B cancel
 ◀ ▶ visual · Y cor do chip · X sorteia nome · A entra · B volta,◀ ▶ look · Y chip color · X random name · A join · B back
@@ -1199,3 +1237,26 @@ ze gato,
 ◆ RASTREANDO,◆ TRACKING
 ◢ CANAL // MUNDO,◢ CHANNEL // WORLD
 ⬆ Versão %s disponível · atualizar,⬆ Version %s available · update
+curto,short
+baixinho,buzz cut
+topete,quiff
+penteado,combed
+surfista,surfer
+moicano,mohawk
+longo,long
+solto,loose
+chanel,bob
+coque,bun
+punk,punk
+franja,bangs
+bigode,moustache
+cavanhaque,goatee
+clara,light
+morena,tan
+negra,black
+natural,natural
+preto,black
+castanho,brown
+loiro,blond
+ruivo,red
+grisalho,grey

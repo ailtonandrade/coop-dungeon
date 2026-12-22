@@ -9,11 +9,45 @@ const MAX := 5
 ## Os das criaturas (Punk, Casual_Hoodie, Casual_2) ficam de fora para não confundir, e os que
 ## já vêm com arma, capacete ou coroa no modelo (Swat, Worker, Farmer, King) também: atrapalham
 ## o equipamento. Personagem salvo com um deles vira o primeiro da lista (Andarilho).
+## "Woman" é o corpo feminino básico (assets/characters/Woman.scn, tools/protagonistas.gd); o
+## Andarilho perdeu a mochila que vinha presa no modelo.
 const MODELS := {
-	"Adventurer": "Andarilho",
+	"Adventurer": "Homem",
+	"Woman": "Mulher",
 	"Beach": "Surfista do lixão",
 	"Suit": "Ex-executivo da Sinapse",
 }
+const FEMALE_MODELS := ["Woman"]
+const MODEL_FILES := {"Woman": "res://assets/characters/Woman.scn"}
+## Animações do corpo feminino (o mesmo da UAL, transferido para as proporções dela).
+const FEMALE_ANIMS := "res://assets/animations/ual_humanoid_f.res"
+
+## Aparência ("look" na ficha): cabelo, barba, tom de pele e cor do cabelo. Cabelo e barba são
+## peças em assets/characters/looks (cabeça com o cabelo, barba presa na cabeça).
+const LOOKS := "res://assets/characters/looks/"
+const HAIRS_MALE := ["m_curto", "m_raspado", "m_topete", "m_social", "m_surfista", "m_moicano"]
+const HAIRS_FEMALE := ["f_longo", "f_rabo", "f_solto", "f_chanel", "f_coque", "f_punk", "f_franja"]
+const HAIR_NAMES := {
+	"m_curto": "curto", "m_raspado": "baixinho", "m_topete": "topete", "m_social": "penteado",
+	"m_surfista": "surfista", "m_moicano": "moicano", "f_longo": "longo", "f_rabo": "rabo de cavalo",
+	"f_solto": "solto", "f_chanel": "chanel", "f_coque": "coque", "f_punk": "punk", "f_franja": "franja",
+}
+const BEARDS := ["", "barba_bigode", "barba_cavanhaque", "barba_cheia"]
+const BEARD_NAMES := ["sem barba", "bigode", "cavanhaque", "barba cheia"]
+const SKIN_TONES: Array[Color] = [
+	Color("#f0cfae"), Color("#d9ab84"), Color("#c08a60"), Color("#9a6842"), Color("#74492c"), Color("#4e2f1d"),
+]
+const SKIN_NAMES := ["clara", "média clara", "média", "morena", "parda escura", "negra"]
+## Cor 0 = a do próprio cabelo do modelo.
+const HAIR_COLORS: Array[Color] = [
+	Color(0, 0, 0, 0), Color("#1d1a18"), Color("#3a2618"), Color("#6b4426"), Color("#b08a4e"),
+	Color("#8a3b1c"), Color("#9a9a96"),
+]
+const HAIR_COLOR_NAMES := ["natural", "preto", "castanho escuro", "castanho", "loiro", "ruivo", "grisalho"]
+## Materiais que contam como cabelo (pintados com a cor do cabelo; só na cabeça e na barba).
+const HAIR_MATERIALS := ["Hair", "Hair_Blond", "Hair_Brown", "Hair_Black", "Hair_White", "Eyebrows",
+	"Moustache", "Red", "Pink"]
+static var _paint_cache := {}
 ## Cor do chip pirata (luzinha na cabeça do herói).
 const CHIP_COLORS: Array[Color] = [
 	Color(0.2, 0.95, 1.0), Color(1.0, 0.3, 0.75), Color(1.0, 0.75, 0.2),
@@ -43,6 +77,7 @@ static func create(name := "", model := "", chip_color := -1) -> Dictionary:
 		"name": name if name else random_name(),
 		"model": model if model else MODELS.keys().pick_random(),
 		"chip_color": chip_color if chip_color >= 0 else randi() % CHIP_COLORS.size(),
+		"look": {"hair": randi() % 32, "beard": randi() % BEARDS.size(), "skin": randi() % SKIN_TONES.size(), "hair_color": 0},
 		"created_at": Time.get_unix_time_from_system(),
 	})
 
@@ -55,7 +90,107 @@ static func sanitize(data: Dictionary) -> Dictionary:
 	if not MODELS.has(data.get("model", "")):
 		clean["model"] = MODELS.keys()[0]
 	clean["chip_color"] = clampi(int(data.get("chip_color", 0)), 0, CHIP_COLORS.size() - 1)
+	clean["look"] = sanitize_look(clean.model, data.get("look", {}))
 	return clean
+
+
+## Aparência dentro do que existe para o corpo escolhido (o cabelo dá a volta na lista).
+static func sanitize_look(model: String, look: Variant) -> Dictionary:
+	var raw: Dictionary = look if look is Dictionary else {}
+	return {
+		"hair": wrapi(int(raw.get("hair", 0)), 0, hairs_for(model).size()),
+		"beard": 0 if is_female(model) else clampi(int(raw.get("beard", 0)), 0, BEARDS.size() - 1),
+		"skin": clampi(int(raw.get("skin", 1)), 0, SKIN_TONES.size() - 1),
+		"hair_color": clampi(int(raw.get("hair_color", 0)), 0, HAIR_COLORS.size() - 1),
+	}
+
+
+static func is_female(model: String) -> bool:
+	return model in FEMALE_MODELS
+
+
+static func hairs_for(model: String) -> Array:
+	return HAIRS_FEMALE if is_female(model) else HAIRS_MALE
+
+
+## Texto curto da aparência ("cabelo longo · pele morena · ...").
+static func look_text(data: Dictionary) -> String:
+	var model := String(data.get("model", ""))
+	var look := sanitize_look(model, data.get("look", {}))
+	var parts := [Txt.t("cabelo %s") % Txt.t(HAIR_NAMES[hairs_for(model)[look.hair]])]
+	if not is_female(model):
+		parts.append(Txt.t(BEARD_NAMES[look.beard]))
+	parts.append(Txt.t("pele %s") % Txt.t(SKIN_NAMES[look.skin]))
+	parts.append(Txt.t("cor %s") % Txt.t(HAIR_COLOR_NAMES[look.hair_color]))
+	return " · ".join(parts)
+
+
+## Modelo pronto do personagem: corpo, cabelo, barba, cores e chip.
+static func build_model(data: Dictionary) -> Node3D:
+	var clean := sanitize(data)
+	var model := model_scene(clean.model).instantiate() as Node3D
+	apply_look(model, clean.model, clean.look)
+	attach_chip(model, chip_color(clean.chip_color))
+	return model
+
+
+static func apply_look(model: Node3D, model_id: String, look: Dictionary) -> void:
+	# A mochila presa no Andarilho atrapalha o equipamento: sai.
+	for node in model.find_children("Backpack*", "MeshInstance3D", true, false):
+		node.get_parent().remove_child(node)
+		node.free()
+	if is_female(model_id):
+		model.set_meta("anim_libraries", {"ual": FEMALE_ANIMS})
+	var head: MeshInstance3D = null
+	for node in model.find_children("*_Head", "MeshInstance3D", true, false):
+		head = node
+		break
+	var painted: Array[MeshInstance3D] = []
+	if head:
+		var hair := load(LOOKS + String(hairs_for(model_id)[look.hair]) + ".res") as ArrayMesh
+		if hair:
+			head.mesh = hair
+			head.skin = hair.get_meta("skin")
+		painted.append(head)
+		var beard_id: String = BEARDS[look.beard]
+		if not beard_id.is_empty():
+			var beard_mesh := load(LOOKS + beard_id + ".res") as ArrayMesh
+			if beard_mesh:
+				var beard := MeshInstance3D.new()
+				beard.name = "Barba"
+				beard.mesh = beard_mesh
+				beard.skin = beard_mesh.get_meta("skin")
+				head.get_parent().add_child(beard)
+				beard.skeleton = head.skeleton
+				painted.append(beard)
+	var skin_color := SKIN_TONES[look.skin]
+	var hair_color := HAIR_COLORS[look.hair_color]
+	for node in model.find_children("*", "MeshInstance3D", true, false):
+		var mesh_node := node as MeshInstance3D
+		if mesh_node.mesh == null:
+			continue
+		for i in mesh_node.mesh.get_surface_count():
+			var base := mesh_node.mesh.surface_get_material(i) as StandardMaterial3D
+			if base == null:
+				continue
+			var color := Color(0, 0, 0, 0)
+			if base.resource_name == "Skin":
+				color = skin_color
+			elif base.resource_name == "Skin_Darker":
+				color = skin_color.darkened(0.12)
+			elif hair_color.a > 0.0 and mesh_node in painted and base.resource_name in HAIR_MATERIALS:
+				color = hair_color
+			if color.a > 0.0:
+				mesh_node.set_surface_override_material(i, _painted(base, color))
+
+
+static func _painted(base: StandardMaterial3D, color: Color) -> StandardMaterial3D:
+	var key := "%d|%s" % [base.get_instance_id(), color.to_html()]
+	if not _paint_cache.has(key):
+		var material := base.duplicate() as StandardMaterial3D
+		material.albedo_color = color
+		_paint_cache[key] = material
+	return _paint_cache[key]
 
 
 static func random_name() -> String:
@@ -63,7 +198,8 @@ static func random_name() -> String:
 
 
 static func model_scene(model: String) -> PackedScene:
-	return load("res://assets/characters/%s.glb" % (model if MODELS.has(model) else MODELS.keys()[0]))
+	var id := model if MODELS.has(model) else String(MODELS.keys()[0])
+	return load(MODEL_FILES.get(id, "res://assets/characters/%s.glb" % id))
 
 
 static func chip_color(index: int) -> Color:

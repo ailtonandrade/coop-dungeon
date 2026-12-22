@@ -40,7 +40,8 @@ func _init(model: Node, anim_set: Dictionary) -> void:
 			skeletons[0].add_child(_hit_react)
 	# Bibliotecas extras (captura de movimento), depois das montadas por código (que mexem só
 	# nos clipes do próprio modelo).
-	var libraries: Dictionary = anim_set.get("libraries", {})
+	# O modelo pode trazer as suas (corpo feminino: as mesmas animações nas proporções dela).
+	var libraries: Dictionary = model.get_meta("anim_libraries", anim_set.get("libraries", {}))
 	for library_name: String in libraries:
 		if not _anim.has_animation_library(library_name) and ResourceLoader.exists(libraries[library_name]):
 			_anim.add_animation_library(library_name, load(libraries[library_name]))

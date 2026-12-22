@@ -86,6 +86,8 @@ var progress := Progression.new()
 var character_id := ""
 var model_id := ""
 var chip_color := 0
+## Aparência da ficha (cabelo, barba, pele, cor do cabelo: Characters.sanitize_look).
+var look := {}
 var state := State.NORMAL
 var health := Health.new()
 var revive_progress := 0.0
@@ -146,6 +148,7 @@ func setup(data: Dictionary) -> void:
 	character_id = str(data.get("character", ""))
 	model_id = str(data.get("model", ""))
 	chip_color = int(data.get("chip_color", index))
+	look = data.get("look", {})
 	_visual = data.get("visual", inventory.visual())
 	# No host (só ele recebe o inventário): o visual vai junto para as outras máquinas, que
 	# não veem o inventário.
@@ -181,10 +184,9 @@ func _ready() -> void:
 	_ring.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 	_tag.modulate = color
 
-	var scene := Characters.model_scene(model_id) if Characters.MODELS.has(model_id) else MODELS[index % MODELS.size()]
-	_model = scene.instantiate()
+	var body: String = model_id if Characters.MODELS.has(model_id) else ["Adventurer", "Beach", "Suit"][index % 3]
+	_model = Characters.build_model({"model": body, "chip_color": chip_color, "look": look})
 	$Model.add_child(_model)
-	Characters.attach_chip(_model, Characters.chip_color(chip_color))
 	_animator = CharacterAnimator.new(_model, AnimSets.HUMANOID)
 	_setup_aim_arm()
 	ItemVisuals.dress(_model, _visual)

@@ -203,7 +203,7 @@ func request_player(slot: int, character_id: String) -> void:
 		return
 	var save := {
 		"character": character.id, "name": character.name, "model": character.model,
-		"chip_color": character.chip_color, "inventory": character.get("inventory", {}),
+		"chip_color": character.chip_color, "look": character.get("look", {}), "inventory": character.get("inventory", {}),
 		"progress": character.get("progress", {}),
 	}
 	if is_host():

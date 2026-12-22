@@ -68,9 +68,9 @@ const ANIMS := {
 
 
 static func install(anim: AnimationPlayer, skeleton: Skeleton3D, skeleton_path: NodePath) -> void:
-	var library := anim.get_animation_library("")
-	if library == null:
+	if not anim.has_animation_library(""):
 		return
+	var library := anim.get_animation_library("")
 	straighten_stance_feet(anim, skeleton)
 	var base := _base_pose(anim, skeleton)
 	for anim_name: String in ANIMS:

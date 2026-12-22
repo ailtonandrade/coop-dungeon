@@ -24,6 +24,7 @@ var _pending_delete := ""
 var _char_list: VBoxContainer
 var _char_name: LineEdit
 var _char_model: OptionButton
+var _char_look: VBoxContainer
 var _char_colors: HBoxContainer
 var _char_preview: CharacterPreview
 var _char_info: Label
@@ -310,6 +311,19 @@ func _build_characters() -> Control:
 	_char_model.custom_minimum_size = Vector2(0, 48)
 	_char_model.item_selected.connect(func(index: int) -> void: _edit_character("model", Characters.MODELS.keys()[index]))
 	editor.add_child(_char_model)
+	# Aparência: cabelo, barba, pele e cor do cabelo (◀ ▶ em cada linha).
+	_char_look = _vbox()
+	editor.add_child(_char_look)
+	for field: Array in [["hair", "Cabelo"], ["beard", "Barba"], ["skin", "Pele"], ["hair_color", "Cor do cabelo"]]:
+		var line := HBoxContainer.new()
+		_char_look.add_child(line)
+		var key: String = field[0]
+		_button(line, "◀", func() -> void: _step_look(key, -1))
+		var value := _label("", 16, UiSkin.TEXT)
+		value.custom_minimum_size = Vector2(260, 0)
+		value.set_meta("look_field", [key, field[1]])
+		line.add_child(value)
+		_button(line, "▶", func() -> void: _step_look(key, 1))
 	_char_colors = HBoxContainer.new()
 	_char_colors.add_theme_constant_override("separation", 6)
 	editor.add_child(_char_colors)
@@ -370,7 +384,8 @@ func _select_character(character_id: String) -> void:
 
 func _show_editing() -> void:
 	var has := not _editing.is_empty()
-	for control: Control in [_char_name, _char_model, _char_colors, _char_delete]:
+	_refresh_look()
+	for control: Control in [_char_name, _char_model, _char_colors, _char_delete, _char_look]:
 		control.visible = has
 	_char_preview.show_character(_editing)
 	if not has:
@@ -389,7 +404,37 @@ func _edit_character(field: String, value: Variant) -> void:
 	SaveService.save_character(_editing)
 	_editing = SaveService.load_character(_editing.id)
 	_char_preview.show_character(_editing)
+	_refresh_look()
 	_char_info.text = Txt.t("%s · chip %s · nível %d") % [Txt.t(Characters.MODELS.get(_editing.model, Characters.MODELS.values()[0])), Txt.t(Characters.CHIP_COLOR_NAMES[_editing.chip_color]), Characters.level_of(_editing)]
+
+
+func _step_look(key: String, step: int) -> void:
+	if _editing.is_empty():
+		return
+	var look: Dictionary = Characters.sanitize(_editing).look
+	var sizes := {"hair": Characters.hairs_for(String(_editing.get("model", ""))).size(), "beard": Characters.BEARDS.size(), "skin": Characters.SKIN_TONES.size(),
+		"hair_color": Characters.HAIR_COLORS.size()}
+	look[key] = wrapi(int(look[key]) + step, 0, sizes[key])
+	_edit_character("look", look)
+
+
+func _refresh_look() -> void:
+	if _char_look == null or _editing.is_empty():
+		return
+	var clean := Characters.sanitize(_editing)
+	var look: Dictionary = clean.look
+	var female := Characters.is_female(clean.model)
+	for line in _char_look.get_children():
+		var value: Label = line.get_child(1)
+		var field: Array = value.get_meta("look_field")
+		line.visible = not (female and field[0] == "beard")
+		var text := ""
+		match field[0]:
+			"hair": text = Characters.HAIR_NAMES[Characters.hairs_for(clean.model)[look.hair]]
+			"beard": text = Characters.BEARD_NAMES[look.beard]
+			"skin": text = Characters.SKIN_NAMES[look.skin]
+			"hair_color": text = Characters.HAIR_COLOR_NAMES[look.hair_color]
+		value.text = "%s: %s" % [Txt.t(field[1]), Txt.t(text)]
 
 
 ## Apagar pede confirmação (o personagem leva junto inventário e nível).
