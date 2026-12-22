@@ -1,7 +1,8 @@
-[gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://drickycpo218m"]
+[gd_resource type="Resource" script_class="ItemDef" format=3]
 
-[ext_resource type="Script" uid="uid://bv0w0jhfsaesx" path="res://items/item_drop.gd" id="1_u6jne"]
-[ext_resource type="Script" uid="uid://clkdhnjmog72" path="res://items/item_def.gd" id="2_x5whb"]
+[ext_resource type="Script" path="res://items/item_drop.gd" id="1_u6jne"]
+[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Weapons/glTF/Knife.gltf" id="2_5cjkv"]
+[ext_resource type="Script" path="res://items/item_def.gd" id="2_x5whb"]
 
 [resource]
 script = ExtResource("2_x5whb")
@@ -9,3 +10,6 @@ id = "dagger"
 display_name = "Estilete de ferro"
 look = "dagger"
 damage = 8.0
+model = ExtResource("2_5cjkv")
+model_scale = 0.5
+model_rotation = Vector3(-90, 0, 0)
