@@ -23,7 +23,7 @@ func _ready() -> void:
 	_slider("Música", 0.0, 1.0, 0.05, Settings.music_volume, func(v: float) -> void: Settings.set_volume("music", v), _percent)
 	_slider("Ambiente (vento, máquinas)", 0.0, 1.0, 0.05, Settings.ambience_volume, func(v: float) -> void: Settings.set_volume("ambience", v), _percent)
 	_slider("Efeitos", 0.0, 1.0, 0.05, Settings.sfx_volume, func(v: float) -> void: Settings.set_volume("sfx", v), _percent)
-	_choice("Câmera", "camera_mode", [["De cima (isométrica)", "iso"], ["Atrás do herói (só 1 jogador na tela)", "behind"]])
+	_choice("Câmera jogando sozinho", "camera_mode", [["Terceira pessoa", "behind"], ["De cima (isométrica)", "iso"]])
 	_slider("Sensibilidade da câmera atrás", 0.3, 3.0, 0.1, Settings.look_sensitivity, Settings.set_look_sensitivity,
 			func(v: float) -> String: return "%.1fx" % v)
 	_choice("Minimapa", "minimap_mode", [["Gira com a câmera", "camera"], ["Fixo (norte pra cima)", "fixed"]])

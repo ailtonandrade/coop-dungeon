@@ -18,6 +18,7 @@ func _process(_delta: float) -> bool:
 	match _frames:
 		1:
 			save.use_test_storage("test_saves_continue")
+			Engine.set_meta("skip_loading_screen", true)
 			for world in save.list_worlds():
 				save.delete_world(world.id)
 			for character in save.list_characters():

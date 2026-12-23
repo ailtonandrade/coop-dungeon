@@ -8,9 +8,9 @@ const PATH := "user://settings.cfg"
 ## "camera": gira junto com a câmera (o que está pra cima na tela está pra cima no mapa).
 ## "fixed": norte sempre pra cima.
 var minimap_mode := "camera"
-## "iso": de cima, isométrica (padrão). "behind": atrás do herói, estilo GTA; só vale quando
-## esta tela tem um jogador só (com mais gente no sofá volta para a de cima).
-var camera_mode := "iso"
+## Câmera de quem joga sozinho na tela: "behind" = terceira pessoa (padrão), "iso" = de cima.
+## Com mais gente no sofá é sempre a de cima (SharedCamera).
+var camera_mode := "behind"
 ## Sensibilidade da câmera atrás do herói (mouse e analógico).
 var look_sensitivity := 1.0
 ## Idioma ("pt_BR", "en"); vazio = o do sistema (português se for português, senão inglês).

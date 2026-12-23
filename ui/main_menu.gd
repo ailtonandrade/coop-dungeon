@@ -1,26 +1,15 @@
 extends Control
-## Menu principal: criar mundo, jogar um mundo salvo, buscar mundos de outros jogadores
-## (rede local) ou entrar por IP. Navega com mouse, teclado ou controle.
+## Menu principal: criar mundo ou jogar um mundo salvo, sempre em co-op de sofá (todos nesta
+## máquina). Navega com mouse, teclado ou controle.
 
 ## Páginas com abas (LB/RB, Q/E).
 const TabPages := preload("res://ui/tab_pages.gd")
-const VISIBILITIES := [
-	["open", "Online: entra pelo código ou IP e aparece na rede local"],
-	["private", "Online: entra pelo código do mundo ou IP"],
-	["offline", "Offline: Local"],
-]
 
 var _screens := {}
 var _status: Label
 var _name_edit: LineEdit
 var _seed_edit: LineEdit
-var _visibility: OptionButton
-var _password_edit: LineEdit
-var _join_password_edit: LineEdit
 var _worlds_box: VBoxContainer
-var _found_box: VBoxContainer
-var _ip_edit: LineEdit
-var _discovery: LanDiscovery
 var _pending_delete := ""
 # Tela Personagens
 var _char_list: VBoxContainer
@@ -69,7 +58,6 @@ func _ready() -> void:
 	_screens.main = _build_main()
 	_screens.create = _build_create()
 	_screens.worlds = _build_worlds()
-	_screens.browse = _build_browse()
 	_screens.settings = _build_settings()
 	_screens.characters = _build_characters()
 	for screen: Control in _screens.values():
@@ -86,9 +74,6 @@ func _unhandled_input(event: InputEvent) -> void:
 func _show(screen_name: String) -> void:
 	for key: String in _screens:
 		_screens[key].visible = key == screen_name
-	if _discovery and screen_name != "browse":
-		_discovery.queue_free()
-		_discovery = null
 	# O personagem ativo fica em destaque só na tela principal (as outras usam o espaço).
 	if _active_card:
 		_active_card.visible = screen_name == "main"
@@ -96,8 +81,6 @@ func _show(screen_name: String) -> void:
 	match screen_name:
 		"worlds":
 			_refresh_worlds()
-		"browse":
-			_start_browse()
 		"characters":
 			_refresh_characters()
 	# Na tela principal, com mundo para continuar, o "Continuar" já vem marcado (A entra direto).
@@ -274,8 +257,6 @@ func _build_main() -> Control:
 	var box := _vbox()
 	_button(box, "Novo mundo", func() -> void: _show("create"))
 	_button(box, "Meus mundos", func() -> void: _show("worlds"))
-	if NetService.online_supported():
-		_button(box, "Buscar mundos (rede local / IP)", func() -> void: _show("browse"))
 	_button(box, "Personagens", func() -> void: _show("characters"))
 	_button(box, "Configurações", func() -> void: _show("settings"))
 	if not OS.has_feature("web"):
@@ -485,26 +466,6 @@ func _build_create() -> Control:
 	_seed_edit.placeholder_text = "Semente (vazio = aleatória)"
 	_style_input(_seed_edit)
 	box.add_child(_seed_edit)
-	_visibility = OptionButton.new()
-	for entry: Array in VISIBILITIES:
-		_visibility.add_item(entry[1])
-	# Sem online (navegador): só o pessoal do sofá.
-	if not NetService.online_supported():
-		_visibility.select(VISIBILITIES.size() - 1)
-		_visibility.disabled = true
-	_visibility.custom_minimum_size = Vector2(0, 52)
-	_visibility.add_theme_font_size_override("font_size", 19)
-	box.add_child(_visibility)
-	_password_edit = LineEdit.new()
-	_password_edit.placeholder_text = "Senha para entrar (vazio = sem senha)"
-	_password_edit.secret = true
-	_style_input(_password_edit)
-	box.add_child(_password_edit)
-	# Offline é só o sofá: ninguém entra pela rede, então senha não faz sentido.
-	_visibility.item_selected.connect(func(index: int) -> void:
-		_password_edit.editable = VISIBILITIES[index][0] != "offline"
-		if not _password_edit.editable:
-			_password_edit.text = "")
 	_button(box, "Criar e jogar", _create_world)
 	_button(box, "Voltar", func() -> void: _show("main"))
 	return box
@@ -523,35 +484,6 @@ func _build_worlds() -> Control:
 	return box
 
 
-func _build_browse() -> Control:
-	var box := _vbox()
-	box.add_child(_label("Mundos na rede local", 34))
-	var scroll := ScrollContainer.new()
-	scroll.custom_minimum_size = Vector2(0, 260)
-	box.add_child(scroll)
-	_found_box = _vbox()
-	_found_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	scroll.add_child(_found_box)
-	box.add_child(_label("Ou entre pelo código do mundo (ou IP) que o host passar:", 20))
-	var row := HBoxContainer.new()
-	_ip_edit = LineEdit.new()
-	_ip_edit.placeholder_text = "ex.: K7Q2-9XM  ou  192.168.0.10"
-	_ip_edit.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-	_style_input(_ip_edit)
-	row.add_child(_ip_edit)
-	_button(row, "Entrar", _join_typed)
-	_ip_edit.text_submitted.connect(func(_t: String) -> void: _join_typed())
-	box.add_child(row)
-	_join_password_edit = LineEdit.new()
-	_join_password_edit.placeholder_text = "Senha (se o mundo tiver)"
-	_join_password_edit.secret = true
-	_style_input(_join_password_edit)
-	_join_password_edit.text_submitted.connect(func(_t: String) -> void: _join_typed())
-	box.add_child(_join_password_edit)
-	_button(box, "Voltar", func() -> void: _show("main"))
-	return box
-
-
 ## Ações
 
 func _create_world() -> void:
@@ -564,32 +496,16 @@ func _create_world() -> void:
 		world_seed = seed_text.to_int()
 	elif not seed_text.is_empty():
 		world_seed = seed_text.hash()
-	var world := SaveService.new_world(world_name, world_seed, VISIBILITIES[_visibility.selected][0])
-	if not _password_edit.text.strip_edges().is_empty() and world.visibility != "offline":
-		world["password"] = NetService.password_hash(_password_edit.text)
+	var world := SaveService.new_world(world_name, world_seed, "offline")
 	SaveService.save_world(world)
 	_play(world)
 
 
+## Todo mundo é co-op de sofá: mundo antigo, de quando dava para abrir na rede, vira de sofá também.
 func _play(world: Dictionary) -> void:
+	world["visibility"] = "offline"
+	world.erase("password")
 	if NetService.play_world(world) != OK:
-		_status.text = NetService.last_message
-
-
-## Código do mundo, "IP" ou "IP:porta".
-func _join_typed() -> void:
-	var target := InternetAccess.parse_address(_ip_edit.text)
-	if target.is_empty():
-		_status.text = "Código ou IP inválido. O código tem 7 letras/números (ex.: K7Q2-9XM)."
-		return
-	_join(target[0], target[1])
-
-
-func _join(address: String, port: int) -> void:
-	if address.is_empty():
-		_status.text = "Digite o IP do host."
-		return
-	if NetService.join(address, port, _join_password_edit.text) != OK:
 		_status.text = NetService.last_message
 
 
@@ -603,10 +519,7 @@ func _refresh_worlds() -> void:
 	for world in worlds:
 		var row := HBoxContainer.new()
 		_worlds_box.add_child(row)
-		var visibility_name: String = {"open": "aberto", "private": "privado", "offline": "offline"}.get(world.get("visibility"), "")
-		var lock := "  ·  com senha" if world.has("password") else ""
-		var play := _button(row, "%s  ·  %s%s" % [world.name, visibility_name, lock],
-				_play.bind(world))
+		var play := _button(row, str(world.name), _play.bind(world))
 		play.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		var delete := _button(row, "Apagar", Callable())
 		delete.pressed.connect(_delete_world.bind(str(world.id), delete))
@@ -622,35 +535,6 @@ func _delete_world(world_id: String, button: Button) -> void:
 	SaveService.delete_world(world_id)
 	_refresh_worlds()
 	_focus_first(_screens.worlds)
-
-
-func _start_browse() -> void:
-	_discovery = LanDiscovery.new()
-	add_child(_discovery)
-	if _discovery.start_listening() != OK:
-		_status.text = Txt.t("Não deu pra buscar na rede local (porta %d ocupada?). Use o IP.") % LanDiscovery.PORT
-	_discovery.worlds_changed.connect(_refresh_found)
-	_refresh_found()
-
-
-func _refresh_found() -> void:
-	for child in _found_box.get_children():
-		child.queue_free()
-	if _discovery == null or _discovery.worlds.is_empty():
-		_found_box.add_child(_label("Procurando mundos abertos na rede...", 22, Color(0.7, 0.7, 0.7)))
-		return
-	for info: Dictionary in _discovery.worlds.values():
-		var full := int(info.players) >= int(info.max)
-		var other_version: bool = info.get("version") != NetService.GAME_VERSION
-		var text := Txt.t("%s  ·  de %s  ·  %d/%d") % [info.name, info.host, int(info.players), int(info.max)]
-		if info.get("locked", false):
-			text += "  ·  com senha"
-		if full:
-			text += "  ·  cheio"
-		elif other_version:
-			text += Txt.t("  ·  versão %s") % info.version
-		var button := _button(_found_box, text, _join.bind(str(info.address), int(info.port)))
-		button.disabled = full or other_version
 
 
 ## Peças de interface
