@@ -23,5 +23,8 @@ const ROOT_MOTION_MODES := ["none", "ground", "land", "extract"]
 @export_enum("none", "ground", "land", "extract") var root_motion := "none"
 ## Virada: o giro da bacia vira giro do corpo (os pés ficam plantados durante a virada).
 @export var root_yaw := false
+## Também gera uma cópia espelhada (esquerda <-> direita) com este nome no jogo (ex.: a virada
+## para a esquerda "Turn180_L" gera "Turn180_R"). Vazio = sem cópia.
+@export var mirror := ""
 ## Anotação livre (de onde veio, o que ajustar).
 @export_multiline var notes := ""

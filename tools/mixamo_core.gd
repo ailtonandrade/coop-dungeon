@@ -180,6 +180,10 @@ func build(files: Array, target_model: String, out_path: String) -> int:
 				log_lines.append("! %s: já havia um %s (de %s); fica o deste arquivo" % [path.get_file(), game_name, library.get_animation(game_name).get_meta("arquivo", "?")])
 			made.set_meta("arquivo", path.get_file())
 			library.add_animation(game_name, made)
+			if not String(def.get("mirror")).is_empty():
+				var mirrored := _mirrored(made)
+				library.add_animation(def.mirror, mirrored)
+				log_lines.append("✓ %s -> %s (espelho de %s)" % [path.get_file(), def.mirror, game_name])
 			var speed := float(made.get_meta("ground_speed", 0.0))
 			log_lines.append("✓ %s -> %s (%.1f s%s)" % [path.get_file(), game_name, made.length,
 					", %.2f m/s no chão (%s)" % [speed, made.get_meta("speed_source")] if made.has_meta("ground_speed") else ""])
@@ -563,6 +567,97 @@ func _extract_root_yaw(anim: Animation) -> void:
 				var o := offsets[i].lerp(offsets[j], at - i)
 				moved = root_basis.inverse() * Vector3(o.x, 0.0, o.y)
 			anim.track_set_key_value(track, key, undo * ((value as Vector3) - moved))
+
+
+## Cópia espelhada (esquerda <-> direita) de um clipe já pronto no esqueleto do jogo. Em cada
+## quadro, a pose de cada osso no espaço do esqueleto é refletida no plano do meio do corpo e vai
+## para o osso do outro lado (".L" <-> ".R"); depois volta para o espaço do pai. Giro e passo de
+## lado gravados (root_yaw, root_offset) trocam de sinal.
+func _mirrored(anim: Animation) -> Animation:
+	var out := anim.duplicate(true) as Animation
+	var rest := _rest_locals(_tgt)
+	var rest_globals := _target_globals(rest)
+	# Eixo esquerda-direita do esqueleto: de um ombro ao outro.
+	var axis := Vector3.RIGHT
+	var left := _tgt.find_bone("UpperArm.L")
+	var right := _tgt.find_bone("UpperArm.R")
+	if left != -1 and right != -1:
+		axis = (rest_globals[left].origin - rest_globals[right].origin).normalized()
+	var flip := Basis(Vector3.RIGHT - 2.0 * axis * axis.x, Vector3.UP - 2.0 * axis * axis.y, Vector3.BACK - 2.0 * axis * axis.z)
+	# Faixas por osso: [rotação, posição, escala].
+	var tracks := {}
+	for track in anim.get_track_count():
+		var bone := _tgt.find_bone(String(anim.track_get_path(track)).get_slice(":", 1))
+		if bone == -1:
+			continue
+		var slots: Array = tracks.get(bone, [-1, -1, -1])
+		match anim.track_get_type(track):
+			Animation.TYPE_ROTATION_3D:
+				slots[0] = track
+			Animation.TYPE_POSITION_3D:
+				slots[1] = track
+			Animation.TYPE_SCALE_3D:
+				slots[2] = track
+		tracks[bone] = slots
+	var other := PackedInt32Array()
+	for bone in _tgt.get_bone_count():
+		other.append(_counterpart(bone))
+	for slots: Array in tracks.values():
+		for track: int in slots:
+			if track != -1:
+				while out.track_get_key_count(track) > 0:
+					out.track_remove_key(track, 0)
+	var frames := maxi(1, ceili(anim.length * FPS))
+	for frame in frames + 1:
+		var time := minf(frame / FPS, anim.length)
+		var locals := rest.duplicate()
+		for bone: int in tracks:
+			var slots: Array = tracks[bone]
+			if slots[0] != -1:
+				locals[bone].basis = Basis(anim.rotation_track_interpolate(slots[0], time)).scaled(locals[bone].basis.get_scale())
+			if slots[1] != -1:
+				locals[bone].origin = anim.position_track_interpolate(slots[1], time)
+		var globals := _target_globals(locals)
+		var mirrored: Array[Transform3D] = []
+		mirrored.resize(globals.size())
+		for bone in globals.size():
+			var source := globals[other[bone]]
+			mirrored[bone] = Transform3D(flip * source.basis * flip, flip * source.origin)
+		for bone: int in tracks:
+			var slots: Array = tracks[bone]
+			var parent := _tgt.get_bone_parent(bone)
+			var local := (mirrored[parent].affine_inverse() if parent != -1 else Transform3D.IDENTITY) * mirrored[bone]
+			if slots[0] != -1:
+				out.rotation_track_insert_key(slots[0], time, Quaternion(local.basis.orthonormalized()))
+			if slots[1] != -1:
+				out.position_track_insert_key(slots[1], time, local.origin)
+			var twin: Array = tracks.get(other[bone], [-1, -1, -1])
+			if slots[2] != -1 and twin[2] != -1:
+				out.scale_track_insert_key(slots[2], time, anim.scale_track_interpolate(twin[2], time))
+	if anim.has_meta("root_yaw"):
+		var yaw := PackedFloat32Array()
+		for value in anim.get_meta("root_yaw") as PackedFloat32Array:
+			yaw.append(-value)
+		out.set_meta("root_yaw", yaw)
+	if anim.has_meta("root_offset"):
+		var offsets := PackedVector2Array()
+		for value in anim.get_meta("root_offset") as PackedVector2Array:
+			offsets.append(Vector2(-value.x, value.y))
+		out.set_meta("root_offset", offsets)
+	out.set_meta("espelho_de", anim.get_meta("arquivo", ""))
+	return out
+
+
+## Osso do outro lado (".L" <-> ".R"); o próprio osso se for do meio.
+func _counterpart(bone: int) -> int:
+	var bone_name := _tgt.get_bone_name(bone)
+	var twin := ""
+	if bone_name.ends_with(".L"):
+		twin = bone_name.trim_suffix(".L") + ".R"
+	elif bone_name.ends_with(".R"):
+		twin = bone_name.trim_suffix(".R") + ".L"
+	var found := _tgt.find_bone(twin) if not twin.is_empty() else -1
+	return found if found != -1 else bone
 
 
 ## Desloca em Y as faixas `followers` por `offset(y_da_bacia)` em cada quadro.

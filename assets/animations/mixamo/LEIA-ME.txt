@@ -33,3 +33,6 @@ Qualquer outro nome entra com o próprio nome (para usar depois).
 A pasta tem .gdignore: o Godot não importa estes arquivos (só a ferramenta lê). O que vai
 para o jogo é assets/animations/mixamo_humanoid.res e mixamo_humanoid_f.res.
 Os .fbx não precisam ir para o git (licença da Mixamo: uso no jogo, não redistribuir solto).
+
+Espelho: na ficha do clipe (assets/animations/clips/<clipe>.tres), "mirror" = nome de uma
+cópia espelhada (esquerda <-> direita) que o importador gera junto. Ex.: Turn180_L gera Turn180_R.

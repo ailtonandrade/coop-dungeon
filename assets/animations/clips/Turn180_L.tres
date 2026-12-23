@@ -7,3 +7,4 @@ script = ExtResource("1_4cm7v")
 source = "Running Turn 180.fbx"
 clip = "Turn180_L"
 root_yaw = true
+mirror = "Turn180_R"

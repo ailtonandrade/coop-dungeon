@@ -71,6 +71,8 @@ actions = {
 "throw": PackedStringArray("ual/OverhandThrow", "Punch_Right"),
 "turn180": PackedStringArray("ual/Turn180_L"),
 "turn180_walk": PackedStringArray("mixamo/Walk_Turn180", "ual/Turn180_L"),
+"turn180_r": PackedStringArray("mixamo/Turn180_R"),
+"turn180_walk_r": PackedStringArray("mixamo/Walk_Turn180_R"),
 "turn_l": PackedStringArray("ual/Turn90_L"),
 "turn_r": PackedStringArray("ual/Turn90_R"),
 "walk": PackedStringArray("ual/Walk_Fwd_Loop", "Walk", "Run"),
