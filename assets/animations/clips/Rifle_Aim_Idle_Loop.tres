@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_rfl"]
+
+[resource]
+script = ExtResource("1_rfl")
+source = "Rifle Aiming Idle.fbx"
+clip = "Rifle_Aim_Idle_Loop"
+notes = "Mira de rifle parado: coronha no ombro, as duas mãos na arma (fonte da pose dos braços do AimArm com arma comprida)."

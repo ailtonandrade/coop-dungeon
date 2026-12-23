@@ -8,4 +8,4 @@ script = ExtResource("2_pnrpi")
 id = "vehicle_truck_armored"
 display_name = "Vehicle Truck Armored"
 model = ExtResource("1_b6tt8")
-collision = "caixa"
+collision = "contorno"

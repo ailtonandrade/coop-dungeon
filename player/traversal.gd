@@ -15,6 +15,10 @@ const CLIMB_PLAYBACK := 0.85
 const CLIMB_HAND_SPREAD := 0.2
 ## Salto até ficar pendurado na quina, quando a borda é mais alta que a subida do clipe (s).
 const GRAB_TIME := 0.3
+## Escala só bordas pelo menos tão altas acima do chão (m); abaixo disso o pulo passa por cima.
+const MANTLE_MIN_HEIGHT := 0.9
+## Topo mínimo (m, além do ponto onde a mão agarra) para ter onde pisar.
+const MANTLE_MIN_DEPTH := 0.3
 var _action := "climb"
 var _rise := 0.0
 var _scale := 1.0
@@ -49,6 +53,20 @@ func try_mantle() -> bool:
 		return false
 	var ledge: Vector3 = top.position
 	if ledge.y - p.global_position.y > GameConfig.MANTLE_REACH:
+		return false
+	# Só escala o que precisa: coisa baixa (cone, caixote, meio-fio) o pulo já passa por cima.
+	var floor_ray := PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.2,
+			p.global_position + Vector3.DOWN * 3.0, GameConfig.LAYER_SOLID)
+	var ground := space.intersect_ray(floor_ray)
+	var ground_y: float = ground.position.y if not ground.is_empty() else p.global_position.y
+	if ledge.y - ground_y < MANTLE_MIN_HEIGHT:
+		return false
+	# E precisa de um topo para pisar: ponta de cone, poste ou grade fina não contam.
+	var deeper: Vector3 = probe + p._facing * MANTLE_MIN_DEPTH
+	var deep_ray := PhysicsRayQueryParameters3D.create(Vector3(deeper.x, ledge.y + 0.3, deeper.z),
+			Vector3(deeper.x, ledge.y - 0.15, deeper.z), GameConfig.LAYER_SOLID)
+	var deep := space.intersect_ray(deep_ray)
+	if deep.is_empty() or deep.normal.y < 0.7:
 		return false
 
 	var capsule := CapsuleShape3D.new()

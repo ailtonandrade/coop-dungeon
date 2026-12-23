@@ -489,6 +489,21 @@ func _apply_root_motion(anim: Animation, mode: String) -> void:
 						takeoff = anim.track_get_key_time(body_track, key)
 						break
 				anim.set_meta("takeoff", takeoff)
+				# Volta ao chão: depois do ponto mais alto, a bacia desce de novo à altura de pé.
+				var highest := -1
+				for key in range(lowest, count):
+					var t := anim.track_get_key_time(body_track, key)
+					if t <= takeoff:
+						continue
+					if highest == -1 or (anim.track_get_key_value(body_track, key) as Vector3).y > (anim.track_get_key_value(body_track, highest) as Vector3).y:
+						highest = key
+				var touchdown := anim.length
+				if highest != -1:
+					for key in range(highest, count):
+						if (anim.track_get_key_value(body_track, key) as Vector3).y <= stand - 0.02:
+							touchdown = anim.track_get_key_time(body_track, key)
+							break
+				anim.set_meta("touchdown", touchdown)
 			_shift_followers(anim, body_track, followers, func(y: float) -> float: return minf(y, stand) - y)
 		"extract":
 			var curve := PackedFloat32Array()

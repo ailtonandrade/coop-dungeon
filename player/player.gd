@@ -55,7 +55,9 @@ var grenade_cooldown := 0.0
 ## da arma fica esticado por cima (AimArm). O host decide; vai aos clientes no estado.
 var _arm_aim := false
 var _aim_arm_node: AimArm
-const ARM_POSES := ["idle_aim", "shoot"]
+const ARM_POSES := ["idle_aim", "shoot", "idle_aim_rifle", "shoot_rifle"]
+## Armas compridas: seguradas com as duas mãos, coronha no ombro (clipes "<ação>_rifle").
+const LONG_GUN_LOOKS := preload("res://items/wearing/weapon.gd").LONG_GUN_LOOKS
 ## Tempo no ar antes de virar a pose de queda (descer degrau ou quina não chega nisso).
 const FALL_POSE_DELAY := 0.22
 
@@ -129,7 +131,12 @@ var _was_airborne := false
 ## Pulo da captura: agacha um instante (JUMP_WINDUP) e o impulso sai no instante em que o pé
 ## deixa o chão no clipe (CharacterAnimator.takeoff_time). Correndo, usa o pulo de corrida.
 const JUMP_WINDUP := 0.16
-const JUMP_ANIM_RATE := 1.35
+## O trecho no ar do clipe (decolagem até o pé voltar) é tocado no tempo exato do pulo físico
+## (2·JUMP_VELOCITY/GRAVITY): a aterrissagem da captura bate com o chão de verdade, e a pose de
+## queda só entra se o herói cair além do pulo (beirada). Velocidade do clipe limitada a esta faixa.
+const JUMP_ANIM_RATE_MIN := 0.7
+const JUMP_ANIM_RATE_MAX := 2.2
+var _jump_air_time := 0.0
 const JUMP_RUN_SPEED := 4.0
 ## Meia-volta: comando para trás do corpo (cosseno abaixo de TURN180_ALIGN) a partir de
 ## TURN180_MIN_SPEED toca a virada da captura; o corpo gira seguindo o giro gravado no clipe
@@ -385,7 +392,11 @@ func _process(delta: float) -> void:
 func _blend_aim_arm(delta: float) -> void:
 	if _aim_arm_node == null:
 		return
-	var wanted := 1.0 if _arm_aim and state == State.NORMAL and not ARM_POSES.has(_animator.current) else 0.0
+	_aim_arm_node.long_gun = holds_long_gun()
+	# Arma comprida na mão: as duas mãos ficam nela sempre (andando, correndo, pulando), não só
+	# mirando; senão o braço balança e a arma vai junto, torta.
+	var holding := _arm_aim or (_aim_arm_node.long_gun and state in [State.NORMAL, State.ATTACKING])
+	var wanted := 1.0 if holding and state != State.CLIMBING and not ARM_POSES.has(_animator.current) else 0.0
 	_aim_arm_node.influence = move_toward(_aim_arm_node.influence, wanted, delta * 8.0)
 
 
@@ -663,7 +674,8 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	# Pose de queda só no ar de verdade (pulo, muro, buraco): um tropeço de degrau não conta.
 	if not grounded:
 		# Descendo, a pose de queda entra mesmo que o início do pulo não tenha acabado.
-		if (not _animator.is_playing(_jump_action) or velocity.y < -1.0) and _air_time > FALL_POSE_DELAY:
+		var past_jump := not _animator.is_playing(_jump_action) or _air_time > _jump_air_time
+		if past_jump and _air_time > FALL_POSE_DELAY:
 			_animator.play("fall", 0.0, false, 0.2)
 		elif not _animator.is_playing(_jump_action) and _anim_lock == 0.0:
 			_play_locomotion(aiming)
@@ -785,10 +797,12 @@ func _start_jump() -> void:
 	var running := Combat.flat(_move).length() >= JUMP_RUN_SPEED and _animator.has("jump_run")
 	_jump_action = "jump_run" if running else "jump"
 	var takeoff := _animator.takeoff_time(_jump_action)
-	var from := maxf(takeoff - JUMP_WINDUP * JUMP_ANIM_RATE, 0.0)
-	if not _animator.play_from(_jump_action, from, JUMP_ANIM_RATE, 0.08):
+	_jump_air_time = 2.0 * GameConfig.JUMP_VELOCITY / GameConfig.GRAVITY
+	var rate := clampf((_animator.touchdown_time(_jump_action) - takeoff) / _jump_air_time, JUMP_ANIM_RATE_MIN, JUMP_ANIM_RATE_MAX)
+	var from := maxf(takeoff - JUMP_WINDUP * rate, 0.0)
+	if not _animator.play_from(_jump_action, from, rate, 0.08):
 		_jump_action = "jump"
-	_jump_windup = (takeoff - from) / JUMP_ANIM_RATE
+	_jump_windup = (takeoff - from) / rate
 	# Enquanto agacha, a locomoção não troca o clipe.
 	_anim_lock = maxf(_anim_lock, _jump_windup + 0.05)
 	if _jump_windup <= 0.0:
@@ -866,13 +880,27 @@ func _locomotion_anim(aiming: bool) -> String:
 		else:
 			action = "move"
 	if action == "idle":
-		return "idle_aim" if aiming else "idle"
+		return _gun_action("idle_aim") if aiming else "idle"
 	if action == "move" and _shoot_pose > 0.0:
-		return "move_shoot"
+		return _gun_action("move_shoot")
 	# Correndo numa curva: o corpo inclina para dentro (clipes de trote inclinado).
 	if action == "move" and absf(_turn_rate) > LEAN_TURN_RATE:
 		return "move_lean_l" if _turn_rate > 0.0 else "move_lean_r"
 	return action
+
+
+## Arma comprida na mão (rifle, escopeta, besta): segura com as duas mãos, coronha no ombro.
+func holds_long_gun() -> bool:
+	if drawn_weapon != "ranged":
+		return false
+	var weapon: Variant = equipped("ranged")
+	return weapon is Dictionary and LONG_GUN_LOOKS.has(String(ItemDB.def(weapon).get("look", "")))
+
+
+## A versão de arma comprida da ação (`base`_rifle), se o conjunto de animação tiver.
+func _gun_action(base: String) -> String:
+	var long := base + "_rifle"
+	return long if holds_long_gun() and _animator.has(long) else base
 
 
 ## Sofá: quem divide a tela não se afasta mais que COUCH_LEASH dos outros da mesma tela
@@ -1156,7 +1184,7 @@ func _shoot_arrow() -> void:
 	# Parado, o corpo todo atira; andando, as pernas continuam correndo (Run_Shoot e direções).
 	_shoot_pose = SHOOT_POSE_TIME
 	if Combat.flat(_move).length() < 0.5 and is_on_floor():
-		_animator.play("shoot", 0.3, true, 0.05)
+		_animator.play(_gun_action("shoot"), 0.3, true, 0.05)
 		_anim_lock = 0.3
 
 

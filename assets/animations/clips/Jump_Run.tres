@@ -4,6 +4,6 @@
 
 [resource]
 script = ExtResource("1_ykdc0")
-source = "Running Jump.fbx"
+source = "Forward Running Jump.fbx"
 clip = "Jump_Run"
 root_motion = "ground"

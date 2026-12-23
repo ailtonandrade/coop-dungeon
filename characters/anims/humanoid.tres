@@ -10,7 +10,7 @@ libraries = {
 "mixamo": "res://assets/animations/mixamo_humanoid.res",
 "ual": "res://assets/animations/ual_humanoid.res"
 }
-loop = PackedStringArray("idle", "idle_aim", "idle_alt", "talk", "sprint", "fall", "hang", "ladder", "move", "move_back", "move_left", "move_right", "move_fl", "move_fr", "move_bl", "move_br", "move_shoot", "move_lean_l", "move_lean_r", "walk", "walk_back", "walk_left", "walk_right", "walk_fl", "walk_fr", "walk_bl", "walk_br")
+loop = PackedStringArray("idle", "idle_aim", "idle_aim_rifle", "move_shoot_rifle", "idle_alt", "talk", "sprint", "fall", "hang", "ladder", "move", "move_back", "move_left", "move_right", "move_fl", "move_fr", "move_bl", "move_br", "move_shoot", "move_lean_l", "move_lean_r", "walk", "walk_back", "walk_left", "walk_right", "walk_fl", "walk_fr", "walk_bl", "walk_br")
 actions = {
 "climb": PackedStringArray("ual/ClimbUp_1m", "Climb", "Interact"),
 "climb_hang": PackedStringArray("mixamo/Hang_ClimbUp", "ual/ClimbUp_2m"),
@@ -31,6 +31,9 @@ actions = {
 "hit_stomach": PackedStringArray("ual/Hit_Stomach", "HitRecieve"),
 "idle": PackedStringArray("ual/Idle_Loop", "Idle"),
 "idle_aim": PackedStringArray("ual/Pistol_Aim_Neutral", "Idle_Gun_Pointing", "Idle"),
+"idle_aim_rifle": PackedStringArray("mixamo/Rifle_Aim_Idle_Loop"),
+"shoot_rifle": PackedStringArray("mixamo/Rifle_Fire"),
+"move_shoot_rifle": PackedStringArray("mixamo/Rifle_Run_Aim_Loop"),
 "idle_alt": PackedStringArray("ual/Idle_LookAround_Loop", "Idle_Neutral", "Idle"),
 "jump": PackedStringArray("mixamo/Jump_Up", "ual/Jump_Start", "Jump"),
 "jump_down": PackedStringArray("mixamo/Jump_Down", "ual/Jump_Loop", "Jump"),

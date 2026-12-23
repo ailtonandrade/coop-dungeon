@@ -4,6 +4,9 @@ extends RefCounted
 
 const DressContext := preload("res://items/wearing/dress_context.gd")
 const MountPoints := preload("res://items/wearing/mount_points.gd")
+const TwoHandGrip := preload("res://items/wearing/two_hand_grip.gd")
+## Armas compridas: seguradas com as duas mãos (encaixe calculado por TwoHandGrip).
+const LONG_GUN_LOOKS := ["rifle", "shotgun", "crossbow"]
 
 
 static func handles(_ctx: DressContext, def: Dictionary) -> bool:
@@ -13,7 +16,14 @@ static func handles(_ctx: DressContext, def: Dictionary) -> bool:
 static func dress(ctx: DressContext, def: Dictionary, entry: Dictionary) -> bool:
 	var mount := MountPoints.of(def)
 	var slot_name: String = def.slot
-	var hand := ctx.attach(ctx.pose, mount[0], ctx.build(entry), mount[1], mount[2])
+	var hand: BoneAttachment3D = null
+	var grip: Variant = null
+	if LONG_GUN_LOOKS.has(String(def.get("look", ""))) and not def.has("mount"):
+		grip = TwoHandGrip.local_mount(ctx.skeleton)
+	if grip is Transform3D:
+		hand = ctx.mount(TwoHandGrip.HAND, ctx.build(entry), grip)
+	else:
+		hand = ctx.attach(ctx.pose, mount[0], ctx.build(entry), mount[1], mount[2])
 	if hand:
 		hand.set_meta("weapon_slot", slot_name)
 		hand.set_meta("weapon_pose", "hand")

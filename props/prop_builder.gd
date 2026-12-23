@@ -290,6 +290,8 @@ static func build(def: PropDef) -> Node3D:
 		model.free()
 	if def.kind in ["fixo", "estrutura"] and def.uses_mesh_collision(box.size.y) and model.get_parent() == root:
 		_mesh_collision(root, model)
+	elif def.kind in ["fixo", "fisico", "estrutura"] and def.collision == "contorno" and model.get_parent() == root:
+		hull_collision(root, model)
 	elif def.kind in ["fixo", "fisico", "estrutura"]:
 		var shape := BoxShape3D.new()
 		shape.size = box.size.max(Vector3.ONE * 0.05)
@@ -319,6 +321,45 @@ static func _mesh_collision(root: Node3D, model: Node3D) -> void:
 		root.add_child(collision)
 		collision.owner = root
 		index += 1
+
+
+## Colisão justa: cada pedaço do modelo vira algumas cascas convexas (decomposição), no mesmo
+## lugar dele. Barata como caixas, mas sem sobrar ar em volta e com os vãos abertos (a caçamba
+## da picape continua oca). Gerada uma vez, ao salvar a peça pronta.
+const HULLS_PER_PIECE := 8
+const HULL_CONCAVITY := 0.01
+
+
+static func hull_collision(root: Node3D, model: Node3D) -> void:
+	var settings := MeshConvexDecompositionSettings.new()
+	settings.max_convex_hulls = HULLS_PER_PIECE
+	settings.max_concavity = HULL_CONCAVITY
+	settings.resolution = 200000
+	var index := 0
+	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
+		if mesh.mesh == null:
+			continue
+		var shapes: Array = []
+		# A decomposição do Godot fica no MeshInstance3D: monta um temporário e colhe as formas.
+		var temp := MeshInstance3D.new()
+		temp.mesh = mesh.mesh
+		temp.create_multiple_convex_collisions(settings)
+		for piece: CollisionShape3D in temp.find_children("*", "CollisionShape3D", true, false):
+			if piece.shape:
+				shapes.append(piece.shape)
+		temp.free()
+		if shapes.is_empty():
+			var single := mesh.mesh.create_convex_shape(true, false)
+			if single:
+				shapes.append(single)
+		for shape: Shape3D in shapes:
+			var collision := CollisionShape3D.new()
+			collision.name = "Collision" if index == 0 else "Collision%d" % (index + 1)
+			collision.shape = shape
+			collision.transform = _transform_to(root, mesh)
+			root.add_child(collision)
+			collision.owner = root
+			index += 1
 
 
 static func _transform_to(ancestor: Node3D, node: Node3D) -> Transform3D:

@@ -39,8 +39,8 @@ const MESH_LOD_THRESHOLD := {"baixa": 2.5, "media": 1.6, "alta": 1.0, "ultra": 1
 const TIER_META := "view_tier"
 const RANGE_META := "graphics_range"
 ## Resolução do 3D (a interface fica sempre nítida).
-## Medido no Intel UHD (1920x1080, baixa): 0.6 sem AA 43.9 FPS; 0.75 + FXAA 42.9 FPS, com a borda
-## das calçadas e paredes bem menos serrilhada. O gargalo é a CPU, então a escala maior sai quase de graça.
+## Medido no Intel UHD (1920x1080, baixa): escala 0.6 43.9 FPS; 0.75 42.9 FPS, com a borda das
+## calçadas e paredes bem menos serrilhada. O gargalo é a CPU, então a escala maior sai quase de graça.
 const RENDER_SCALE := {"baixa": 0.75, "media": 0.85, "alta": 1.0, "ultra": 1.0}
 const RENDERER := {"baixa": "gl_compatibility", "media": "gl_compatibility", "alta": "forward_plus", "ultra": "forward_plus"}
 const RENDERER_FILE := "user://renderer.cfg"
@@ -146,8 +146,8 @@ static func apply(tree: SceneTree, quality: String) -> void:
 	var fsr: bool = float(RENDER_SCALE[quality]) < 1.0 and is_forward_plus()
 	root.scaling_3d_mode = Viewport.SCALING_3D_MODE_FSR if fsr else Viewport.SCALING_3D_MODE_BILINEAR
 	root.msaa_3d = Viewport.MSAA_4X if quality == "ultra" else Viewport.MSAA_2X if quality == "alta" else Viewport.MSAA_DISABLED
-	# FXAA em todas: alisa as bordas que sobram depois de esticar a imagem (custo medido ~0 FPS).
-	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA
+	# FXAA só existe no Forward+ (no de compatibilidade o Godot ignora e avisa).
+	root.screen_space_aa = Viewport.SCREEN_SPACE_AA_FXAA if is_forward_plus() else Viewport.SCREEN_SPACE_AA_DISABLED
 	if is_forward_plus():
 		var soft := RenderingServer.SHADOW_QUALITY_SOFT_HIGH if quality == "ultra" else RenderingServer.SHADOW_QUALITY_SOFT_MEDIUM
 		RenderingServer.directional_soft_shadow_filter_set_quality(soft)

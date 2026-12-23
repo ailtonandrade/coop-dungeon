@@ -122,6 +122,14 @@ func takeoff_time(action: String) -> float:
 	return float(_anim.get_animation(found).get_meta("takeoff", 0.0)) if found else 0.0
 
 
+## Instante (s) em que o pé volta ao chão no clipe de pulo (o importador marca; fim do clipe se não marcou).
+func touchdown_time(action: String) -> float:
+	var found := _clip_for(action)
+	if found.is_empty():
+		return 0.0
+	return float(_anim.get_animation(found).get_meta("touchdown", _anim.get_animation(found).length))
+
+
 ## Subida do corpo gravada no clipe (escalada: ficha do clipe com root_motion "extract"): altura (m) em
 ## `time`. Sem curva, devolve -1 (quem chama usa o próprio caminho).
 func root_rise(action: String, time: float) -> float:
