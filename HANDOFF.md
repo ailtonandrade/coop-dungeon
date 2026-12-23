@@ -8,6 +8,8 @@ Este arquivo é para uma sessão do Claude Code rodando **no PC do Ailton** (Win
 - Responda **sempre em português**.
 
 ## Regras do dono (não quebrar)
+- **Régua: nível Fallout 4 / The Division 2** em gráfico, movimento, clima e modelos. Leia [docs/REGUA_DE_QUALIDADE.md](docs/REGUA_DE_QUALIDADE.md) antes de dar algo por pronto.
+- Modelos próprios, sem asset de terceiros (`tools/escultor/`). Co-op de sofá é o único modo no menu.
 - Nada de `class_name` novo: o cache de classes do editor dele fica velho. Carregue scripts por caminho com `preload("res://...")`.
 - Ferramentas genéricas e dirigidas por dados. Nada de remendo item por item, nem de mexer em binário.
 - HUD sóbria. Sem botões no god mode. Inimigos não atacam com `/editar`, `/missoes` ou `/construir` abertos.
@@ -23,6 +25,7 @@ godot --headless --fixed-fps 60 --path . -s tests/world_test.gd      -> "MUNDO: 
 godot --headless --fixed-fps 60 --path . -s tests/character_test.gd  -> "PERSONAGENS: OK"
 godot --headless --fixed-fps 60 --path . -s tests/inventory_test.gd  -> "INVENTARIO: OK"
 godot --headless --fixed-fps 60 --path . -s tests/item_tools_test.gd -> "ITENS: OK"
+godot --headless --fixed-fps 60 --path . -s tests/movement_test.gd   -> "MOVIMENTO: OK"
 godot --headless --editor --quit --path .   (reimporta; gera os .uid dos scripts novos: faça commit deles)
 ```
 
@@ -42,6 +45,7 @@ godot --headless --editor --quit --path .   (reimporta; gera os .uid dos scripts
   - Inclinação do tronco pela aceleração e passada esticada.
   - Pernas juntas no ar e mãos na quina (escalada).
 - `characters/rig_profile.gd`: renomeia os ossos de qualquer humanoide (Mixamo, Unreal, genérico) para os nomes do jogo e acha a parte do corpo pelos pesos da pele.
+- Travessia (`player/traversal.gd`): o `LedgeFinder` lê o formato do obstáculo e a ficha em `player/traversal/moves/` diz a captura. Fino e com piso do outro lado = `passar_por_cima` (mão apoiada, pernas de lado); largo = `subir_*`; beira = `descer_*`. Os bancos em `tools/bench/` medem cada um; `captura` imprime os tempos de um clipe para escrever ficha nova.
 - `player/player.gd`: movimento, combate e inventário. `player/traversal.gd` cuida de escalada e escada de alçapão.
 - Roupa:
   - `items/outfit_shell.gd`: roupa feita da pele do corpo; os limites são medidos pelos ossos.

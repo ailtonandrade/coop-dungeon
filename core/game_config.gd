@@ -14,6 +14,11 @@ const WORLD_MAP := "res://world/test_world.tres"
 
 # Personagem (altura ~1.8 tile, como herói de dungeon crawler isométrico)
 const PLAYER_HEIGHT := 1.8
+## Criatura parada em casa dorme (sem física nem animação) quando todo jogador está além de
+## CREATURE_SLEEP_AT (m), e acorda quando algum chega a CREATURE_WAKE_AT: mais longe que o alcance de
+## qualquer arma e que a visão de qualquer criatura.
+const CREATURE_SLEEP_AT := 60.0
+const CREATURE_WAKE_AT := 52.0
 const PLAYER_RADIUS := 0.35
 const PLAYER_SPEED := 4.5
 const PLAYER_ACCEL := 40.0

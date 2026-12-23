@@ -74,13 +74,13 @@ func bone(bone_name: String) -> Transform3D:
 	return skeleton.global_transform * skeleton.get_bone_global_pose(skeleton.find_bone(bone_name))
 
 
-## Põe uma peça (prefab de zombie, ou "muro<altura>") 6 m à frente do lugar do banco.
+## Põe uma peça (prefab de zombie, "muro<altura>" de 4 m de fundo ou "mureta<altura>" de 20 cm) 6 m à frente do lugar do banco.
 func place(id: String, x: float) -> Node3D:
 	var node: Node3D
-	if id.begins_with("muro"):
+	if id.begins_with("mur"):
 		var box := CSGBox3D.new()
-		var tall := float(id.trim_prefix("muro"))
-		box.size = Vector3(4, tall, 4)
+		var tall := float(id.trim_prefix("mureta").trim_prefix("muro"))
+		box.size = Vector3(4, tall, 0.2 if id.begins_with("mureta") else 4.0)
 		box.position.y = tall * 0.5
 		box.use_collision = true
 		box.collision_layer = GameConfig.LAYER_SOLID

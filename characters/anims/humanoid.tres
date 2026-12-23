@@ -15,6 +15,7 @@ actions = {
 "climb": PackedStringArray("ual/ClimbUp_1m", "Climb", "Interact"),
 "climb_up_high": PackedStringArray("mixamo/Pulling_Up_To_Ledge"),
 "climb_up_low": PackedStringArray("mixamo/Hang_ClimbUp"),
+"vault": PackedStringArray("ual/SafetyVault"),
 "death": PackedStringArray("ual/Death01", "Death"),
 "death_alt": PackedStringArray("ual/Death02", "Death"),
 "death_back": PackedStringArray("mixamo/Death_Back"),

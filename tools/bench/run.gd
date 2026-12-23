@@ -15,6 +15,7 @@ var _bench: Node
 func _initialize() -> void:
 	if DisplayServer.get_name() != "headless":
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+	root.get_node("Settings").set("read_only", true)
 	var body := "Adventurer"
 	for arg in OS.get_cmdline_user_args():
 		if arg.begins_with("corpo="):

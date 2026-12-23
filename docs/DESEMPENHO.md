@@ -23,6 +23,23 @@ qualidade **Baixa**.
   objetos pequenos somem a 45 m. Na **primeira vez** o jogo escolhe Baixa sozinho se a placa for
   integrada (Intel HD/UHD/Iris, Radeon de APU) ou de software (`Graphics.suggested_quality`).
 
+## Câmera lenta e criaturas longe (23/12/2026)
+
+A física precisa de 60 passos por segundo. Com quadro lento e no máximo 3 passos por quadro, abaixo
+de 20 FPS o jogo inteiro andava devagar. Medido no i5-10210U com vídeo Intel, na bateria, na vila,
+alternando as variações no mesmo minuto (`tools/bench/passo.gd`, rodar sem `--fixed-fps`):
+
+| | quadro | FPS | relógio do jogo |
+|---|---|---|---|
+| Antes: 54 criaturas acordadas, até 3 passos | 52,0 ms | 19 | 90% |
+| Agora: 42 longe dormindo | 31,2 ms | 32 | 100% |
+
+- Criatura quieta a mais de 60 m de todo jogador dorme (sem física nem animação) e acorda a 52 m
+  (`CreatureSpawner._update_naps`, números no `GameConfig`).
+- Limite de 4 passos de física por quadro (velocidade certa até 15 FPS).
+- Na bateria fraca o notebook corta a CPU (medido: 51% da velocidade, com 10% de carga): nessa hora
+  qualquer jogo cai. Medir desempenho na tomada.
+
 ## O que ainda pesa
 
 - **Criaturas:** cada uma tem várias partes (corpo, equipamento). Com dezenas por perto, é o

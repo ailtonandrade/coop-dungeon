@@ -70,7 +70,7 @@ locale/fallback="pt_BR"
 [physics]
 
 common/physics_interpolation=true
-common/max_physics_steps_per_frame=3
+common/max_physics_steps_per_frame=4
 
 [rendering]
 

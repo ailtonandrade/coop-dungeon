@@ -65,13 +65,17 @@ func try_mantle() -> bool:
 	if ledge.is_empty():
 		return false
 	var height := (ledge.lip as Vector3).y - p.global_position.y
-	var move := _pick("up", height, Combat.flat(p.velocity).length())
+	var speed := Combat.flat(p.velocity).length()
+	# Fino e com piso do outro lado: passa por cima. Senão, sobe nele.
+	var move := _pick("over", height, speed) if ledge.over != Vector3.INF else null
+	if move == null and ledge.stand != Vector3.INF:
+		move = _pick("up", height, speed)
 	if move == null:
 		return false
 	# De frente para a face (perpendicular a ela), não para onde o controle apontava.
 	var normal: Vector3 = ledge.normal
 	var facing := Vector3(-normal.x, 0.0, -normal.z).normalized() if Vector2(normal.x, normal.z).length() > 0.3 else p._facing
-	return _begin(move, facing, {"lip": ledge.lip, "hands": ledge.hands, "stand": ledge.stand})
+	return _begin(move, facing, {"lip": ledge.lip, "hands": ledge.hands, "stand": ledge.over if move.kind == "over" else ledge.stand})
 
 
 ## Descer: andando para fora de uma borda (o piso à frente some), escolhe a ficha "down" que

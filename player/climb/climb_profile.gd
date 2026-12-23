@@ -19,6 +19,16 @@ extends Resource
 ## Face conta como parede se a normal dela for no máximo isto para cima.
 @export var wall_max_normal_y := 0.5
 
+@export_group("Passar por cima")
+## Obstáculo mais fino que isto (m) e com piso do outro lado: passa por cima em vez de subir nele.
+@export var thin := 0.45
+## O topo acaba onde a superfície cai mais que isto (m).
+@export var thin_drop := 0.3
+## O piso do outro lado pode estar até isto abaixo da quina (m).
+@export var far_drop := 1.9
+## Onde pousar: folgas (m) entre o corpo e o obstáculo, da mais perto para a mais longe.
+@export var far_gaps: PackedFloat32Array = PackedFloat32Array([0.08, 0.18, 0.3, 0.45])
+
 @export_group("Procura da borda")
 ## Alturas (m, acima dos pés) dos raios que procuram a face à frente, de baixo para cima.
 @export var probe_heights: PackedFloat32Array = PackedFloat32Array([0.45, 0.8, 1.15, 1.45])

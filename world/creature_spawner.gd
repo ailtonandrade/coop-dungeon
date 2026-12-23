@@ -17,9 +17,13 @@ extends Marker3D
 ## Poder do loot (perigo da região).
 @export var power := 1
 
+## De quanto em quanto tempo (s) confere quem dorme e quem acorda.
+const NAP_CHECK_TIME := 0.5
+
 var _alive: Array[Enemy] = []
 var _respawns: Array[float] = []
 var _started := false
+var _nap_check := randf() * NAP_CHECK_TIME
 
 
 func _physics_process(delta: float) -> void:
@@ -31,11 +35,29 @@ func _physics_process(delta: float) -> void:
 		for i in count:
 			_spawn()
 		return
+	_nap_check -= delta
+	if _nap_check <= 0.0:
+		_nap_check = NAP_CHECK_TIME
+		_update_naps()
 	for i in range(_respawns.size() - 1, -1, -1):
 		_respawns[i] -= delta
 		if _respawns[i] <= 0.0:
 			_respawns.remove_at(i)
 			_spawn()
+
+
+## Longe de todo jogador, a criatura quieta dorme: com dezenas no mapa, é o maior custo do quadro.
+func _update_naps() -> void:
+	var players := get_tree().get_nodes_in_group("players")
+	for enemy in _alive:
+		var nearest := INF
+		for player: Node3D in players:
+			nearest = minf(nearest, player.global_position.distance_to(enemy.global_position))
+		if enemy.asleep:
+			if nearest < GameConfig.CREATURE_WAKE_AT:
+				enemy.set_asleep(false)
+		elif nearest > GameConfig.CREATURE_SLEEP_AT and enemy.is_quiet():
+			enemy.set_asleep(true)
 
 
 func _exit_tree() -> void:

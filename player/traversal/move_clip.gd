@@ -26,7 +26,7 @@ static var _cache := {}
 
 
 ## Medidas da captura `animation` no corpo `skeleton`; `to_hero` leva do espaço do esqueleto ao
-## do herói (sem a posição dele). Vazio (length 0) se a captura não tem root_path.
+## do herói (sem a posição dele). Captura sem root_path conta como parada no lugar.
 static func of(animation: Animation, skeleton: Skeleton3D, to_hero: Transform3D) -> MoveClip:
 	var key := "%d:%d" % [animation.get_instance_id(), skeleton.get_instance_id()]
 	if _cache.has(key):
@@ -40,7 +40,8 @@ static func of(animation: Animation, skeleton: Skeleton3D, to_hero: Transform3D)
 func _measure(animation: Animation, skeleton: Skeleton3D, to_hero: Transform3D) -> void:
 	var raw: PackedVector3Array = animation.get_meta("root_path", PackedVector3Array())
 	if raw.is_empty():
-		return
+		# Captura já parada no lugar: o caminho quem dá é o movimento (mão presa na quina).
+		raw.resize(int(animation.length * fps) + 1)
 	fps = float(animation.get_meta("root_motion_fps", 30.0))
 	length = animation.length
 	for frame in raw.size():

@@ -4,6 +4,8 @@ extends Node
 signal changed
 
 const PATH := "user://settings.cfg"
+## Testes e bancos ligam isto: usam as opções do jogador sem gravar por cima delas.
+var read_only := false
 
 ## "camera": gira junto com a câmera (o que está pra cima na tela está pra cima no mapa).
 ## "fixed": norte sempre pra cima.
@@ -333,6 +335,8 @@ func toggle_camera_mode() -> void:
 
 
 func _save() -> void:
+	if read_only:
+		return
 	var config := ConfigFile.new()
 	config.set_value("hud", "minimap_mode_v2", minimap_mode)
 	config.set_value("camera", "mode", camera_mode)

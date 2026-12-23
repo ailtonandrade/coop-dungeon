@@ -1,0 +1,20 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://player/traversal/traversal_move.gd" id="1_mv"]
+
+[resource]
+script = ExtResource("1_mv")
+id = "passar_por_cima"
+kind = "over"
+action = "vault"
+min_height = 0.9
+max_height = 1.5
+start_at = 0.07
+contact_at = 0.18
+hands_off_at = 0.45
+land_at = 0.62
+release_at = 0.68
+rate = 0.8
+blend_in = 0.14
+blend_out = 0.25
+notes = "SafetyVault (UAL): a mão direita apoia a ~1,2 m (0,18 s), as pernas passam de lado por cima, a mão solta (0,45 s) e o pé esquerdo desce primeiro. Para obstáculo fino com piso do outro lado: lateral e tampa da caçamba, mureta, barreira."

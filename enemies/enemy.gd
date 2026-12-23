@@ -109,6 +109,7 @@ var state := State.CHASE
 var health := Health.new()
 var home := Vector3.ZERO
 var aggro_radius := INF
+var asleep := false
 var leash_radius := INF
 ## Poder do loot que essa criatura deixa (vem do perigo da região).
 var power := 1
@@ -500,6 +501,17 @@ func _alert_allies() -> void:
 		if other.global_position.distance_squared_to(global_position) <= ALERT_RADIUS * ALERT_RADIUS:
 			other._provoked = PROVOKED_TIME
 			other._retarget = 0.0
+
+
+## Sem alvo, sem briga e parada no chão: nada muda se ela deixar de ser calculada.
+func is_quiet() -> bool:
+	return state == State.CHASE and _target == null and _provoked <= 0.0 and is_on_floor() and velocity == Vector3.ZERO
+
+
+## Dormindo, nem física nem animação rodam (quem decide é o CreatureSpawner, pela distância).
+func set_asleep(on: bool) -> void:
+	asleep = on
+	process_mode = Node.PROCESS_MODE_DISABLED if on else Node.PROCESS_MODE_INHERIT
 
 
 ## Sem alvo: volta para casa e, chegando, recupera a vida.

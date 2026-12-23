@@ -11,6 +11,8 @@ extends RefCounted
 ##  4. uma quina para cada mão (mesma busca, deslocada hand_spread para cada lado);
 ##  5. onde pisar do outro lado (em cima, ou um pouco mais baixo: borda fina como a lateral da
 ##     caçamba) e se cabe o corpo lá.
+##  6. obstáculo fino com piso do outro lado (lateral da caçamba, mureta, barreira): devolve
+##     também "over", onde o corpo pousa ao passar por cima dele.
 ## Devolve {} se não há borda escalável. Números na ficha (climb_profile.gd).
 ## Carregado por caminho (preload), sem class_name.
 
@@ -22,7 +24,7 @@ static var last_reason := ""
 
 ## `feet` = pé do corpo (base da cápsula); `facing` = direção horizontal (normalizada).
 ## Retorna {"face": Vector3, "normal": Vector3, "lip": Vector3, "hands": {"L": Vector3, "R": Vector3},
-## "stand": Vector3, "height": float (quina acima do chão)}.
+## "stand": Vector3, "over": Vector3 (ou INF: não dá para passar por cima), "height": float (quina acima do chão)}.
 static func find(space: PhysicsDirectSpaceState3D, feet: Vector3, facing: Vector3, profile: ClimbProfile,
 		radius: float, body_height: float, mask: int, exclude: Array[RID]) -> Dictionary:
 	var wall := {}
@@ -46,11 +48,17 @@ static func find(space: PhysicsDirectSpaceState3D, feet: Vector3, facing: Vector
 		return _fail("sem topo acima de min_height")
 	var lip := Vector3.INF
 	var stand := Vector3.ZERO
+	var over := Vector3.INF
 	for candidate: Vector3 in candidates:
+		over = _check_over(space, candidate, facing, feet, profile, radius, body_height, mask, exclude)
 		var reason: Variant = _check_top(space, candidate, facing, feet, profile, radius, body_height, mask, exclude)
 		if reason is Vector3:
 			lip = candidate
 			stand = reason
+			break
+		if over != Vector3.INF:
+			lip = candidate
+			stand = Vector3.INF
 			break
 		last_reason = String(reason)
 	if lip == Vector3.INF:
@@ -67,7 +75,7 @@ static func find(space: PhysicsDirectSpaceState3D, feet: Vector3, facing: Vector
 				break
 		hands[hand] = hand_lip
 	last_reason = ""
-	return {"face": face, "normal": wall.normal, "lip": lip, "hands": hands, "stand": stand,
+	return {"face": face, "normal": wall.normal, "lip": lip, "hands": hands, "stand": stand, "over": over,
 		"height": lip.y - ground_y}
 
 
@@ -98,9 +106,44 @@ static func _check_top(space: PhysicsDirectSpaceState3D, lip: Vector3, facing: V
 	var stand_hit := _down(space, lip + facing * (radius + profile.stand_inset), lip.y + 0.4, lip.y - profile.step_down, mask, exclude)
 	if stand_hit.is_empty() or (stand_hit.normal as Vector3).y < profile.top_min_normal_y:
 		return "sem onde pisar"
-	if not _room(space, stand_hit.position, radius, body_height, profile.room_lift, mask, exclude):
+	if not room(space, stand_hit.position, radius, body_height, profile.room_lift, mask, exclude):
 		return "não cabe em cima"
 	return stand_hit.position
+
+
+## Dá para passar por cima do obstáculo que começa em `lip`? Ele é fino, do outro lado há piso onde
+## o corpo cabe, e o caminho por cima está livre. Devolve onde pousar, ou Vector3.INF.
+static func _check_over(space: PhysicsDirectSpaceState3D, lip: Vector3, facing: Vector3, feet: Vector3,
+		profile: ClimbProfile, radius: float, body_height: float, mask: int, exclude: Array[RID]) -> Vector3:
+	if lip.y - feet.y > profile.reach:
+		return Vector3.INF
+	var depth := profile.lip_step
+	while depth <= profile.thin:
+		var top := _down(space, lip + facing * depth, lip.y + 0.3, lip.y - profile.thin_drop, mask, exclude)
+		if top.is_empty():
+			break
+		depth += profile.lip_step
+	if depth > profile.thin:
+		return Vector3.INF
+	for gap: float in profile.far_gaps:
+		var at := lip + facing * (depth + radius + gap)
+		var ground := _down(space, at, lip.y, lip.y - profile.far_drop, mask, exclude)
+		if ground.is_empty() or (ground.normal as Vector3).y < profile.top_min_normal_y:
+			continue
+		if not room(space, ground.position, radius, body_height, profile.room_lift, mask, exclude):
+			continue
+		# O corpo encolhido passa por cima do obstáculo até lá.
+		var ball := SphereShape3D.new()
+		ball.radius = radius * 0.9
+		var query := PhysicsShapeQueryParameters3D.new()
+		query.shape = ball
+		query.collision_mask = mask
+		query.exclude = exclude
+		query.transform.origin = Vector3(feet.x, lip.y + radius + 0.1, feet.z)
+		query.motion = Vector3(at.x, lip.y + radius + 0.1, at.z) - query.transform.origin
+		if space.cast_motion(query)[0] >= 1.0:
+			return ground.position
+	return Vector3.INF
 
 
 ## Varre de fora para dentro ao longo de `facing`, a partir de `face`, com um raio de cima a cada
@@ -130,7 +173,8 @@ static func _fail(reason: String) -> Dictionary:
 	return {}
 
 
-static func _room(space: PhysicsDirectSpaceState3D, stand: Vector3, radius: float, body_height: float,
+## O corpo de pé cabe em `stand`?
+static func room(space: PhysicsDirectSpaceState3D, stand: Vector3, radius: float, body_height: float,
 		lift: float, mask: int, exclude: Array[RID]) -> bool:
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = radius

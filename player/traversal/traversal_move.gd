@@ -9,18 +9,19 @@ extends Resource
 ## start_at <= contact_at <= land_at <= release_at <= duração do clipe.
 ## Carregada pelo caminho (sem class_name).
 
-const KINDS := ["up", "down", "hang"]
+const KINDS := ["up", "over", "down", "hang"]
 
 ## Nome do movimento (registro e testes).
 @export var id := ""
-## up: sobe numa borda à frente. down: desce de uma borda à frente para o piso de baixo. hang:
+## up: sobe numa borda à frente. over: apoia a mão no topo de um obstáculo fino e passa o corpo
+## por cima, até o piso do outro lado. down: desce de uma borda à frente para o piso de baixo. hang:
 ## vira de costas para o vazio, se pendura na borda e solta (o resto é queda).
-@export_enum("up", "down", "hang") var kind := "up"
+@export_enum("up", "over", "down", "hang") var kind := "up"
 ## Ação no conjunto de animações (humanoid.tres) com a captura, com root_motion "traverse".
 @export var action := ""
 
 @export_group("Quando vale")
-## Altura da borda acima dos pés (up) ou profundidade da descida (down, hang), em m.
+## Altura da borda acima dos pés (up, over) ou profundidade da descida (down, hang), em m.
 @export var min_height := 0.9
 @export var max_height := 1.5
 ## Acima desta velocidade (m/s) não vale (descendo correndo, o herói pula da borda).
@@ -31,11 +32,11 @@ const KINDS := ["up", "down", "hang"]
 @export_group("Tempo do clipe (s)")
 ## Começa a tocar daqui (pula a parte parada do começo da captura).
 @export var start_at := 0.0
-## up, hang: as mãos encostam na quina. down: os pés saem da borda.
+## up, over, hang: as mãos encostam na quina. down: os pés saem da borda.
 @export var contact_at := 0.0
-## up, hang: as mãos soltam a quina. down: não usado.
+## up, over, hang: as mãos soltam a quina. down: não usado.
 @export var hands_off_at := 0.0
-## Os pés pisam no topo (up) ou no chão de baixo (down). hang: igual ao release_at.
+## Os pés pisam no topo (up), no piso do outro lado (over) ou no chão de baixo (down). hang: igual ao release_at.
 @export var land_at := 0.0
 ## Devolve o controle: daqui o herói já anda, e a captura se mistura com a locomoção.
 @export var release_at := 0.0

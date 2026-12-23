@@ -9,6 +9,9 @@ extends RefCounted
 ##   superfície real antes de começar) e os pés se apoiam nela até passar da quina;
 ## - descendo, o corpo nunca passa da altura em que estava e, de `contact_at` a `land_at`, cai
 ##   com a gravidade do jogo: a captura toca no ritmo que faz o pé chegar ao chão junto;
+## - passando por cima, a mão mais baixa da captura fica presa na quina e o corpo gira em volta
+##   dela; ao soltar, cai até os pés acharem o piso do outro lado (mais alto ou mais baixo que o
+##   de saída: a pose agacha e levanta em cima dele);
 ## - pendurando, o corpo gira com a captura, as mãos chegam na quina no contato e o corpo desce
 ##   por fora da face; ao soltar, a física assume (queda e pouso normais);
 ## - em `release_at` o controle volta: os pés do herói passam a ser os pés da pose (a folga da
@@ -40,6 +43,10 @@ const RETREAT_SPREAD := 4
 ## De onde o raio até a face sai (m para fora) e velocidade (m/s) com que o pé larga a face.
 const FACE_REACH := 1.2
 const FOOT_LEAVE_SPEED := 2.0
+## Passando por cima: folga (m) entre a sola e o topo do obstáculo.
+const FOOT_OVER := 0.12
+## Passando por cima: o braço de apoio estica este tanto (m) a mais, para a coxa não raspar no topo.
+const VAULT_LIFT := 0.07
 ## Descendo: queda mais curta que isto (s) não dá tempo de ler o movimento.
 const MIN_FALL := 0.2
 ## Descendo: tempo (s do clipe) para o pé de apoio soltar a beira.
@@ -70,6 +77,8 @@ var _edge_y := 0.0
 var _support := "L"
 var _fall_rate := 1.0
 var _lip := Vector3.ZERO
+## Onde o corpo de pé cabe no fim (up, over).
+var _stand := Vector3.ZERO
 var done := false
 ## No fim, quanto o corpo andou ao passar os pés para baixo da pose (no mundo): o modelo volta
 ## essa distância para nada pular na tela, e a folga some enquanto a pose se mistura com a
@@ -88,7 +97,8 @@ func start(player: Player, move_def: TraversalMove, clip: MoveClip, facing: Vect
 	_basis = Basis(Vector3.UP.cross(facing).normalized(), Vector3.UP, facing)
 	_time = move.start_at
 	_start_path = _clip.at(_clip.path, move.start_at)
-	_into = _basis.z if move.kind == "up" else -_basis.z
+	_into = -_basis.z if move.kind == "hang" else _basis.z
+	_stand = targets.get("stand", Vector3.ZERO)
 	var ankle := profile.ankle_lift
 	var contact := move.contact_at
 	var land := move.land_at
@@ -115,6 +125,11 @@ func start(player: Player, move_def: TraversalMove, clip: MoveClip, facing: Vect
 		var ahead := maxf(0.0, lip.z + _profile.foot_inset - (_path(land).z + _at_contact.z + feet.z))
 		_at_land = Vector3(_at_contact.x, dy, _at_contact.z + ahead)
 		_measure_retreat()
+	elif move.kind == "over":
+		_lip = targets.lip
+		_surface_y = _stand.y
+		_support = "L" if _clip.at(_clip.palm_l, contact).y < _clip.at(_clip.palm_r, contact).y else "R"
+		_hands = {_support: targets.hands[_support]}
 	elif move.kind == "hang":
 		_start_path.y = 0.0
 		_hands = targets.hands
@@ -173,6 +188,8 @@ func _rate_at(time: float) -> float:
 func _track(time: float) -> Vector3:
 	if move.kind == "down":
 		return _descent(time)
+	if move.kind == "over":
+		return _vault(time)
 	# Contato logo no começo (já pendurado na captura): o alinhamento com a borda acontece no
 	# tempo de jogo (align_time), para o corpo não teleportar até ela.
 	var aligned := 1.0
@@ -197,6 +214,31 @@ func _descent(time: float) -> Vector3:
 	var from := Vector3(_path(move.contact_at).x, _lowest(move.contact_at), _path(move.contact_at).z + _at_contact.z)
 	var to := _path(move.land_at) + _at_land
 	return Vector3(lerpf(from.x, to.x, air), lerpf(from.y, to.y, air * air), lerpf(from.z, to.z, air))
+
+
+## Passar por cima: do chão até a mão chegar na quina; preso nela enquanto a captura gira em volta
+## da mão; solto, segue até o piso do outro lado sem o pé entrar nele.
+func _vault(time: float) -> Vector3:
+	var off := move.hands_off_at
+	if time < move.contact_at:
+		var a := (time - move.start_at) / maxf(move.contact_at - move.start_at, 0.001)
+		return _around_hand(move.contact_at) * smoothstep(0.0, 1.0, a)
+	if time < off:
+		return _around_hand(time)
+	var from := _around_hand(off)
+	var stand := _local(_stand)
+	var floor_y := stand.y + _profile.ankle_lift
+	var air := clampf((time - off) / maxf(move.land_at - off, 0.001), 0.0, 1.0)
+	var down := minf(from.y, floor_y - _clip.low_foot(move.land_at).y)
+	var y := maxf(lerpf(from.y, down, air * air), floor_y - _clip.low_foot(time).y)
+	return Vector3(0.0, y, lerpf(from.z, stand.z - _feet_mid(move.land_at).z, air))
+
+
+## Onde o corpo fica para a palma de apoio estar na quina no instante `time`.
+func _around_hand(time: float) -> Vector3:
+	var palm := _clip.at(_clip.palm_l if _support == "L" else _clip.palm_r, time)
+	var lip := _local(_lip)
+	return Vector3(0.0, lip.y - palm.y + VAULT_LIFT, lip.z - palm.z)
 
 
 ## Menor altura do caminho entre o começo do movimento e `time` (nunca acima do herói de pé).
@@ -307,7 +349,13 @@ func _ik(delta: float) -> void:
 	var position := _origin + _basis * _track(_time)
 	for side: String in ["L", "R"]:
 		var foot := position + _basis * _foot(side, _time)
-		if move.kind != "down":
+		if move.kind == "over":
+			# As pernas passam por cima do topo, nunca por dentro dele.
+			var top := LedgeFinder.surface_below(space, foot, _lip.y + 0.3, _lip.y - 0.1, GameConfig.LAYER_SOLID, exclude)
+			if top != Vector3.INF:
+				foot.y = maxf(foot.y, top.y + FOOT_OVER)
+			feet[side] = foot
+		elif move.kind != "down":
 			# Na face, o pé encosta nela; passou da quina, solta aos poucos.
 			_foot_back[side] = maxf(_behind_face(space, foot, FOOT_CLEAR), float(_foot_back[side]) - FOOT_LEAVE_SPEED * delta)
 			foot -= _into * float(_foot_back[side])
@@ -317,7 +365,7 @@ func _ik(delta: float) -> void:
 		var hit := LedgeFinder.surface_below(space, foot, _surface_y + 0.35, _surface_y - 0.35, GameConfig.LAYER_SOLID, exclude)
 		if hit != Vector3.INF:
 			var planted := hit + Vector3.UP * _profile.ankle_lift
-			feet[side] = foot.lerp(planted, plant) if move.kind == "up" else planted
+			feet[side] = planted if move.kind == "down" else foot.lerp(planted, plant)
 	p._animator.set_feet(feet, plant if move.kind == "down" else smoothstep(0.0, 1.0, _played / maxf(move.blend_in, 0.01)))
 
 
@@ -337,6 +385,10 @@ func _release() -> void:
 	var floor_hit := LedgeFinder.surface_below(space, mid, _surface_y + 0.4, _surface_y - 0.4, GameConfig.LAYER_SOLID, exclude)
 	if floor_hit == Vector3.INF:
 		floor_hit = Vector3(position.x, _surface_y, position.z)
+	# Encostado demais na borda (lateral da caçamba), a física empurraria o corpo para fora dela:
+	# o herói fica onde foi conferido que ele cabe, e o modelo chega lá junto com a folga.
+	if move.kind != "down" and not LedgeFinder.room(space, floor_hit, GameConfig.PLAYER_RADIUS, GameConfig.PLAYER_HEIGHT, _profile.room_lift, GameConfig.LAYER_SOLID, exclude):
+		floor_hit = _stand
 	p.global_position = floor_hit + Vector3.UP * 0.02
 	gap = position - p.global_position
 	p.reset_physics_interpolation()
