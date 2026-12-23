@@ -1,9 +1,14 @@
 extends RefCounted
 ## Toca um movimento de travessia (ficha traversal_move.gd) dobrando o caminho da captura até a
 ## borda real (motion warping):
-## - até `contact_at`, o corpo se alinha com a borda (mão na quina ao subir, pé na beira ao descer);
-## - de `contact_at` a `land_at`, a subida/descida da captura é esticada ou encolhida para o pé
-##   chegar exatamente no topo (ou no chão) real em `land_at`;
+## - até `contact_at`, o corpo se alinha com a borda (mão na quina ao subir; ao descer, o pé de
+##   apoio fica plantado na beira enquanto o outro sai dela);
+## - subindo, de `contact_at` a `land_at` a subida da captura é esticada ou encolhida para o pé
+##   chegar exatamente no topo real em `land_at`;
+## - subindo, nada atravessa a face: o corpo recua o que joelho e bacia pedirem (medido na
+##   superfície real antes de começar) e os pés se apoiam nela até passar da quina;
+## - descendo, o corpo nunca passa da altura em que estava e, de `contact_at` a `land_at`, cai
+##   com a gravidade do jogo: a captura toca no ritmo que faz o pé chegar ao chão junto;
 ## - em `release_at` o controle volta: os pés do herói passam a ser os pés da pose (a folga da
 ##   pose agachada vira um deslocamento do modelo que some enquanto ele levanta), e a captura se
 ##   mistura com a locomoção. Dá para subir de novo, andar ou descer no mesmo instante.
@@ -19,6 +24,21 @@ const LedgeFinder := preload("res://player/climb/ledge_finder.gd")
 const HAND_EASE := 0.2
 ## No contato, o corpo sobe no máximo isto (m) para as mãos da captura chegarem na quina.
 const MAX_LIFT := 0.3
+## Subindo: distância (m) que cada parte do corpo guarda da face (do osso até a pele/sola).
+const HIPS_CLEAR := 0.17
+const KNEE_CLEAR := 0.08
+const FOOT_CLEAR := 0.13
+## Subindo: recuo máximo do corpo (m); mais que isto a mão não alcança a quina.
+const MAX_RETREAT := 0.5
+## O recuo começa e termina espalhado por estes quadros da captura.
+const RETREAT_SPREAD := 4
+## De onde o raio até a face sai (m para fora) e velocidade (m/s) com que o pé larga a face.
+const FACE_REACH := 1.2
+const FOOT_LEAVE_SPEED := 2.0
+## Descendo: queda mais curta que isto (s) não dá tempo de ler o movimento.
+const MIN_FALL := 0.2
+## Descendo: tempo (s do clipe) para o pé de apoio soltar a beira.
+const FOOT_RELEASE := 0.08
 
 var move: TraversalMove
 var _clip: MoveClip
@@ -34,7 +54,14 @@ var _start_path := Vector3.ZERO
 var _at_contact := Vector3.ZERO
 var _at_land := Vector3.ZERO
 var _hands := {}
+## Subindo: recuo do corpo (m, para trás) por quadro da captura, e o de cada pé agora.
+var _retreat := PackedFloat32Array()
+var _foot_back := {"L": 0.0, "R": 0.0}
 var _surface_y := 0.0
+## Descendo: altura da beira, pé que fica nela até o contato ("L"/"R") e ritmo da captura no ar.
+var _edge_y := 0.0
+var _support := "L"
+var _fall_rate := 1.0
 var _lip := Vector3.ZERO
 var done := false
 ## No fim, quanto o corpo andou ao passar os pés para baixo da pose (no mundo): o modelo volta
@@ -79,16 +106,22 @@ func start(player: Player, move_def: TraversalMove, clip: MoveClip, facing: Vect
 		var dy := stand.y + ankle - (_path(land).y + low.y)
 		var ahead := maxf(0.0, lip.z + _profile.foot_inset - (_path(land).z + _at_contact.z + feet.z))
 		_at_land = Vector3(_at_contact.x, dy, _at_contact.z + ahead)
+		_measure_retreat()
 	else:
+		# Altura contada do herói de pé (quadro 0 da captura), não da pose agachada do start_at.
+		_start_path.y = 0.0
 		var edge := _local(targets.edge)
 		var ground := _local(targets.ground)
 		_surface_y = (targets.ground as Vector3).y
-		# Saída: os pés da captura deixam o chão exatamente na beira real.
-		var feet := _feet_mid(contact)
-		_at_contact = Vector3(0.0, 0.0, edge.z - (_path(contact).z + feet.z))
+		_edge_y = (targets.edge as Vector3).y
+		# Saída: o pé de apoio (o de trás) solta exatamente na beira real.
+		_support = "L" if _clip.at(_clip.foot_l, contact).z < _clip.at(_clip.foot_r, contact).z else "R"
+		_at_contact = Vector3(0.0, 0.0, edge.z - (_path(contact).z + _foot(_support, contact).z))
+		# Chegada: o meio dos pés no ponto de pouso conferido por quem chamou.
 		var low := _clip.low_foot(land)
-		var dy := ground.y + ankle - (_path(land).y + low.y)
-		_at_land = Vector3(0.0, dy, _at_contact.z)
+		_at_land = Vector3(0.0, ground.y + ankle - (_path(land).y + low.y), ground.z - (_path(land).z + _feet_mid(land).z))
+		var drop := _lowest(contact) - (_path(land).y + _at_land.y)
+		_fall_rate = (land - contact) / maxf(sqrt(2.0 * maxf(drop, 0.0) / GameConfig.GRAVITY), MIN_FALL)
 	p.basis = Basis.looking_at(facing)
 	p._facing = facing
 	p.velocity = Vector3.ZERO
@@ -100,17 +133,64 @@ func start(player: Player, move_def: TraversalMove, clip: MoveClip, facing: Vect
 ## Um quadro do movimento. Devolve true no quadro em que o controle volta ao herói.
 func update(delta: float) -> bool:
 	_played += delta
-	_time = minf(_time + delta * move.rate, _clip.length)
-	p.global_position = _origin + _basis * (_path(_time) + _correction(_time))
-	_ik()
+	var rate := _rate_at(_time)
+	_time = minf(_time + delta * rate, _clip.length)
+	p._animator.set_rate(_rate_at(_time))
+	p.global_position = _origin + _basis * _track(_time)
+	_ik(delta)
 	if _time >= move.release_at or _time >= _clip.length:
 		_release()
 		return true
 	return false
 
 
-## Correção do caminho da captura no instante `time`: alinha até o contato, estica a subida (ou
-## a descida) do contato à chegada, e depois fica.
+## Ritmo da captura no instante `time`: o da ficha; caindo, o que dura a queda de verdade.
+func _rate_at(time: float) -> float:
+	return _fall_rate if move.kind == "down" and time >= move.contact_at and time < move.land_at else move.rate
+
+
+## Onde o corpo está (espaço do herói, desde o começo) no instante `time`.
+func _track(time: float) -> Vector3:
+	if move.kind == "down":
+		return _descent(time)
+	# Contato logo no começo (já pendurado na captura): o alinhamento com a borda acontece no
+	# tempo de jogo (align_time), para o corpo não teleportar até ela.
+	var aligned := 1.0
+	if move.contact_at - move.start_at < move.align_time * move.rate:
+		aligned = smoothstep(0.0, 1.0, _played / maxf(move.align_time, 0.001))
+	return _path(time) + _correction(time) - _at_contact * (1.0 - aligned) + Vector3.FORWARD * _retreat_at(time) * aligned
+
+
+## Descida: até o contato o corpo só pode baixar (o impulso para cima da captura fica de fora);
+## no ar, cai acelerando com a gravidade e avança em velocidade constante; depois, a captura
+## amortece no chão.
+func _descent(time: float) -> Vector3:
+	var at := _path(time)
+	if time <= move.contact_at:
+		var a := smoothstep(0.0, 1.0, (time - move.start_at) / maxf(move.contact_at - move.start_at, 0.001))
+		# A altura da captura entra junto com a mistura da pose (senão o corpo cai de um quadro para o outro).
+		var bent := smoothstep(0.0, 1.0, _played / maxf(move.blend_in, 0.01))
+		return Vector3(at.x, _lowest(time) * bent, at.z + _at_contact.z * a)
+	if time >= move.land_at:
+		return at + _at_land
+	var air := (time - move.contact_at) / (move.land_at - move.contact_at)
+	var from := Vector3(_path(move.contact_at).x, _lowest(move.contact_at), _path(move.contact_at).z + _at_contact.z)
+	var to := _path(move.land_at) + _at_land
+	return Vector3(lerpf(from.x, to.x, air), lerpf(from.y, to.y, air * air), lerpf(from.z, to.z, air))
+
+
+## Menor altura do caminho entre o começo do movimento e `time` (nunca acima do herói de pé).
+func _lowest(time: float) -> float:
+	var lowest := 0.0
+	var t := move.start_at
+	while t < time:
+		lowest = minf(lowest, _path(t).y)
+		t += 1.0 / _clip.fps
+	return minf(lowest, _path(time).y)
+
+
+## Correção do caminho de uma subida no instante `time`: alinha até o contato, estica do contato
+## à chegada, e depois fica.
 func _correction(time: float) -> Vector3:
 	var contact := move.contact_at
 	var land := move.land_at
@@ -120,21 +200,63 @@ func _correction(time: float) -> Vector3:
 	elif time <= contact:
 		fix = _at_contact * smoothstep(0.0, 1.0, (time - move.start_at) / maxf(contact - move.start_at, 0.001))
 	else:
-		# Entre contato e chegada: anda junto com a subida/descida da própria captura.
+		# Entre contato e chegada: anda junto com a subida da própria captura.
 		var from := _path(contact).y
 		var to := _path(land).y
 		var w := clampf((_path(time).y - from) / (to - from), 0.0, 1.0) if absf(to - from) > 0.05 else (time - contact) / (land - contact)
 		fix = _at_contact.lerp(_at_land, smoothstep(0.0, 1.0, w))
-	# Contato logo no começo (já pendurado na captura): o alinhamento com a borda acontece no
-	# tempo de jogo (align_time), para o corpo não teleportar até ela.
-	if contact - move.start_at < move.align_time * move.rate:
-		var a := smoothstep(0.0, 1.0, _played / maxf(move.align_time, 0.001))
-		fix -= _at_contact * (1.0 - a)
 	return fix
 
 
+## Quanto o corpo precisa recuar, em cada quadro da captura, para joelhos e bacia passarem por
+## fora da face que está de verdade na frente (porta, janela, para-lama, muro).
+func _measure_retreat() -> void:
+	var space := p.get_world_3d().direct_space_state
+	var needed := PackedFloat32Array()
+	for frame in _clip.path.size():
+		var time := frame / _clip.fps
+		var body := _path(time) + _correction(time)
+		var back := 0.0
+		if time < move.land_at:
+			for part: Array in [[_clip.hips, HIPS_CLEAR], [_clip.knee_l, KNEE_CLEAR], [_clip.knee_r, KNEE_CLEAR]]:
+				back = maxf(back, _behind_face(space, _origin + _basis * (body + _clip.at(part[0], time)), part[1]))
+		needed.append(minf(back, MAX_RETREAT))
+	# O pior dos quadros vizinhos, depois a média deles: nunca menos que o preciso, sem tranco.
+	var widest := _windowed(needed, func(a: float, b: float) -> float: return maxf(a, b))
+	_retreat = _windowed(widest, func(a: float, b: float) -> float: return a + b)
+	for frame in _retreat.size():
+		_retreat[frame] /= RETREAT_SPREAD * 2 + 1
+
+
+func _windowed(values: PackedFloat32Array, join: Callable) -> PackedFloat32Array:
+	var out := PackedFloat32Array()
+	for i in values.size():
+		var total := 0.0
+		for k in range(i - RETREAT_SPREAD, i + RETREAT_SPREAD + 1):
+			total = join.call(total, values[clampi(k, 0, values.size() - 1)])
+		out.append(total)
+	return out
+
+
+func _retreat_at(time: float) -> float:
+	var f := clampf(time, 0.0, _clip.length) * _clip.fps
+	var i := mini(int(f), _retreat.size() - 1)
+	return lerpf(_retreat[i], _retreat[mini(i + 1, _retreat.size() - 1)], f - i)
+
+
+## Quanto `at` tem de voltar para trás para ficar a `clear` da face que está na altura dele (0 =
+## já está por fora). Piso e topo não contam: só face em pé.
+func _behind_face(space: PhysicsDirectSpaceState3D, at: Vector3, clear: float) -> float:
+	var ahead := _basis.z
+	var query := PhysicsRayQueryParameters3D.create(at - ahead * FACE_REACH, at + ahead * clear, GameConfig.LAYER_SOLID, [p.get_rid()])
+	var hit := space.intersect_ray(query)
+	if hit.is_empty() or absf((hit.normal as Vector3).y) > 0.7:
+		return 0.0
+	return ahead.dot(at - (hit.position as Vector3)) + clear
+
+
 ## Mãos na quina (subindo) e pés no piso (perto da chegada), pelos instantes da ficha.
-func _ik() -> void:
+func _ik(delta: float) -> void:
 	if move.kind == "up":
 		# A mão vai para a quina junto com a mistura da pose (ou chegando no contato) e solta
 		# devagar: braço sem estalo.
@@ -146,20 +268,32 @@ func _ik() -> void:
 		for side: String in _hands:
 			targets[side] = (_hands[side] as Vector3) - _basis.z * _profile.wrist_back + Vector3.UP * _profile.wrist_lift
 		p._animator.set_hands(targets, grip)
+	elif _time < move.contact_at + FOOT_RELEASE:
+		# Descendo: o pé de apoio não sai da beira enquanto o outro passa dela.
+		var hold := smoothstep(0.0, 1.0, _played / maxf(move.blend_in, 0.01)) * (1.0 - smoothstep(move.contact_at, move.contact_at + FOOT_RELEASE, _time))
+		var at := _origin + _basis * (_track(_time) + _foot(_support, _time))
+		p._animator.set_feet({_support: Vector3(at.x, _edge_y + _profile.ankle_lift, at.z)}, hold)
+		return
 	var plant := smoothstep(move.land_at - 0.15, move.land_at, _time)
-	if plant < 0.01:
+	if plant < 0.01 and move.kind == "down":
 		p._animator.set_feet({}, 0.0)
 		return
 	var space := p.get_world_3d().direct_space_state
 	var exclude: Array[RID] = [p.get_rid()]
 	var feet := {}
-	var position := _origin + _basis * (_path(_time) + _correction(_time))
+	var position := _origin + _basis * _track(_time)
 	for side: String in ["L", "R"]:
-		var foot := position + _basis * _clip.at(_clip.foot_l if side == "L" else _clip.foot_r, _time)
+		var foot := position + _basis * _foot(side, _time)
+		if move.kind == "up":
+			# Na face, o pé encosta nela; passou da quina, solta aos poucos.
+			_foot_back[side] = maxf(_behind_face(space, foot, FOOT_CLEAR), float(_foot_back[side]) - FOOT_LEAVE_SPEED * delta)
+			foot -= _basis.z * float(_foot_back[side])
+			feet[side] = foot
 		var hit := LedgeFinder.surface_below(space, foot, _surface_y + 0.35, _surface_y - 0.35, GameConfig.LAYER_SOLID, exclude)
 		if hit != Vector3.INF:
-			feet[side] = hit + Vector3.UP * _profile.ankle_lift
-	p._animator.set_feet(feet, plant)
+			var planted := hit + Vector3.UP * _profile.ankle_lift
+			feet[side] = foot.lerp(planted, plant) if move.kind == "up" else planted
+	p._animator.set_feet(feet, plant if move.kind == "down" else smoothstep(0.0, 1.0, _played / maxf(move.blend_in, 0.01)))
 
 
 ## Controle de volta: os pés do herói vão para baixo da pose (no piso); `gap` guarda quanto o
@@ -184,6 +318,11 @@ func _release() -> void:
 ## Caminho da captura desde o começo do movimento, no espaço do herói.
 func _path(time: float) -> Vector3:
 	return _clip.at(_clip.path, time) - _start_path
+
+
+## Pé `side` ("L"/"R") na pose parada (espaço do herói).
+func _foot(side: String, time: float) -> Vector3:
+	return _clip.at(_clip.foot_l if side == "L" else _clip.foot_r, time)
 
 
 ## Meio dos pés na pose parada (espaço do herói).

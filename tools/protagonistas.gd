@@ -10,6 +10,7 @@ extends SceneTree
 ##
 ## godot --headless --path . -s tools/protagonistas.gd -- <pasta modular_women com os .glb>
 
+const LegsOnPelvis := preload("res://tools/pernas_na_bacia.gd")
 const OUT := "res://assets/characters/looks/"
 const WOMAN := "res://assets/characters/Woman.scn"
 const WOMAN_SOURCE := "res://assets/characters/Woman_Casual.glb"
@@ -180,6 +181,7 @@ func _make_woman() -> void:
 		var parent := skeleton.get_bone_parent(bone)
 		skeleton.set_bone_rest(bone, (fixed[parent].affine_inverse() if parent != -1 else Transform3D.IDENTITY) * fixed[bone])
 	skeleton.reset_bone_poses()
+	LegsOnPelvis.fix_skeleton(skeleton)
 	armature.transform = Transform3D.IDENTITY
 	for node in woman.find_children("*", "MeshInstance3D", true, false):
 		var mesh_node := node as MeshInstance3D

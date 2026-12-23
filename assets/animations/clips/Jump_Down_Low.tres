@@ -7,3 +7,4 @@ script = ExtResource("1_w1u3s")
 source = "Jump Down Low.fbx"
 clip = "Jump_Down_Low"
 root_motion = "traverse"
+on_platform = true

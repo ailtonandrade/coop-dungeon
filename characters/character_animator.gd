@@ -19,7 +19,11 @@ const WALK_MAX_PLAYBACK := 2.1
 const WALK_MAX_SPEED := 2.2
 
 ## Ação e clipe tocando agora.
-var current := ""
+var current := "":
+	set(value):
+		current = value
+		if _arm_steady:
+			_arm_steady.airborne = value in AIR_ACTIONS
 var clip := ""
 var speed := 1.0
 ## Sobe a cada recomeço, para os clientes saberem que é um golpe novo e não o mesmo.
@@ -33,9 +37,13 @@ const HitReactScript := preload("res://characters/hit_react.gd")
 var _hit_react: HitReactScript
 const FeelScript := preload("res://characters/locomotion_feel.gd")
 var _feel: Node
+const ArmSteadyScript := preload("res://characters/arm_steady.gd")
+var _arm_steady: ArmSteadyScript
+## Ações no ar: os braços não trocam de balanço de vez (ArmSteady).
+const AIR_ACTIONS := ["jump", "jump_run", "fall"]
 
 
-## Pés no chão (IK) e tronco com peso: só para quem a câmera acompanha de perto (heróis).
+## Pés no chão (IK), tronco com peso e braços firmes no ar: só para quem a câmera acompanha de perto (heróis).
 func enable_feel(collision_mask: int) -> void:
 	if _feel or _hit_react == null:
 		return
@@ -47,6 +55,16 @@ func enable_feel(collision_mask: int) -> void:
 	# Antes do tranco do golpe (que vem por cima).
 	skeleton.add_child(_feel)
 	skeleton.move_child(_feel, _hit_react.get_index())
+	_arm_steady = ArmSteadyScript.new()
+	_arm_steady.setup(skeleton)
+	skeleton.add_child(_arm_steady)
+	skeleton.move_child(_arm_steady, _feel.get_index())
+
+
+## Arma comprida na mão: no ar, as duas mãos continuam nela.
+func set_two_handed(on: bool) -> void:
+	if _arm_steady:
+		_arm_steady.two_handed = on
 
 
 func _init(model: Node, anim_set: Dictionary) -> void:
@@ -124,6 +142,13 @@ func play_from(action: String, from: float, rate := 1.0, blend := DEFAULT_BLEND)
 	play(action, _anim.get_animation(found).length / maxf(rate, 0.01), true, blend)
 	_anim.seek(clampf(from, 0.0, _anim.get_animation(found).length), true)
 	return true
+
+
+## Muda o ritmo da ação que está tocando, sem recomeçar.
+func set_rate(rate: float) -> void:
+	if clip and absf(rate - speed) > 0.01:
+		speed = rate
+		_anim.play(clip, -1.0, rate)
 
 
 ## Instante (s) em que o pé sai do chão no clipe de pulo (o importador marca; 0 se não marcou).

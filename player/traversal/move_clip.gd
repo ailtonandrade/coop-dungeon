@@ -1,7 +1,7 @@
 extends RefCounted
 ## Medidas de uma captura de travessia para um corpo: a cada quadro, o caminho do corpo (root_path
 ## que o importador tirou do clipe) e onde ficam palmas e pés na pose parada no lugar, tudo no
-## espaço do herói (x = lado, y = cima, z = frente; m; origem nos pés do herói no começo).
+## espaço do herói (joelhos e bacia também, para não atravessarem a parede; x = lado, y = cima, z = frente; m; origem nos pés do herói no começo).
 ## Calculado uma vez por captura e corpo (cache); o MoveRunner usa para dobrar o caminho até a
 ## borda real. Carregada pelo caminho (sem class_name).
 
@@ -17,6 +17,9 @@ var palm_l := PackedVector3Array()
 var palm_r := PackedVector3Array()
 var foot_l := PackedVector3Array()
 var foot_r := PackedVector3Array()
+var knee_l := PackedVector3Array()
+var knee_r := PackedVector3Array()
+var hips := PackedVector3Array()
 
 static var _cache := {}
 
@@ -47,6 +50,9 @@ func _measure(animation: Animation, skeleton: Skeleton3D, to_hero: Transform3D) 
 		palm_r.append(to_hero * ClipPose.palm(skeleton, pose, "R"))
 		foot_l.append(to_hero * ClipPose.bone(skeleton, pose, "Foot.L"))
 		foot_r.append(to_hero * ClipPose.bone(skeleton, pose, "Foot.R"))
+		knee_l.append(to_hero * ClipPose.bone(skeleton, pose, "LowerLeg.L"))
+		knee_r.append(to_hero * ClipPose.bone(skeleton, pose, "LowerLeg.R"))
+		hips.append(to_hero * ClipPose.bone(skeleton, pose, "Body"))
 
 
 func valid() -> bool:

@@ -15,6 +15,16 @@ const MoveClip := preload("res://player/traversal/move_clip.gd")
 const MoveRunner := preload("res://player/traversal/move_runner.gd")
 const TraversalMove := preload("res://player/traversal/traversal_move.gd")
 const MOVES_DIR := "res://player/traversal/moves/"
+## Descida: a beira é procurada até EDGE_NEAR (m) à frente, ou o que o herói anda em EDGE_TIME (s).
+const EDGE_NEAR := 0.15
+const EDGE_TIME := 0.08
+const EDGE_STEP := 0.04
+## Onde pousar (m depois da beira), do melhor para o que couber: longe o bastante para o corpo não
+## raspar na lateral, perto o bastante para um vão estreito.
+const LANDING_OUT := [0.6, 0.75, 0.9, 0.5, 0.4]
+const MAX_DESCENT := 4.0
+## Folga (m) embaixo do corpo ao conferir o caminho (piso torto não conta como obstáculo).
+const BODY_CLEARANCE := 0.12
 var _profile := preload("res://player/climb/default.tres") as ClimbProfile
 ## Fichas de movimento (carregadas uma vez).
 static var _moves: Array[TraversalMove] = []
@@ -59,43 +69,62 @@ func try_mantle() -> bool:
 
 
 ## Descer: andando para fora de uma borda (o piso à frente some), escolhe a ficha "down" que
-## cabe na altura da descida. Correndo acima do limite da ficha, não desce: o herói pula da borda.
+## cabe na altura da descida. Só desce se o corpo inteiro passa pela saída e cabe onde pousa:
+## de frente para uma parede (o teto do carro, visto do capô) não é beira. Correndo acima do
+## limite da ficha, não desce: o herói pula da borda.
 func try_descend(dir: Vector3) -> bool:
 	if dir.length_squared() < 0.25 or p._facing.dot(dir.normalized()) < 0.7:
 		return false
 	var space := p.get_world_3d().direct_space_state
 	var forward := dir.normalized()
 	var feet := p.global_position
-	var exclude: Array[RID] = [p.get_rid()]
-	var reach := GameConfig.PLAYER_RADIUS + 0.35
+	var speed := Combat.flat(p.velocity).length()
+	# Quanto antes da beira o movimento começa: o passo que ele daria nesse instante.
+	var reach := maxf(EDGE_NEAR, speed * EDGE_TIME)
 	# Piso ainda no mesmo nível logo à frente: não é beira (um raio só, quase todo quadro).
-	if LedgeFinder.surface_below(space, feet + forward * reach, feet.y + 0.3, feet.y - Player.STEP_HEIGHT, GameConfig.LAYER_SOLID, exclude) != Vector3.INF:
+	if _floor_at(space, feet + forward * reach, feet.y) != Vector3.INF:
 		return false
-	# A beira: anda à frente até o piso sumir (descer mais que um degrau).
-	var edge := Vector3.INF
-	var step := 0.05
-	var at := 0.0
-	while at <= reach:
-		var hit := LedgeFinder.surface_below(space, feet + forward * at, feet.y + 0.3, feet.y - Player.STEP_HEIGHT, GameConfig.LAYER_SOLID, exclude)
-		if hit == Vector3.INF:
-			edge = feet + forward * maxf(at - step, 0.0)
-			break
-		at += step
-	if edge == Vector3.INF:
-		return false
-	var below := LedgeFinder.surface_below(space, edge + forward * 0.4, feet.y, feet.y - 4.0, GameConfig.LAYER_SOLID, exclude)
-	if below == Vector3.INF:
-		return false
-	var move := _pick("down", feet.y - below.y, Combat.flat(p.velocity).length())
-	if move == null:
-		return false
-	# O chão onde a captura pousa: a beira mais o avanço que ela faz no ar.
-	var clip := _clip_of(move)
-	var flight := (clip.at(clip.path, move.land_at) - clip.at(clip.path, move.contact_at)).z
-	var ground := LedgeFinder.surface_below(space, edge + forward * maxf(flight, 0.3), feet.y, feet.y - 4.0, GameConfig.LAYER_SOLID, exclude)
-	if ground == Vector3.INF or not move.fits(feet.y - ground.y, 0.0):
-		ground = below
-	return _begin(move, forward, {"edge": Vector3(edge.x, feet.y, edge.z), "ground": ground})
+	# A beira: o último ponto antes de o piso sumir (descer mais que um degrau).
+	var edge := feet
+	var at := EDGE_STEP
+	while at < reach and _floor_at(space, feet + forward * at, feet.y) != Vector3.INF:
+		edge = feet + forward * at
+		at += EDGE_STEP
+	for out: float in LANDING_OUT:
+		var ground := _landing(space, feet, Vector3(edge.x, feet.y, edge.z) + forward * out)
+		if ground == Vector3.INF:
+			continue
+		var move := _pick("down", feet.y - ground.y, speed)
+		if move:
+			return _begin(move, forward, {"edge": Vector3(edge.x, feet.y, edge.z), "ground": ground})
+	return false
+
+
+## Piso na altura dos pés (até um degrau de diferença) em `at`, ou Vector3.INF.
+func _floor_at(space: PhysicsDirectSpaceState3D, at: Vector3, feet_y: float) -> Vector3:
+	return LedgeFinder.surface_below(space, at, feet_y + 0.3, feet_y - Player.STEP_HEIGHT, GameConfig.LAYER_SOLID, [p.get_rid()])
+
+
+## Chão embaixo de `over` (na altura dos pés) se o corpo inteiro chega até lá: sai na horizontal
+## e desce reto sem encostar em nada. Vector3.INF se algo está no caminho.
+func _landing(space: PhysicsDirectSpaceState3D, feet: Vector3, over: Vector3) -> Vector3:
+	var ground := LedgeFinder.surface_below(space, over, feet.y, feet.y - MAX_DESCENT, GameConfig.LAYER_SOLID, [p.get_rid()])
+	if ground == Vector3.INF:
+		return ground
+	var body := CapsuleShape3D.new()
+	body.radius = GameConfig.PLAYER_RADIUS * 0.95
+	body.height = GameConfig.PLAYER_HEIGHT
+	var query := PhysicsShapeQueryParameters3D.new()
+	query.shape = body
+	query.collision_mask = GameConfig.LAYER_SOLID
+	query.exclude = [p.get_rid()]
+	var lift := Vector3.UP * (body.height * 0.5 + BODY_CLEARANCE)
+	for leg: Array in [[feet, over], [over, ground]]:
+		query.transform = Transform3D(Basis.IDENTITY, (leg[0] as Vector3) + lift)
+		query.motion = (leg[1] as Vector3) - (leg[0] as Vector3)
+		if space.cast_motion(query)[0] < 1.0:
+			return Vector3.INF
+	return ground
 
 
 ## Primeira ficha do tipo `kind` que vale para a altura e a velocidade, com a captura no corpo.

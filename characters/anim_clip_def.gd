@@ -24,6 +24,10 @@ const ROOT_MOTION_MODES := ["none", "ground", "land", "extract", "traverse"]
 ##   (lado, cima, frente) vira `root_path` e o clipe fica no lugar; o jogo dobra esse caminho até
 ##   os pontos de contato da borda (motion warping, player/traversal/).
 @export_enum("none", "ground", "land", "extract", "traverse") var root_motion := "none"
+## Travessia gravada começando em pé em cima de alguma coisa (a plataforma do estúdio): a altura
+## dela sai do clipe, para o pé começar no piso. Sem isto, o corpo aparece essa altura acima do
+## chão e as pernas esticam.
+@export var on_platform := false
 ## Virada: o giro da bacia vira giro do corpo (os pés ficam plantados durante a virada).
 @export var root_yaw := false
 ## Também gera uma cópia espelhada (esquerda <-> direita) com este nome no jogo (ex.: a virada

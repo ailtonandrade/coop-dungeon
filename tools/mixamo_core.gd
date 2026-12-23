@@ -18,6 +18,7 @@ extends RefCounted
 ##
 ## Carregado por caminho (preload/load), sem class_name.
 
+const ClipPose := preload("res://characters/clip_pose.gd")
 const FPS := 30.0
 
 ## Nosso osso -> osso da Mixamo (sem o prefixo "mixamorig").
@@ -174,7 +175,7 @@ func build(files: Array, target_model: String, out_path: String) -> int:
 			_keep_drift = def.root_yaw or def.root_motion == "traverse"
 			var made := _retarget(source, game_name)
 			if def.root_motion != "none":
-				_apply_root_motion(made, def.root_motion)
+				_apply_root_motion(made, def.root_motion, def.on_platform)
 			if def.root_yaw:
 				_extract_root_yaw(made)
 			if library.has_animation(game_name):
@@ -448,7 +449,7 @@ func _retarget(source: Animation, game_name: String) -> Animation:
 
 
 ## Aplica o root_motion da ficha (ground, land, extract; ver anim_clip_def.gd) ao clipe já transferido.
-func _apply_root_motion(anim: Animation, mode: String) -> void:
+func _apply_root_motion(anim: Animation, mode: String, on_platform := false) -> void:
 	var body_track := _position_track(anim, "Body")
 	if body_track == -1 or anim.track_get_key_count(body_track) < 2:
 		return
@@ -516,7 +517,7 @@ func _apply_root_motion(anim: Animation, mode: String) -> void:
 				path.append(anim.position_track_interpolate(body_track, minf(frame / FPS, anim.length)) - first)
 			anim.set_meta("root_path", path)
 			anim.set_meta("root_motion_fps", FPS)
-			_shift_followers_3d(anim, body_track, followers, first)
+			_shift_followers_3d(anim, body_track, followers, first - Vector3.UP * (_platform_height(anim) if on_platform else 0.0))
 		"extract":
 			var curve := PackedFloat32Array()
 			var frames := maxi(1, ceili(anim.length * FPS))
@@ -525,6 +526,17 @@ func _apply_root_motion(anim: Animation, mode: String) -> void:
 			anim.set_meta("root_motion", curve)
 			anim.set_meta("root_motion_fps", FPS)
 			_shift_followers(anim, body_track, followers, func(y: float) -> float: return first.y - y)
+
+
+## Altura (m) em que o pé mais baixo começa o clipe, acima de onde ele fica no corpo em pé.
+func _platform_height(anim: Animation) -> float:
+	var pose := ClipPose.globals_at(_tgt, anim, 0.0)
+	var height := INF
+	for side: String in ["L", "R"]:
+		var foot := _tgt.find_bone("Foot." + side)
+		if foot != -1:
+			height = minf(height, pose[foot].origin.y - _tgt.get_bone_global_rest(foot).origin.y)
+	return height if height != INF else 0.0
 
 
 ## Virada (ficha com root_yaw ligado): tira do clipe o giro da bacia em torno do eixo vertical e o

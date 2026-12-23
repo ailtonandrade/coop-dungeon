@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://player/traversal/traversal_move.gd" id="1_mv"]
+
+[resource]
+script = ExtResource("1_mv")
+id = "descer_passo"
+kind = "down"
+action = "hop_down"
+min_height = 0.45
+max_height = 1.6
+max_speed = 4.5
+start_at = 1.5
+contact_at = 1.75
+land_at = 2.1
+release_at = 2.4
+rate = 1.25
+blend_in = 0.18
+blend_out = 0.25
+align_time = 0.15
+notes = "Jumping Down From 2 Feet Platform (Mixamo), sem o impulso para cima: entra com o pé direito já saindo (1,5 s); o esquerdo fica na beira até 1,7 s; queda com a gravidade do jogo até os dois pés no chão (2,1 s); amortece e devolve o controle (2,4 s)."

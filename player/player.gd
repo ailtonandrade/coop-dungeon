@@ -396,6 +396,7 @@ func _process(delta: float) -> void:
 
 
 func _blend_aim_arm(delta: float) -> void:
+	_animator.set_two_handed(holds_long_gun())
 	if _aim_arm_node == null:
 		return
 	_aim_arm_node.long_gun = holds_long_gun()
@@ -605,7 +606,8 @@ func _input_dir() -> Vector3:
 func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	var moving := dir.length_squared() > 0.0001
 	# Segurando o tiro, o braço fica esticado entre um disparo e outro (atira na cadência da arma).
-	var holding_fire := _input.is_pressed(InputService.Action.RANGED) and ranged_damage() > 0.0 and not building and not base_building
+	# Sem munição não: o gatilho só estala, a arma continua abaixada.
+	var holding_fire := _input.is_pressed(InputService.Action.RANGED) and ranged_damage() > 0.0 and has_ammo() and not building and not base_building
 	var aiming := _aim_dir != Vector3.ZERO or holding_fire
 	if holding_fire:
 		_shoot_pose = SHOOT_POSE_TIME
@@ -690,7 +692,9 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		_move = _move.move_toward(Vector3.ZERO, MOVE_DECEL * delta)
 	else:
 		_move = _move.move_toward(target, GameConfig.PLAYER_ACCEL * delta)
-	_arm_aim = (aiming or _shoot_pose > 0.0) and drawn_weapon == "ranged"
+	# Arma descarregada não sobe para a mira: ele olha para lá com ela abaixada.
+	var raised := aiming and (drawn_weapon != "ranged" or has_ammo())
+	_arm_aim = (raised or _shoot_pose > 0.0) and drawn_weapon == "ranged"
 	# Pose de queda só no ar de verdade (pulo, muro, buraco): um tropeço de degrau não conta.
 	if not grounded:
 		# Descendo, a pose de queda entra mesmo que o início do pulo não tenha acabado.
@@ -698,9 +702,9 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		if past_jump and _air_time > FALL_POSE_DELAY:
 			_animator.play("fall", 0.0, false, 0.2)
 		elif not _animator.is_playing(_jump_action) and _anim_lock == 0.0:
-			_play_locomotion(aiming)
+			_play_locomotion(raised)
 	elif _anim_lock == 0.0:
-		_play_locomotion(aiming)
+		_play_locomotion(raised)
 	return _move
 
 
@@ -1157,6 +1161,13 @@ func draw_weapon(slot: String) -> void:
 		return
 	drawn_weapon = slot
 	WeaponCarry.set_drawn(_model, slot)
+
+
+## A arma de longe tem o que atirar (a que não usa munição sempre tem).
+func has_ammo() -> bool:
+	var weapon: Variant = equipped("ranged")
+	var type := ItemDB.weapon_ammo(weapon) if weapon is Dictionary else ""
+	return type.is_empty() or int(inventory.ammo.get(type, 0)) > 0
 
 
 func _shoot_arrow() -> void:
