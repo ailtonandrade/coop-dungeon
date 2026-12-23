@@ -1,8 +1,14 @@
 class_name Enemy
 extends CharacterBody3D
 ## Inimigo básico com navegação. MELEE corre até o herói e bate; RANGED mantém
-## distância e atira. Todo ataque tem um tempo de preparo visível (fica vermelho)
-## para dar chance de rolar.
+## distância e atira. Todo ataque tem um tempo de preparo visível (a animação de preparo e o
+## nome acendendo em vermelho) para dar chance de rolar. O corpo fica sempre com a cor normal:
+## a gangue aparece só na cor do nome.
+##
+## Briga em grupo: no máximo MAX_MELEE_ATTACKERS batem ao mesmo tempo no mesmo herói; os
+## outros rodeiam a CIRCLE_RADIUS esperando a vez (e a vez vai rodando). Ninguém se amontoa
+## (afastam-se uns dos outros), quem leva dano chama os aliados por perto, e quem avista
+## alguém leva um instante para reagir.
 ## A IA roda só no host; nos clientes o inimigo mostra o estado replicado.
 ##
 ## No mundo aberto a criatura tem "casa" (o ponto do gerador dela): só persegue quem chega
@@ -19,23 +25,23 @@ enum State { CHASE, WINDUP, RECOVER, STAGGER, DEAD }
 
 const STATS := {
 	Kind.MELEE: {
-		"id": "punk", "xp": 12, "model": "res://assets/characters/Punk.glb", "tint": Color(0.3, 0.9, 0.2, 0.3), "scale": 1.1,
+		"id": "punk", "xp": 12, "model": "res://assets/characters/Punk.glb", "name_color": Color(0.55, 0.85, 0.4), "scale": 1.1,
 		"hp": 30.0, "speed": 3.4, "attack_range": 1.6, "windup": 0.5, "recover": 0.8,
 		"damage": 12.0, "knockback": 6.0, "attack": "punch", "anims": "humanoid",
 	},
 	Kind.RANGED: {
-		"id": "atirador", "xp": 14, "model": "res://assets/characters/Casual_Hoodie.glb", "tint": Color(0.7, 0.3, 1.0, 0.3), "scale": 1.0,
+		"id": "atirador", "xp": 14, "model": "res://assets/characters/Casual_Hoodie.glb", "name_color": Color(0.75, 0.6, 1.0), "scale": 1.0,
 		"hp": 20.0, "speed": 3.0, "attack_range": 10.0, "windup": 0.7, "recover": 1.6,
 		"damage": 10.0, "knockback": 3.0, "attack": "shoot", "anims": "humanoid",
 	},
 	Kind.CORRUPTED: {
-		"id": "corrompido", "xp": 18, "model": "res://assets/characters/Casual_2.glb", "tint": Color(0.9, 0.15, 0.1, 0.35), "scale": 1.05,
+		"id": "corrompido", "xp": 18, "model": "res://assets/characters/Casual_2.glb", "name_color": Color(1.0, 0.45, 0.3), "scale": 1.05,
 		"hp": 22.0, "speed": 5.0, "attack_range": 1.5, "windup": 0.3, "recover": 0.5,
 		"damage": 9.0, "knockback": 4.0, "attack": "punch", "anims": "zombie",
 		"chip": Color(1.0, 0.1, 0.05),
 	},
 	Kind.ANDROID: {
-		"id": "androide", "xp": 26, "model": "res://assets/characters/Swat.glb", "tint": Color(0.55, 0.62, 0.72, 0.55), "scale": 1.08,
+		"id": "androide", "xp": 26, "model": "res://assets/characters/Swat.glb", "name_color": Color(0.65, 0.8, 0.95), "scale": 1.08,
 		"hp": 48.0, "speed": 2.5, "attack_range": 11.0, "windup": 0.9, "recover": 1.3,
 		"damage": 13.0, "knockback": 3.0, "attack": "shoot", "anims": "humanoid",
 		"ranged": true, "eyes": Color(1.0, 0.08, 0.05), "chip": Color(1.0, 0.08, 0.05), "laser": Color(1.0, 0.15, 0.1),
@@ -54,7 +60,29 @@ const PROVOKED_TIME := 10.0
 const PROVOKED_REACH := 45.0
 var _provoked := 0.0
 const TURN_SPEED := 12.0
-const WINDUP_TINT := Color(1.0, 0.15, 0.1, 0.55)
+## Cor do nome enquanto prepara o golpe (o aviso para rolar).
+const WINDUP_NAME_COLOR := Color(1.0, 0.2, 0.12)
+## Nome em cima da cabeça: tamanho (px em 1080p), altura (m, antes da escala) e até onde aparece.
+const NAME_PX := 15.0
+const NAME_HEIGHT := 2.05
+const NAME_DISTANCE := 20.0
+## Clarão curto quando apanha (o único brilho no corpo).
+const HIT_FLASH := Color(1.0, 1.0, 1.0, 0.35)
+const HIT_FLASH_TIME := 0.06
+## Briga em grupo (ver o topo do arquivo).
+const MAX_MELEE_ATTACKERS := 2
+const CIRCLE_RADIUS := 3.4
+## Velocidade (rad/s) com que quem espera a vez anda em volta do herói.
+const CIRCLE_DRIFT := 0.35
+## Depois de bater, espera isso antes de pedir a vez de novo (os outros entram).
+const TOKEN_COOLDOWN := 1.2
+const SEPARATION_RADIUS := 1.3
+const SEPARATION_PUSH := 2.2
+## Quem leva dano chama os aliados até essa distância.
+const ALERT_RADIUS := 14.0
+## Avistou alguém: tempo (s) até começar a agir.
+const REACTION_TIME := Vector2(0.25, 0.6)
+const REACTION_SKIP_DIST := 4.0
 const NET_SMOOTHING := 18.0
 const NET_SNAP_DISTANCE := 3.0
 
@@ -75,7 +103,11 @@ var _facing := Vector3.FORWARD
 var _knockback := Vector3.ZERO
 var _model: Node3D
 var _animator: CharacterAnimator
-var _tint: StandardMaterial3D
+var _name_label: Label3D
+## Tem a vez de bater no alvo (briga em grupo).
+var _engaged := false
+var _token_cooldown := 0.0
+var _reaction := 0.0
 var _agent: NavigationAgent3D
 var _net_pos := Vector3.ZERO
 var _net_yaw := 0.0
@@ -125,8 +157,7 @@ func _ready() -> void:
 		_add_eyes(pivot, _stats.eyes)
 	elif _stats.has("chip"):
 		_add_chip(pivot, _stats.chip)
-	_tint = Combat.overlay_material(_stats.tint)
-	Combat.set_overlay(_model, _tint)
+	_add_name(pivot)
 	# Conjunto de animação pela ficha (characters/anims/<id>.tres).
 	_animator = CharacterAnimator.new(_model, AnimSets.get_set(_stats.anims))
 	# Motion matching também nos inimigos (o banco é compartilhado por tipo de corpo).
@@ -135,6 +166,19 @@ func _ready() -> void:
 	health.max_hp = _stats.hp
 	add_child(health)
 	health.died.connect(_on_died)
+
+
+## Nome da criatura em cima da cabeça, na cor da gangue (some longe ou atrás de parede).
+func _add_name(pivot: Node3D) -> void:
+	_name_label = WorldText.make(Txt.t(String(GameConfig.CREATURES.get(_stats.id, _stats.id))), NAME_PX, _stats.name_color)
+	(_name_label as WorldText).max_distance = NAME_DISTANCE
+	_name_label.position = Vector3(0.0, NAME_HEIGHT, 0.0)
+	pivot.add_child(_name_label)
+
+
+func _show_windup(on: bool) -> void:
+	if _name_label:
+		_name_label.modulate = WINDUP_NAME_COLOR if on else (_stats.name_color as Color)
 
 
 ## Androide: dois olhos vermelhos acesos no capacete.
@@ -178,6 +222,7 @@ func take_hit(amount: float, knockback := Vector3.ZERO, ranged := false) -> void
 	if state == State.DEAD or not health.take_hit(amount):
 		return
 	_provoked = PROVOKED_TIME
+	_alert_allies()
 	# Número, faísca e som em todas as máquinas (o golpe que mata também mostra o número).
 	_broadcast("fx_hit", [amount, knockback.length() >= HEAVY_KNOCKBACK, ranged, Combat.flat(knockback)])
 	_knockback = Combat.flat(knockback)
@@ -186,6 +231,7 @@ func take_hit(amount: float, knockback := Vector3.ZERO, ranged := false) -> void
 	# Apanhar interrompe o ataque em preparo.
 	state = State.STAGGER
 	_timer = STAGGER_TIME
+	_show_windup(false)
 	_animator.react(knockback, _facing, knockback.length() >= HEAVY_KNOCKBACK, STAGGER_TIME)
 
 
@@ -228,7 +274,7 @@ func fx_alert() -> void:
 
 
 func fx_flash() -> void:
-	Combat.flash(_model, Color(1.0, 1.0, 1.0, 0.8), _tint, 0.08)
+	Combat.flash(_model, HIT_FLASH, null, HIT_FLASH_TIME)
 
 
 func _process(delta: float) -> void:
@@ -252,12 +298,19 @@ func _physics_process(delta: float) -> void:
 		_retarget -= delta
 		if _retarget <= 0.0 or _target == null or not is_instance_valid(_target) or not _target.is_targetable():
 			var had_target := _target != null and is_instance_valid(_target)
+			var previous := _target if had_target else null
 			_target = _find_target()
 			_retarget = 0.5
+			if _target and not had_target:
+				_reaction = randf_range(REACTION_TIME.x, REACTION_TIME.y)
+			# Trocou de alvo (ou perdeu): a vez de bater era no outro.
+			if _target != previous:
+				_release_token()
 			# Corrompido avistou alguém: grito de chip queimado.
 			if _target and not had_target and kind == Kind.CORRUPTED:
 				_broadcast("fx_alert", [])
 		_timer -= delta
+		_token_cooldown = maxf(_token_cooldown - delta, 0.0)
 		match state:
 			State.CHASE:
 				desired = _chase()
@@ -268,10 +321,16 @@ func _physics_process(delta: float) -> void:
 				desired = _recover_move()
 				if _timer <= 0.0:
 					state = State.CHASE
+					# Bateu: passa a vez para quem está esperando.
+					if _engaged:
+						_release_token()
+						_token_cooldown = TOKEN_COOLDOWN
 			State.STAGGER:
 				if _timer <= 0.0:
 					state = State.CHASE
 
+	if desired != Vector3.ZERO:
+		desired += _separation()
 	velocity.x = desired.x + _knockback.x
 	velocity.z = desired.z + _knockback.z
 	velocity.y = 0.0 if is_on_floor() else velocity.y - GameConfig.GRAVITY * delta
@@ -321,17 +380,82 @@ func _chase() -> Vector3:
 	var dist := to.length()
 	if dist > 0.01:
 		_facing = to / dist
+	# Acabou de avistar de longe: encara o alvo antes de agir (colado nele, reage na hora).
+	if dist < REACTION_SKIP_DIST:
+		_reaction = 0.0
+	if _reaction > 0.0:
+		_reaction -= get_physics_process_delta_time()
+		return Vector3.ZERO
 
-	if kind == Kind.RANGED or _stats.get("ranged", false):
+	if _is_ranged():
 		if dist < RANGED_MIN_DIST:
 			return -_facing * _stats.speed * 0.8
 		if dist <= _stats.attack_range and _has_line_of_sight():
 			_begin_windup()
 			return Vector3.ZERO
-	elif dist <= _stats.attack_range:
+		return _nav_velocity(_target.global_position)
+	if not _engaged and _token_cooldown <= 0.0:
+		_engaged = _attackers_on(_target) < MAX_MELEE_ATTACKERS
+	if not _engaged:
+		return _circle(to, dist)
+	if dist <= _stats.attack_range:
 		_begin_windup()
 		return Vector3.ZERO
 	return _nav_velocity(_target.global_position)
+
+
+func _is_ranged() -> bool:
+	return kind == Kind.RANGED or _stats.get("ranged", false)
+
+
+## Esperando a vez: anda em volta do herói a CIRCLE_RADIUS, olhando para ele. Perto demais
+## recua; longe, chega pelo caminho da navegação.
+func _circle(to: Vector3, dist: float) -> Vector3:
+	if dist > CIRCLE_RADIUS + 3.0:
+		return _nav_velocity(_target.global_position)
+	var away := -to / maxf(dist, 0.01)
+	var spot := _target.global_position + away.rotated(Vector3.UP, CIRCLE_DRIFT * _strafe_side) * CIRCLE_RADIUS
+	var move := Combat.flat(spot - global_position)
+	if move.length() < 0.3:
+		return Vector3.ZERO
+	return move.normalized() * minf(_stats.speed * 0.55, move.length() * 2.0)
+
+
+## Quantos outros (corpo a corpo) têm a vez de bater em `target` agora.
+func _attackers_on(target: Player) -> int:
+	var count := 0
+	for other: Enemy in get_tree().get_nodes_in_group("enemies"):
+		if other != self and other._engaged and other._target == target:
+			count += 1
+	return count
+
+
+func _release_token() -> void:
+	_engaged = false
+
+
+## Afasta de aliados muito perto (não se amontoam nem atravessam).
+func _separation() -> Vector3:
+	var push := Vector3.ZERO
+	for other: Enemy in get_tree().get_nodes_in_group("enemies"):
+		if other == self:
+			continue
+		var gap := Combat.flat(global_position - other.global_position)
+		var d2 := gap.length_squared()
+		if d2 < SEPARATION_RADIUS * SEPARATION_RADIUS and d2 > 0.0001:
+			var d := sqrt(d2)
+			push += gap / d * (1.0 - d / SEPARATION_RADIUS)
+	return push * SEPARATION_PUSH
+
+
+## Levou dano: aliados por perto que ainda não estão brigando entram na briga.
+func _alert_allies() -> void:
+	for other: Enemy in get_tree().get_nodes_in_group("enemies"):
+		if other == self or other.state == State.DEAD or other._provoked > 0.0:
+			continue
+		if other.global_position.distance_squared_to(global_position) <= ALERT_RADIUS * ALERT_RADIUS:
+			other._provoked = PROVOKED_TIME
+			other._retarget = 0.0
 
 
 ## Sem alvo: volta para casa e, chegando, recupera a vida.
@@ -356,7 +480,7 @@ func _nav_velocity(target: Vector3) -> Vector3:
 
 ## Atirador entre tiros: anda de lado em volta do alvo, sempre olhando para ele.
 func _recover_move() -> Vector3:
-	if not (kind == Kind.RANGED or _stats.get("ranged", false)) or _target == null or _timer < 0.2:
+	if not _is_ranged() or _target == null or _timer < 0.2:
 		return Vector3.ZERO
 	var to := Combat.flat(_target.global_position - global_position)
 	if to.length() < 0.01:
@@ -368,7 +492,7 @@ func _recover_move() -> Vector3:
 func _begin_windup() -> void:
 	state = State.WINDUP
 	_timer = _stats.windup
-	Combat.set_overlay(_model, Combat.overlay_material(WINDUP_TINT))
+	_show_windup(true)
 	_animator.play(_stats.attack, _stats.windup + 0.2, true)
 
 
@@ -376,7 +500,7 @@ func _strike() -> void:
 	state = State.RECOVER
 	_timer = _stats.recover
 	_strafe_side = -1.0 if randf() < 0.5 else 1.0
-	Combat.set_overlay(_model, _tint)
+	_show_windup(false)
 	if kind == Kind.MELEE:
 		for body in Combat.query_arc(self, _facing, _stats.attack_range + 0.4, 100.0, GameConfig.LAYER_PLAYERS):
 			body.take_hit(_stats.damage, _facing * _stats.knockback)
@@ -440,7 +564,10 @@ func _become_dead() -> void:
 	collision_layer = 0
 	collision_mask = GameConfig.LAYER_SOLID
 	remove_from_group("enemies")
-	Combat.set_overlay(_model, _tint)
+	_engaged = false
+	_show_windup(false)
+	if _name_label:
+		_name_label.visible = false
 
 
 ## Rede
@@ -464,7 +591,5 @@ func apply_net_state(s: Array) -> void:
 	state = new_state
 	if state == State.DEAD:
 		_become_dead()
-	elif state == State.WINDUP:
-		Combat.set_overlay(_model, Combat.overlay_material(WINDUP_TINT))
 	else:
-		Combat.set_overlay(_model, _tint)
+		_show_windup(state == State.WINDUP)
