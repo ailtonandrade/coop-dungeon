@@ -138,7 +138,16 @@ const TURN180_ALIGN := -0.55
 const TURN180_MIN_SPEED := 1.6
 ## Mistura curta na entrada: com mistura longa as pernas do trote e da virada se somam e o pé desliza.
 const TURN180_BLEND := 0.04
+## O comando para trás vale contra a direção do corpo em qualquer momento dos últimos
+## TURN180_MEMORY segundos: um toquinho para o lado logo antes (que já gira o corpo uns 80°)
+## não transforma a inversão num giro comum, que patina.
+const TURN180_MEMORY := 0.3
+## Caminho curto para o lado contrário ao do clipe (só há a virada para um lado): até este ângulo
+## o giro do clipe é espelhado; acima, gira pelo lado do clipe.
+const TURN180_MIRROR_MAX := deg_to_rad(150.0)
 var _turning := false
+## Direções recentes do corpo: [[segundos atrás, direção], ...] (TURN180_MEMORY).
+var _facing_trail: Array = []
 var _turn_t := 0.0
 var _turn_action := ""
 var _turn_scale := 1.0
@@ -452,6 +461,7 @@ func _physics_process(delta: float) -> void:
 	# Golpe, esquiva, escalada ou queda interrompem a meia-volta.
 	if state != State.NORMAL:
 		_turning = false
+		_facing_trail.clear()
 	match state:
 		State.NORMAL:
 			desired = _update_normal(delta, dir)
@@ -575,7 +585,9 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	if _turning:
 		return _update_turn(delta, dir)
 	if _should_turn180(dir, aiming):
+		_facing_trail.clear()
 		return _start_turn180(dir)
+	_remember_facing(delta)
 	# Mirando, o herói olha para a mira; senão, para onde anda.
 	if _aim_dir != Vector3.ZERO:
 		_facing = _aim_dir
@@ -662,32 +674,70 @@ func _should_turn180(dir: Vector3, aiming: bool) -> bool:
 	if aiming or building or base_building or not is_on_floor() or dir.length_squared() < 0.25:
 		return false
 	var speed := Combat.flat(_move).length()
-	if speed < TURN180_MIN_SPEED or dir.normalized().dot(_facing) > TURN180_ALIGN:
+	if speed < TURN180_MIN_SPEED or _most_opposite(dir.normalized()) > TURN180_ALIGN:
 		return false
 	return _animator.root_yaw_total(_turn_action_for(speed)) != 0.0
+
+
+## Guarda a direção do corpo deste quadro e esquece as mais velhas que TURN180_MEMORY.
+func _remember_facing(delta: float) -> void:
+	for sample: Array in _facing_trail:
+		sample[0] = float(sample[0]) + delta
+	_facing_trail = _facing_trail.filter(func(sample: Array) -> bool: return float(sample[0]) <= TURN180_MEMORY)
+	_facing_trail.append([0.0, _facing])
+
+
+## Cosseno entre `dir` e a direção do corpo mais oposta a ele (agora ou nos últimos instantes).
+func _most_opposite(dir: Vector3) -> float:
+	var lowest := dir.dot(_facing)
+	for sample: Array in _facing_trail:
+		lowest = minf(lowest, dir.dot(sample[1]))
+	return lowest
 
 
 func _turn_action_for(speed: float) -> String:
 	return "turn180" if speed > CharacterAnimator.WALK_MAX_SPEED else "turn180_walk"
 
 
-## Começa a meia-volta. O giro do clipe é escalado para terminar exatamente na direção pedida
-## (sempre para o lado em que o clipe gira).
+## Começa a meia-volta. Se o corpo já virou para o lado em que o clipe gira (um toquinho para o
+## lado antes), o clipe começa do ponto em que o giro gravado bate com o já virado e toca inteiro,
+## sem encolher (o pé de apoio fica plantado). Senão, o giro do clipe é escalado para terminar
+## exatamente na direção pedida.
 func _start_turn180(dir: Vector3) -> Vector3:
 	var speed := Combat.flat(_move).length()
 	_turn_action = _turn_action_for(speed)
-	_turn_from = _facing
 	_turn_to = dir.normalized()
 	var clip_turn := _animator.root_yaw_total(_turn_action)
-	var wanted := _turn_from.signed_angle_to(_turn_to, Vector3.UP)
-	if signf(wanted) != signf(clip_turn):
-		wanted += signf(clip_turn) * TAU
-	_turn_scale = wanted / clip_turn
+	var start := 0.0
+	var already := (-_turn_to).signed_angle_to(_facing, Vector3.UP)
+	if signf(already) == signf(clip_turn) and absf(already) < absf(clip_turn):
+		start = _yaw_time(_turn_action, already)
+	if start > 0.0:
+		# Começo virtual: de costas para o destino; o clipe já está `already` adiante.
+		_turn_from = -_turn_to
+		_turn_scale = 1.0
+	else:
+		_turn_from = _facing
+		var wanted := _turn_from.signed_angle_to(_turn_to, Vector3.UP)
+		if signf(wanted) != signf(clip_turn) and absf(wanted) > TURN180_MIRROR_MAX:
+			wanted += signf(clip_turn) * TAU
+		_turn_scale = wanted / clip_turn
 	_turn_speed_in = speed
-	_turn_t = 0.0
+	_turn_t = start
 	_turning = true
-	_animator.play_from(_turn_action, 0.0, 1.0, TURN180_BLEND)
+	_animator.play_from(_turn_action, start, 1.0, TURN180_BLEND)
 	return _update_turn(0.0, dir)
+
+
+## Instante do clipe de virada em que o giro gravado chega a `yaw` (rad, do mesmo lado do clipe).
+func _yaw_time(action: String, yaw: float) -> float:
+	var length := _animator.length(action)
+	var steps := 60
+	for i in steps + 1:
+		var t := length * i / steps
+		if absf(_animator.root_yaw(action, t)) >= absf(yaw):
+			return t
+	return length
 
 
 ## Durante a meia-volta o corpo gira e anda exatamente o que o clipe gravou (root_yaw e
@@ -702,7 +752,8 @@ func _update_turn(delta: float, dir: Vector3) -> Vector3:
 	var side := _turn_from.rotated(Vector3.UP, PI / 2.0)
 	var step := _animator.root_offset(_turn_action, _turn_t) - _animator.root_offset(_turn_action, before)
 	if delta > 0.0 and _animator.root_offset(_turn_action, length) != Vector2.ZERO:
-		_move = (side * step.x + _turn_from * step.y) / delta
+		# Giro espelhado (escala negativa): o passo de lado do clipe também vai para o outro lado.
+		_move = (side * step.x * signf(_turn_scale) + _turn_from * step.y) / delta
 	elif delta > 0.0:
 		var out_speed := dir.length() * move_speed() * _gait()
 		_move = _turn_from * _turn_speed_in * (1.0 - smoothstep(0.0, 0.45, u)) + _turn_to * out_speed * smoothstep(0.55, 1.0, u)

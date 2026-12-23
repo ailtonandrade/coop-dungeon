@@ -12,6 +12,7 @@ var _failed := false
 var _start := Vector3.ZERO
 var _cam_y := 0.0
 var _floor_y := 0.0
+var _saw_turn := false
 
 
 func _process(_delta: float) -> bool:
@@ -103,9 +104,26 @@ func _process(_delta: float) -> bool:
 			var cam_rise: float = _camera().global_position.y - _cam_y
 			_check(rise > 0.5, "câmera de cima, 2 no sofá: P1 pula (subiu %.2f m)" % rise)
 			_check(cam_rise < 0.1, "a câmera de cima não sobe junto com o pulo (câmera %.2f m, herói %.2f m)" % [cam_rise, rise])
+			# Meia-volta com um toquinho para o lado antes: correndo, toca o lado e logo puxa
+			# para trás. O toque já gira o corpo uns 80°; mesmo assim tem que tocar a virada
+			# (antes caía no giro comum, que patina).
+			_key(KEY_W, true)
+			_key(KEY_SHIFT, true)
+		SECOND + 290:
+			_key(KEY_W, false)
+			_key(KEY_D, true)
+		SECOND + 298:
+			_key(KEY_D, false)
+			_key(KEY_S, true)
+		SECOND + 330:
+			_key(KEY_S, false)
+			_key(KEY_SHIFT, false)
+			_check(_saw_turn, "toquinho para o lado e depois para trás: toca a meia-volta")
 			root.get_node("Settings").camera_mode = "iso"
 			print("CÂMERA: ", "FALHOU" if _failed else "OK")
 			quit(1 if _failed else 0)
+	if _frames > SECOND + 298 and _frames < SECOND + 330 and _p1() and _p1()._animator.current.begins_with("turn180"):
+		_saw_turn = true
 	return false
 
 
