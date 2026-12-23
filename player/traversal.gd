@@ -4,21 +4,26 @@ extends RefCounted
 ## muro, balançar) entrar aqui sem mexer no resto.
 
 var p: Player
-var _climb_from := Vector3.ZERO
-var _climb_to := Vector3.ZERO
-var _climb_wall := Vector3.ZERO
-var _climb_time := 0.4
+
+## Ferramenta de escalada: LedgeFinder acha a borda (face, quina real, uma quina por mão, onde
+## pisar) em qualquer superfície; a ficha (default.tres) guarda os números. Aqui fica só o movimento:
+## pendura, sobe no ritmo do clipe com o corpo encostado na face e as mãos presas na quina, passa
+## por cima.
+const LedgeFinder := preload("res://player/climb/ledge_finder.gd")
+const ClimbProfile := preload("res://player/climb/climb_profile.gd")
+var _profile := preload("res://player/climb/default.tres") as ClimbProfile
 ## Borda acima disto (m) usa a escalada alta (pendura e puxa); clipe tocado a 1/CLIMB_PLAYBACK.
 const CLIMB_HIGH := 1.0
 const CLIMB_PLAYBACK := 0.85
-## Distância de cada mão ao meio, na quina (m).
-const CLIMB_HAND_SPREAD := 0.2
 ## Salto até ficar pendurado na quina, quando a borda é mais alta que a subida do clipe (s).
 const GRAB_TIME := 0.3
-## Escala só bordas pelo menos tão altas acima do chão (m); abaixo disso o pulo passa por cima.
-const MANTLE_MIN_HEIGHT := 0.9
-## Topo mínimo (m, além do ponto onde a mão agarra) para ter onde pisar.
-const MANTLE_MIN_DEPTH := 0.3
+
+var _ledge := {}
+var _facing := Vector3.FORWARD
+var _climb_from := Vector3.ZERO
+var _climb_to := Vector3.ZERO
+var _glued := Vector3.ZERO
+var _climb_time := 0.4
 var _action := "climb"
 var _rise := 0.0
 var _scale := 1.0
@@ -30,64 +35,27 @@ func _init(player: Player) -> void:
 	p = player
 
 
-## Escalada: procura uma parede à frente, acha o topo dela com um raio de cima para
-## baixo e confere se cabe o herói lá em cima. Paredes altas demais não têm topo ao alcance.
+## Escalada: pergunta ao LedgeFinder se há uma borda escalável à frente e começa a subir.
 func try_mantle() -> bool:
 	var space := p.get_world_3d().direct_space_state
-	var wall := {}
-	for height: float in [1.2, 0.5]:
-		var from := p.global_position + Vector3.UP * height
-		var ray := PhysicsRayQueryParameters3D.create(from, from + p._facing * 0.8, GameConfig.LAYER_SOLID)
-		wall = space.intersect_ray(ray)
-		if not wall.is_empty():
-			break
-	if wall.is_empty() or absf(wall.normal.y) > 0.3:
+	var ledge := LedgeFinder.find(space, p.global_position, p._facing, _profile, GameConfig.PLAYER_RADIUS,
+			GameConfig.PLAYER_HEIGHT, GameConfig.LAYER_SOLID, [p.get_rid()])
+	if ledge.is_empty():
 		return false
-
-	var probe: Vector3 = wall.position + p._facing * 0.25
-	var top_ray := PhysicsRayQueryParameters3D.create(
-			Vector3(probe.x, p.global_position.y + GameConfig.MANTLE_REACH + 0.3, probe.z),
-			Vector3(probe.x, p.global_position.y + 0.3, probe.z), GameConfig.LAYER_SOLID)
-	var top := space.intersect_ray(top_ray)
-	if top.is_empty() or top.normal.y < 0.7:
-		return false
-	var ledge: Vector3 = top.position
-	if ledge.y - p.global_position.y > GameConfig.MANTLE_REACH:
-		return false
-	# Só escala o que precisa: coisa baixa (cone, caixote, meio-fio) o pulo já passa por cima.
-	var floor_ray := PhysicsRayQueryParameters3D.create(p.global_position + Vector3.UP * 0.2,
-			p.global_position + Vector3.DOWN * 3.0, GameConfig.LAYER_SOLID)
-	var ground := space.intersect_ray(floor_ray)
-	var ground_y: float = ground.position.y if not ground.is_empty() else p.global_position.y
-	if ledge.y - ground_y < MANTLE_MIN_HEIGHT:
-		return false
-	# E precisa de um topo para pisar: ponta de cone, poste ou grade fina não contam.
-	var deeper: Vector3 = probe + p._facing * MANTLE_MIN_DEPTH
-	var deep_ray := PhysicsRayQueryParameters3D.create(Vector3(deeper.x, ledge.y + 0.3, deeper.z),
-			Vector3(deeper.x, ledge.y - 0.15, deeper.z), GameConfig.LAYER_SOLID)
-	var deep := space.intersect_ray(deep_ray)
-	if deep.is_empty() or deep.normal.y < 0.7:
-		return false
-
-	var capsule := CapsuleShape3D.new()
-	capsule.radius = GameConfig.PLAYER_RADIUS
-	capsule.height = GameConfig.PLAYER_HEIGHT
-	var room := PhysicsShapeQueryParameters3D.new()
-	room.shape = capsule
-	room.transform = Transform3D(Basis.IDENTITY, ledge + Vector3.UP * (GameConfig.PLAYER_HEIGHT / 2.0 + 0.05))
-	room.collision_mask = GameConfig.LAYER_SOLID | GameConfig.LAYER_ENEMIES
-	if not space.intersect_shape(room, 1).is_empty():
-		return false
-
+	_ledge = ledge
+	# De frente para a face (perpendicular a ela), não para onde o controle apontava.
+	var normal: Vector3 = ledge.normal
+	_facing = Vector3(-normal.x, 0.0, -normal.z).normalized() if Vector2(normal.x, normal.z).length() > 0.3 else p._facing
+	p._facing = _facing
 	p.state = Player.State.CLIMBING
 	p._state_timer = 0.0
-	_climb_from = p.global_position
-	_climb_to = ledge + Vector3.UP * 0.02
-	# Cola o corpo na parede (as mãos alcançam a quina) antes de subir.
-	_climb_wall = Vector3(wall.position.x, p.global_position.y, wall.position.z) - p._facing * (GameConfig.PLAYER_RADIUS + 0.05)
 	p.velocity = Vector3.ZERO
 	p._move = Vector3.ZERO
-	var height := ledge.y - p.global_position.y
+	_climb_from = p.global_position
+	_climb_to = (ledge.stand as Vector3) + Vector3.UP * 0.02
+	_glued = _against_face((ledge.face as Vector3), _climb_from.y)
+	var lip: Vector3 = ledge.lip
+	var height := lip.y - p.global_position.y
 	# Borda alta: pula e agarra a quina, fica pendurado e sobe ("climb_hang"). Baixa: escala a
 	# parede direto ("climb_wall"). Sem esses clipes, os antigos ("climb_high"/"climb").
 	_action = ("climb_hang" if height > CLIMB_HIGH else "climb_wall")
@@ -102,7 +70,7 @@ func try_mantle() -> bool:
 	_hang_y = _climb_from.y
 	if _rise > 0.05:
 		if height > _rise:
-			_hang_y = ledge.y - _rise
+			_hang_y = lip.y - _rise
 			_grab_time = GRAB_TIME
 		else:
 			_scale = height / _rise
@@ -114,14 +82,15 @@ func try_mantle() -> bool:
 
 
 ## Fases: (borda alta) salta até ficar pendurado na quina -> sobe no ritmo do clipe (a cápsula
-## segue a curva de subida da captura) -> passa por cima e anda para cima da borda.
+## segue a curva de subida da captura, encostada na face) -> passa por cima e pisa no topo.
 func update_climb(delta: float) -> void:
 	p._state_timer += delta
+	p._facing = _facing
 	if _grab_time > 0.0:
 		var g := clampf(p._state_timer / _grab_time, 0.0, 1.0)
-		var jump := Vector3(_climb_wall.x, lerpf(_climb_from.y, _hang_y, ease(g, 0.5)), _climb_wall.z)
-		p.global_position = _climb_from.lerp(jump, smoothstep(0.0, 0.6, g))
-		p.global_position.y = jump.y
+		var y := lerpf(_climb_from.y, _hang_y, ease(g, 0.5))
+		var to := _follow_face(y)
+		p.global_position = Vector3(lerpf(_climb_from.x, to.x, smoothstep(0.0, 0.6, g)), y, lerpf(_climb_from.z, to.z, smoothstep(0.0, 0.6, g)))
 		_hold_hands(smoothstep(0.5, 1.0, g))
 		if g < 1.0:
 			return
@@ -132,30 +101,73 @@ func update_climb(delta: float) -> void:
 	var t := clampf(p._state_timer / _climb_time, 0.0, 1.0)
 	var grab := smoothstep(0.0, 0.15, t)
 	var forward := smoothstep(0.65, 1.0, t)
-	var base := _climb_from.lerp(_climb_wall, grab)
-	var pos := base.lerp(_climb_to, forward)
+	var y: float
 	var curve := p._animator.root_rise(_action, p._state_timer / CLIMB_PLAYBACK) if _rise > 0.05 else -1.0
 	if curve >= 0.0:
-		# Sobe como a bacia da captura; no fim, assenta na borda.
-		pos.y = lerpf(_climb_from.y + maxf(curve, 0.0) * _scale, _climb_to.y, forward)
+		# Sobe como a bacia da captura; no fim, assenta no topo.
+		y = lerpf(_climb_from.y + maxf(curve, 0.0) * _scale, _climb_to.y, forward)
 	else:
-		pos.y = lerpf(_climb_from.y, _climb_to.y, smoothstep(0.1, 0.7, t))
+		y = lerpf(_climb_from.y, _climb_to.y, smoothstep(0.1, 0.7, t))
+	# Encostado na face na altura em que o corpo está agora; no fim, anda para cima do topo.
+	var against := _follow_face(y)
+	var pos := _climb_from.lerp(against, grab).lerp(_climb_to, forward)
+	pos.y = y
 	p.global_position = pos
-	# Mãos agarradas na quina enquanto o corpo sobe; soltam quando ele passa por cima.
+	# Mãos presas na quina enquanto o corpo sobe; soltam quando ele passa por cima.
 	_hold_hands((1.0 if _rise > 0.05 and p._animator.has("climb_hang") else smoothstep(0.0, 0.12, t)) * (1.0 - smoothstep(0.72, 0.95, t)))
+	_plant_feet(smoothstep(_profile.feet_from, _profile.feet_full, t))
 	if t >= 1.0:
 		p.state = Player.State.NORMAL
 		p.velocity = Vector3.ZERO
 		p._animator.set_hands({}, 0.0)
+		p._animator.set_feet({}, 0.0)
 		# Termina de pé e parado em cima (não entra na pose de queda).
 		p._animator.play("idle", 0.0, true, 0.2)
 
 
-## Mãos presas na quina (IK), com peso `weight`.
+## Onde o corpo fica encostado na face com os pés na altura `feet_y`: mede a face com um raio do
+## peito (a face muda com a altura: porta saltada, cabine recuada). Sem face ali (já acima da
+## quina), fica onde estava.
+func _follow_face(feet_y: float) -> Vector3:
+	var space := p.get_world_3d().direct_space_state
+	var feet := Vector3(_glued.x, feet_y, _glued.z) - _facing * 0.3
+	var face := LedgeFinder.face_at(space, feet, _facing, _profile.glue_height, 0.3 + GameConfig.PLAYER_RADIUS + _profile.probe_distance,
+			GameConfig.LAYER_SOLID, [p.get_rid()])
+	# Só vale face aquém da quina: acima da borda o raio passa por cima e bateria em outra coisa
+	# lá dentro (a cabine atrás da caçamba).
+	if face != Vector3.INF and (face - (_ledge.lip as Vector3)).dot(_facing) < 0.05:
+		_glued = _against_face(face, feet_y)
+	return Vector3(_glued.x, feet_y, _glued.z)
+
+
+func _against_face(face: Vector3, feet_y: float) -> Vector3:
+	var at := face - _facing * (GameConfig.PLAYER_RADIUS + _profile.body_gap)
+	return Vector3(at.x, feet_y, at.z)
+
+
+## Pés pisando no topo depois da quina (IK), com peso `weight`: na reta final da subida ele está
+## agachado em cima, então os pés já apoiam (não ficam soltos no ar).
+func _plant_feet(weight: float) -> void:
+	if weight < 0.01:
+		return
+	var space := p.get_world_3d().direct_space_state
+	var side := Vector3.UP.cross(_facing).normalized()
+	var lip: Vector3 = _ledge.lip
+	var targets := {}
+	for foot: String in LedgeFinder.SIDES:
+		var at := lip + _facing * _profile.foot_inset + side * _profile.foot_spread * float(LedgeFinder.SIDES[foot])
+		var hit := LedgeFinder.surface_below(space, at, lip.y + 0.4, lip.y - _profile.step_down, GameConfig.LAYER_SOLID, [p.get_rid()])
+		if hit != Vector3.INF:
+			targets[foot] = hit + Vector3.UP * _profile.ankle_lift
+	p._animator.set_feet(targets, weight)
+
+
+## Mãos presas cada uma na sua quina (IK), com peso `weight`: a palma cobre a quina.
 func _hold_hands(weight: float) -> void:
-	var side := Vector3.UP.cross(p._facing).normalized()
-	var edge := Vector3(_climb_wall.x, _climb_to.y + 0.02, _climb_wall.z) + p._facing * (GameConfig.PLAYER_RADIUS + 0.08)
-	p._animator.set_hands({"L": edge + side * CLIMB_HAND_SPREAD, "R": edge - side * CLIMB_HAND_SPREAD}, weight)
+	var targets := {}
+	for side: String in _ledge.hands:
+		targets[side] = (_ledge.hands[side] as Vector3) - _facing * _profile.wrist_back + Vector3.UP * _profile.wrist_lift
+	p._animator.set_hands(targets, weight)
 
 
 ## Escada de alçapão / esgoto: desce (ou sobe) pela escada e sai do outro lado.

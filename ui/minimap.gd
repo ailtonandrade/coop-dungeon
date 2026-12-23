@@ -1,7 +1,8 @@
 class_name Minimap
 extends Control
-## Minimapa: uma câmera de cima (ortográfica) desenha o terreno num SubViewport,
-## e por cima vão os marcadores (heróis com a cor de cada um, inimigos em vermelho).
+## Minimapa: uma câmera de cima (ortográfica) desenha o terreno num SubViewport de tempos em
+## tempos (TERRAIN_REDRAW); a cada quadro essa imagem desliza e gira para a vista atual, então o
+## mapa anda liso sem desenhar o mundo de novo a cada quadro. Por cima vão os marcadores (heróis com a cor de cada um, inimigos em vermelho).
 ## Modo câmera (padrão): gira junto com a câmera, então o que está pra cima na tela está pra
 ## cima no mapa (na isométrica e na câmera atrás do herói). Modo fixo: norte pra cima.
 ## Segue o centro dos jogadores desta máquina, como a câmera principal.
@@ -15,13 +16,23 @@ const ENEMY_COLOR := Color(1.0, 0.25, 0.2)
 const QUEST_COLOR := Color(1.0, 0.8, 0.28)
 ## Largura da moldura de metal em volta do mapa.
 const FRAME := 9
+## O terreno é desenhado numa área este tanto maior que a mostrada: entre um desenho e outro a
+## imagem desliza e gira (a cada quadro) sem a borda vazia aparecer (√2 cobre o giro).
+const TERRAIN_PAD := 1.5
+## A cada quantos segundos o terreno é desenhado de novo, por qualidade gráfica (o mundo
+## desenhado de novo pesa; os marcadores e o deslize da imagem são a cada quadro).
+const TERRAIN_REDRAW := {"minima": 0.25, "baixa": 0.2, "media": 0.1, "alta": 0.05, "ultra": 0.05}
 
 var _viewport: SubViewport
 var _camera: Camera3D
+var _terrain: TextureRect
 var _markers: Control
 var _focus := Vector3.ZERO
 var _yaw := 0.0
 var _redraw_wait := 0.0
+## Onde e com que giro o terreno atual foi desenhado.
+var _drawn_focus := Vector3.ZERO
+var _drawn_yaw := 0.0
 
 
 func _ready() -> void:
@@ -29,22 +40,34 @@ func _ready() -> void:
 	size = Vector2(SIZE, SIZE)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
-	var container := SubViewportContainer.new()
-	container.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT, Control.PRESET_MODE_MINSIZE, FRAME)
-	container.stretch = true
-	container.modulate = Color(1, 1, 1, 0.85)
-	add_child(container)
+	var inner := SIZE - FRAME * 2
+	var drawn := roundi(inner * TERRAIN_PAD)
 	_viewport = SubViewport.new()
-	_viewport.size = Vector2i(SIZE - FRAME * 2, SIZE - FRAME * 2)
+	_viewport.size = Vector2i(drawn, drawn)
 	_viewport.positional_shadow_atlas_size = 0
 	_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
-	container.add_child(_viewport)
+	add_child(_viewport)
 	_camera = Camera3D.new()
 	_camera.projection = Camera3D.PROJECTION_ORTHOGONAL
-	_camera.size = RANGE
+	_camera.size = RANGE * TERRAIN_PAD
 	_camera.far = 200.0
 	_camera.cull_mask = WORLD_LAYER
 	_viewport.add_child(_camera)
+
+	# Janela do mapa (recorta) com a imagem do terreno, que desliza e gira dentro dela.
+	var window := Control.new()
+	window.position = Vector2(FRAME, FRAME)
+	window.size = Vector2(inner, inner)
+	window.clip_contents = true
+	window.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	window.modulate = Color(1, 1, 1, 0.85)
+	add_child(window)
+	_terrain = TextureRect.new()
+	_terrain.texture = _viewport.get_texture()
+	_terrain.size = Vector2(drawn, drawn)
+	_terrain.pivot_offset = Vector2(drawn, drawn) / 2.0
+	_terrain.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	window.add_child(_terrain)
 
 	_markers = Control.new()
 	_markers.set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
@@ -64,28 +87,37 @@ func _process(delta: float) -> void:
 	if Settings.minimap_mode != "fixed":
 		target_yaw = deg_to_rad(InputService.view_yaw_deg)
 	_yaw = lerp_angle(_yaw, target_yaw, 1.0 - exp(-10.0 * delta))
-	# Olhando reto pra baixo; girar em Y define o que fica "pra cima" no mapa.
-	_camera.rotation = Vector3(-PI / 2.0, _yaw, 0.0)
-	_camera.global_position = _focus + Vector3.UP * 80.0
-	_markers.queue_redraw()
-	# O terreno do minimapa é o mundo desenhado de novo: não precisa ser a cada quadro (os
-	# marcadores, por cima, continuam a cada quadro). Gráfico baixo: menos ainda.
 	_redraw_wait -= delta
 	if _redraw_wait <= 0.0:
-		_redraw_wait = 0.2 if Settings.graphics_quality == "baixa" else 0.1
+		_redraw_wait = float(TERRAIN_REDRAW.get(Settings.graphics_quality, 0.1))
+		# Olhando reto pra baixo; girar em Y define o que fica "pra cima" no mapa.
+		_drawn_focus = _focus
+		_drawn_yaw = _yaw
+		_camera.rotation = Vector3(-PI / 2.0, _drawn_yaw, 0.0)
+		_camera.global_position = _drawn_focus + Vector3.UP * 80.0
 		_viewport.render_target_update_mode = SubViewport.UPDATE_ONCE
+	# A imagem desenhada vai para onde o centro dela está agora, girada pelo que a vista girou.
+	var center_on_map := _to_map(_drawn_focus) - Vector2(FRAME, FRAME)
+	_terrain.position = center_on_map - _terrain.size / 2.0
+	_terrain.rotation = _yaw - _drawn_yaw
+	_markers.queue_redraw()
+
+
+## Base da vista atual (de cima, girada pelo `_yaw`): x é a direita do mapa, y o "pra cima".
+func _view_basis() -> Basis:
+	return Basis.from_euler(Vector3(-PI / 2.0, _yaw, 0.0))
 
 
 ## Posição no mapa (pixels) de um ponto do mundo.
 func _to_map(world_pos: Vector3) -> Vector2:
 	var rel := world_pos - _focus
-	var basis := _camera.global_basis
+	var basis := _view_basis()
 	var scale_px := (SIZE - FRAME * 2) / RANGE
 	return Vector2(SIZE, SIZE) / 2.0 + Vector2(rel.dot(basis.x), -rel.dot(basis.y)) * scale_px
 
 
 func _direction_on_map(world_dir: Vector3) -> Vector2:
-	var basis := _camera.global_basis
+	var basis := _view_basis()
 	return Vector2(world_dir.dot(basis.x), -world_dir.dot(basis.y)).normalized()
 
 

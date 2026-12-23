@@ -49,7 +49,10 @@ func _process(delta: float) -> void:
 
 
 func _rebuild() -> void:
+	# Sai da lista na hora (queue_free só apaga no fim do quadro): ao abrir o jogo vários avisos
+	# (missões, foco, fatos) chegam no mesmo quadro, e cada um empilhava mais uma cópia.
 	for child in get_children():
+		remove_child(child)
 		child.queue_free()
 	# Todas (em andamento e próximos passos), a RASTREADA primeiro e em destaque; as outras mais
 	# apagadas. Qual rastrear se escolhe na tela de missões (roda do inventário).

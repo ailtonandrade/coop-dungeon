@@ -15,7 +15,7 @@ var camera_mode := "iso"
 var look_sensitivity := 1.0
 ## Idioma ("pt_BR", "en"); vazio = o do sistema (português se for português, senão inglês).
 var language := ""
-## Qualidade gráfica: "baixa", "media" ou "alta" (Graphics).
+## Qualidade gráfica: um de Graphics.LEVELS ("minima" a "ultra").
 var graphics_quality := "media"
 ## Tamanho da interface (textos, menus, HUD): 1.0 = normal.
 var ui_scale := 1.0

@@ -52,6 +52,10 @@ var tuck := 1.0
 ## Mãos presas num ponto do mundo (escalada: agarrar a quina). Lado -> posição global.
 var hand_targets := {}
 var hand_weight := 0.0
+## Pés presos num ponto do mundo (escalada: pisar no topo ainda agachado). Lado -> posição global
+## do tornozelo.
+var foot_targets := {}
+var foot_weight := 0.0
 var _arms := {}
 var _plant := 0.0  # 0..1: quanto a correção dos pés vale agora (some no ar)
 
@@ -98,6 +102,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_apply_feet(skeleton, delta)
 	_apply_air_tuck(skeleton)
 	_apply_hands(skeleton)
+	_apply_foot_targets(skeleton)
 
 
 ## Mãos nos alvos (IK de dois ossos no braço), na proporção de hand_weight.
@@ -112,6 +117,20 @@ func _apply_hands(skeleton: Skeleton3D) -> void:
 		var wrist := skeleton.get_bone_global_pose(arm[2]).origin
 		var target := wrist.lerp(to_skeleton * (hand_targets[side] as Vector3), clampf(hand_weight, 0.0, 1.0))
 		_two_bone(skeleton, arm[0], arm[1], arm[2], target, arm[3], arm[4])
+
+
+## Pés nos alvos (IK de dois ossos na perna), na proporção de foot_weight.
+func _apply_foot_targets(skeleton: Skeleton3D) -> void:
+	if foot_weight < 0.01:
+		return
+	var to_skeleton := skeleton.global_transform.affine_inverse()
+	for side: String in foot_targets:
+		if not _legs.has(side):
+			continue
+		var bones: Array = _legs[side]
+		var ankle := skeleton.get_bone_global_pose(bones[2]).origin
+		var target := ankle.lerp(to_skeleton * (foot_targets[side] as Vector3), clampf(foot_weight, 0.0, 1.0))
+		_two_bone(skeleton, bones[0], bones[1], bones[2], target, bones[3], bones[4])
 
 
 func _track_motion(skeleton: Skeleton3D, delta: float) -> void:

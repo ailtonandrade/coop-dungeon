@@ -22,7 +22,7 @@ const RUBBLE := [["res://assets/props/CinderBlock.glb", 1.0], ["res://assets/pro
 const META := "nature_dressed"
 const GROUND_SHADER := preload("res://world/materials/chao.gdshader")
 ## Peças de entulho por bloco (64 x 64 m), pela qualidade gráfica.
-const RUBBLE_PER_CHUNK := {"baixa": 24, "media": 60, "alta": 120, "ultra": 200}
+const RUBBLE_PER_CHUNK := {"minima": 8, "baixa": 24, "media": 60, "alta": 120, "ultra": 200}
 
 static var _scenes := {}
 static var _ground_materials := {}

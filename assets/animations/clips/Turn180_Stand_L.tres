@@ -1,0 +1,10 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_tst"]
+
+[resource]
+script = ExtResource("1_tst")
+source = "Standing Turn 180 Left.fbx"
+clip = "Turn180_Stand_L"
+root_yaw = true
+notes = "Meia-volta parado (ou quase), para o lado L: o pé de apoio gira no lugar."

@@ -24,12 +24,11 @@ const KIND_NAMES := {
 ## Tamanho e giro do modelo dentro da peça (a base sempre fica no chão).
 @export_range(0.01, 100.0, 0.01, "or_greater") var scale := 1.0
 @export var rotation_deg := Vector3.ZERO
-## Colisão: "caixa" envolve a peça toda (rápida; boa para caixote, muro); "contorno" é uma casca
-## convexa justa em cada pedaço do modelo (carro: lataria, cabine e rodas; quem sobe pisa na
-## lataria e quem escala agarra a borda de verdade); "malha" segue o formato exato (só o cano e a
-## placa de um semáforo: dá para passar por baixo); "auto" usa malha nas peças fixas altas (placa
-## de rua, semáforo, poste com braço) e caixa no resto.
-@export_enum("auto", "caixa", "malha", "contorno") var collision := "auto"
+## Colisão: "caixa" envolve a peça toda (rápida; boa para caixote, muro); "malha" segue o
+## formato exato do modelo (carro: quem sobe pisa na lataria e quem escala agarra a borda de
+## verdade; semáforo: dá para passar por baixo do braço); "auto" usa malha nas peças fixas altas
+## (placa de rua, semáforo, poste com braço) e caixa no resto. Malha só em peça parada.
+@export_enum("auto", "caixa", "malha") var collision := "auto"
 
 @export_group("Físico")
 @export_range(0.1, 2000.0, 0.1, "suffix:kg") var mass := 10.0
@@ -61,7 +60,7 @@ const TALL_FOR_MESH_COLLISION := 2.4
 func uses_mesh_collision(height: float) -> bool:
 	if collision == "malha":
 		return true
-	if collision == "caixa" or collision == "contorno":
+	if collision == "caixa":
 		return false
 	return kind == "fixo" and height > TALL_FOR_MESH_COLLISION
 

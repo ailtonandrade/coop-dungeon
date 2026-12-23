@@ -10,7 +10,7 @@ libraries = {
 "mixamo": "res://assets/animations/mixamo_humanoid.res",
 "ual": "res://assets/animations/ual_humanoid.res"
 }
-loop = PackedStringArray("idle", "idle_aim", "idle_aim_rifle", "move_shoot_rifle", "idle_alt", "talk", "sprint", "fall", "hang", "ladder", "move", "move_back", "move_left", "move_right", "move_fl", "move_fr", "move_bl", "move_br", "move_shoot", "move_lean_l", "move_lean_r", "walk", "walk_back", "walk_left", "walk_right", "walk_fl", "walk_fr", "walk_bl", "walk_br")
+loop = PackedStringArray("idle", "idle_aim", "idle_aim_rifle", "move_shoot_rifle", "idle_rifle", "walk_rifle", "move_rifle", "sprint_rifle", "idle_alt", "talk", "sprint", "fall", "hang", "ladder", "move", "move_back", "move_left", "move_right", "move_fl", "move_fr", "move_bl", "move_br", "move_shoot", "move_lean_l", "move_lean_r", "walk", "walk_back", "walk_left", "walk_right", "walk_fl", "walk_fr", "walk_bl", "walk_br")
 actions = {
 "climb": PackedStringArray("ual/ClimbUp_1m", "Climb", "Interact"),
 "climb_hang": PackedStringArray("mixamo/Hang_ClimbUp", "ual/ClimbUp_2m"),
@@ -32,6 +32,10 @@ actions = {
 "idle": PackedStringArray("ual/Idle_Loop", "Idle"),
 "idle_aim": PackedStringArray("ual/Pistol_Aim_Neutral", "Idle_Gun_Pointing", "Idle"),
 "idle_aim_rifle": PackedStringArray("mixamo/Rifle_Aim_Idle_Loop"),
+"idle_rifle": PackedStringArray("mixamo/Rifle_Low_Idle_Loop"),
+"walk_rifle": PackedStringArray("mixamo/Rifle_Low_Walk_Loop"),
+"move_rifle": PackedStringArray("mixamo/Rifle_Low_Run_Loop"),
+"sprint_rifle": PackedStringArray("mixamo/Rifle_Low_Run_Loop"),
 "shoot_rifle": PackedStringArray("mixamo/Rifle_Fire"),
 "move_shoot_rifle": PackedStringArray("mixamo/Rifle_Run_Aim_Loop"),
 "idle_alt": PackedStringArray("ual/Idle_LookAround_Loop", "Idle_Neutral", "Idle"),
@@ -76,6 +80,8 @@ actions = {
 "turn180_walk": PackedStringArray("mixamo/Walk_Turn180", "ual/Turn180_L"),
 "turn180_r": PackedStringArray("mixamo/Turn180_R"),
 "turn180_walk_r": PackedStringArray("mixamo/Walk_Turn180_R"),
+"turn180_stand": PackedStringArray("mixamo/Turn180_Stand_L"),
+"turn180_stand_r": PackedStringArray("mixamo/Turn180_Stand_R"),
 "turn_l": PackedStringArray("ual/Turn90_L"),
 "turn_r": PackedStringArray("ual/Turn90_R"),
 "walk": PackedStringArray("ual/Walk_Fwd_Loop", "Walk", "Run"),

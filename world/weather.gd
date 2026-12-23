@@ -73,7 +73,7 @@ func _process(delta: float) -> void:
 func _build() -> void:
 	_rain = GPUParticles3D.new()
 	_rain.name = "Gotas"
-	_rain.amount = DROPS
+	_rain.amount = maxi(1, roundi(DROPS * float(Graphics.WEATHER_SHARE[Settings.graphics_quality])))
 	_rain.lifetime = 0.9
 	_rain.preprocess = 1.0
 	_rain.visibility_aabb = AABB(Vector3(-AREA, -16, -AREA), Vector3(AREA * 2, 24, AREA * 2))
@@ -101,7 +101,7 @@ func _build() -> void:
 
 	_splash = GPUParticles3D.new()
 	_splash.name = "Respingos"
-	_splash.amount = SPLASHES
+	_splash.amount = maxi(1, roundi(SPLASHES * float(Graphics.WEATHER_SHARE[Settings.graphics_quality])))
 	_splash.lifetime = 0.3
 	_splash.visibility_aabb = AABB(Vector3(-AREA, -2, -AREA), Vector3(AREA * 2, 4, AREA * 2))
 	_splash.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
@@ -135,7 +135,8 @@ func _build() -> void:
 	# boiando devagar em volta dos heróis, pegando a luz.
 	_dust = GPUParticles3D.new()
 	_dust.name = "Poeira"
-	_dust.amount = DUST
+	_dust.amount = maxi(1, roundi(DUST * float(Graphics.DUST_SHARE[Settings.graphics_quality])))
+	_dust.visible = float(Graphics.DUST_SHARE[Settings.graphics_quality]) > 0.0
 	_dust.lifetime = 9.0
 	_dust.preprocess = 9.0
 	_dust.visibility_aabb = AABB(Vector3(-AREA, -2, -AREA), Vector3(AREA * 2, 10, AREA * 2))

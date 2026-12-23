@@ -8,4 +8,4 @@ script = ExtResource("2_hg6ia")
 id = "vehicle_pickup"
 display_name = "Vehicle Pickup"
 model = ExtResource("1_3jivx")
-collision = "contorno"
+collision = "malha"

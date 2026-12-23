@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_rfl"]
+
+[resource]
+script = ExtResource("1_rfl")
+source = "Rifle Low Walk.fbx"
+clip = "Rifle_Low_Walk_Loop"
+notes = "Andando com o rifle abaixado."

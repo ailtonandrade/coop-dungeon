@@ -310,7 +310,10 @@ func next_steps() -> Array[QuestDef]:
 ## As em andamento e os próximos passos (o rastreador mostra todas).
 func guided() -> Array[QuestDef]:
 	var result := tracked()
-	result.append_array(next_steps())
+	# Uma missão só uma vez (a que já está em andamento não volta como próximo passo).
+	for quest in next_steps():
+		if not result.has(quest):
+			result.append(quest)
 	return result
 
 

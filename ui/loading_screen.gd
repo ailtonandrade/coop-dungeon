@@ -4,8 +4,13 @@ extends CanvasLayer
 ##
 ## Etapas:
 ## 1. carrega em segundo plano a cena do mundo (a tela continua animando);
-## 2. troca para o mundo e espera o streamer montar os blocos em volta do jogador;
+## 2. troca para o mundo e espera tudo ficar pronto: o streamer montar os blocos em volta do
+##    jogador, o herói desta máquina entrar e nenhum sistema estar no grupo PENDING_GROUP;
 ## 3. segura alguns quadros (sombras e materiais compilando) e some num esmaecer.
+##
+## Sistema que monta algo devagar ao entrar no mundo (missões, interface, escombros...) e não
+## quer aparecer pela metade: entra no grupo PENDING_GROUP no _ready e sai quando terminar. A
+## tela espera todos (até TIMEOUT), sem precisar saber quem são.
 ##
 ## Sem class_name de propósito: é chamada pelo caminho (NetService), e assim funciona mesmo
 ## quando o editor ainda não registrou classes novas depois de um git pull.
@@ -31,6 +36,10 @@ const TIPS := [
 const TIP_SECONDS := 7.0
 ## Desiste de esperar o mundo depois disso (nunca prende o jogador na tela).
 const TIMEOUT := 45.0
+## Grupo de quem ainda está montando algo (a tela espera o grupo esvaziar).
+const PENDING_GROUP := "load_pending"
+## Espera no máximo isso pelo herói desta máquina entrar (sem controle escolhido, não entra).
+const PLAYER_WAIT := 4.0
 const SETTLE_FRAMES := 30
 ## Quadro abaixo disso conta como fluido (~25 fps).
 const SMOOTH_FRAME := 0.04
@@ -51,6 +60,7 @@ var _tip_time := 0.0
 var _tip := 0
 var _settle := 0
 var _settle_time := 0.0
+var _world_time := 0.0
 var _fade := 1.0
 var _canvas: Control
 var _status: Label
@@ -210,11 +220,20 @@ func _building_world() -> void:
 	if streamer == null:
 		_target = 0.52
 		return
+	_world_time += get_process_delta_time()
 	var loaded: int = streamer.loaded_keys().size()
 	var pending: int = streamer._loading.size()
 	_target = 0.52 + 0.38 * float(loaded) / maxf(loaded + pending, 1.0)
-	if loaded > 0 and pending == 0:
-		_stage = 2
+	if loaded == 0 or pending > 0:
+		return
+	var tree := get_tree()
+	if tree.get_nodes_in_group("players").is_empty() and _world_time < PLAYER_WAIT:
+		_status.text = Txt.t("Chamando o seu personagem...")
+		return
+	if tree.has_group(PENDING_GROUP) and not tree.get_nodes_in_group(PENDING_GROUP).is_empty():
+		_status.text = Txt.t("Arrumando as últimas coisas...")
+		return
+	_stage = 2
 
 
 ## Fundo, linhas de monitor velho, engrenagem girando e a barra.

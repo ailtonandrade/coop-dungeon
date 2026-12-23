@@ -1,0 +1,6 @@
+[gd_resource type="Resource" script_class="" format=3]
+
+[ext_resource type="Script" path="res://player/climb/climb_profile.gd" id="1_clp"]
+
+[resource]
+script = ExtResource("1_clp")

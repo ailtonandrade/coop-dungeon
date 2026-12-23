@@ -16,13 +16,14 @@ extends RefCounted
 ## volume e sombras macias. O modo de desenho só muda abrindo o jogo de novo: fica gravado em
 ## RENDERER_FILE, que o Godot lê na partida (application/config/project_settings_override).
 
-const LEVELS := ["baixa", "media", "alta", "ultra"]
-const LABELS := {"baixa": "Baixa (PC fraco)", "media": "Média", "alta": "Alta (placa de vídeo dedicada)", "ultra": "Ultra"}
+const LEVELS := ["minima", "baixa", "media", "alta", "ultra"]
+const LABELS := {"minima": "Mínima (desenvolvimento: máximo FPS)", "baixa": "Baixa (PC fraco)", "media": "Média", "alta": "Alta (placa de vídeo dedicada)", "ultra": "Ultra"}
 ## Faixas de tamanho (maior medida do objeto, metros): abaixo de "clutter" é miudeza, abaixo
 ## de "prop" é peça, o resto é estrutura.
 const TIER_SIZE := {"clutter": 1.0, "prop": 3.0}
 ## Até onde se vê cada faixa (metros da câmera ao centro do objeto), por qualidade.
 const VIEW_TIERS := {
+	"minima": {"clutter": 16.0, "prop": 32.0, "structure": 110.0},
 	"baixa": {"clutter": 25.0, "prop": 45.0, "structure": 150.0},
 	"media": {"clutter": 35.0, "prop": 65.0, "structure": 200.0},
 	"alta": {"clutter": 50.0, "prop": 95.0, "structure": 280.0},
@@ -33,7 +34,7 @@ const VIEW_MARGIN := 4.0
 ## Quanto a câmera enxerga além da faixa mais longa (estrutura grande medida pelo centro).
 const CAMERA_FAR_PAD := 60.0
 ## Simplificação das malhas de longe: maior = troca mais cedo pela versão simples.
-const MESH_LOD_THRESHOLD := {"baixa": 2.5, "media": 1.6, "alta": 1.0, "ultra": 1.0}
+const MESH_LOD_THRESHOLD := {"minima": 4.0, "baixa": 2.5, "media": 1.6, "alta": 1.0, "ultra": 1.0}
 ## Meta de um objeto com faixa definida por quem o criou (ex.: lote do StaticBatcher):
 ## [faixa, folga em metros somada ao alcance].
 const TIER_META := "view_tier"
@@ -41,9 +42,21 @@ const RANGE_META := "graphics_range"
 ## Resolução do 3D (a interface fica sempre nítida).
 ## Medido no Intel UHD (1920x1080, baixa): escala 0.6 43.9 FPS; 0.75 42.9 FPS, com a borda das
 ## calçadas e paredes bem menos serrilhada. O gargalo é a CPU, então a escala maior sai quase de graça.
-const RENDER_SCALE := {"baixa": 0.75, "media": 0.85, "alta": 1.0, "ultra": 1.0}
-const RENDERER := {"baixa": "gl_compatibility", "media": "gl_compatibility", "alta": "forward_plus", "ultra": "forward_plus"}
+## Mínima: o 3D em 0.6 (fica mais borrado, mas tudo continua reconhecível).
+const RENDER_SCALE := {"minima": 0.6, "baixa": 0.75, "media": 0.85, "alta": 1.0, "ultra": 1.0}
+const RENDERER := {"minima": "gl_compatibility", "baixa": "gl_compatibility", "media": "gl_compatibility", "alta": "forward_plus", "ultra": "forward_plus"}
 const RENDERER_FILE := "user://renderer.cfg"
+## Níveis sem o brilho do neon e sem sombra do sol (os dois pesam na placa integrada).
+const PLAIN_LEVELS := ["minima", "baixa"]
+## Quanto das partículas do clima (gotas, respingos, poeira) cada nível desenha. Na mínima a
+## chuva continua aparecendo (dá para saber que chove), a poeira some.
+const WEATHER_SHARE := {"minima": 0.25, "baixa": 0.6, "media": 1.0, "alta": 1.0, "ultra": 1.0}
+const DUST_SHARE := {"minima": 0.0, "baixa": 0.6, "media": 1.0, "alta": 1.0, "ultra": 1.0}
+
+
+## O nível desenha brilho e sombra do sol?
+static func is_plain(quality: String) -> bool:
+	return PLAIN_LEVELS.has(quality)
 
 
 ## Modo de desenho com que o jogo abriu agora.
@@ -167,11 +180,11 @@ static func apply(tree: SceneTree, quality: String) -> void:
 			(camera as Camera3D).far = camera_far(quality)
 
 
-## Pós-processamento pela qualidade. Baixa: sem o brilho do neon (pesa na placa integrada).
+## Pós-processamento pela qualidade. Mínima e baixa: sem o brilho do neon (pesa na placa integrada).
 ## Forward+ (Alta/Ultra): oclusão de ambiente nos cantos (SSAO), luz rebatida entre superfícies
 ## próximas (SSIL, só Ultra) e neblina com volume, que pega a luz dos postes e do neon.
 static func apply_environment(env: Environment, quality: String) -> void:
-	env.glow_enabled = quality != "baixa"
+	env.glow_enabled = not is_plain(quality)
 	var high := is_forward_plus() and (quality == "alta" or quality == "ultra")
 	env.ssao_enabled = high
 	env.ssao_radius = 1.4
@@ -207,7 +220,7 @@ static func apply_environment(env: Environment, quality: String) -> void:
 static func apply_sun(sun: DirectionalLight3D, quality: String) -> void:
 	if sun == null:
 		return
-	sun.shadow_enabled = quality != "baixa"
+	sun.shadow_enabled = not is_plain(quality)
 	var high := quality == "alta" or quality == "ultra"
 	sun.directional_shadow_mode = DirectionalLight3D.SHADOW_PARALLEL_4_SPLITS if high \
 			else DirectionalLight3D.SHADOW_PARALLEL_2_SPLITS

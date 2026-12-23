@@ -57,7 +57,7 @@ var _arm_aim := false
 var _aim_arm_node: AimArm
 const ARM_POSES := ["idle_aim", "shoot", "idle_aim_rifle", "shoot_rifle"]
 ## Armas compridas: seguradas com as duas mãos, coronha no ombro (clipes "<ação>_rifle").
-const LONG_GUN_LOOKS := preload("res://items/wearing/weapon.gd").LONG_GUN_LOOKS
+const LONG_GUN_LOOKS := preload("res://items/wearing/gun_grip.gd").LONG_LOOKS
 ## Tempo no ar antes de virar a pose de queda (descer degrau ou quina não chega nisso).
 const FALL_POSE_DELAY := 0.22
 
@@ -143,6 +143,8 @@ const JUMP_RUN_SPEED := 4.0
 ## (CharacterAnimator.root_yaw), com o pé de apoio plantado, em vez de girar com as pernas correndo.
 const TURN180_ALIGN := -0.55
 const TURN180_MIN_SPEED := 1.6
+## A virada de pé gravada é lenta (1,6 s); no jogo ela toca neste ritmo (giro de ~0,8 s).
+const TURN180_STAND_RATE := 2.0
 ## Mistura curta na entrada: com mistura longa as pernas do trote e da virada se somam e o pé desliza.
 const TURN180_BLEND := 0.04
 ## O comando para trás vale contra a direção do corpo em qualquer momento dos últimos
@@ -158,6 +160,7 @@ var _turning := false
 ## Direções recentes do corpo: [[segundos atrás, direção], ...] (TURN180_MEMORY).
 var _facing_trail: Array = []
 var _turn_t := 0.0
+var _turn_clip_rate := 1.0
 var _turn_action := ""
 var _turn_scale := 1.0
 var _turn_from := Vector3.FORWARD
@@ -393,10 +396,7 @@ func _blend_aim_arm(delta: float) -> void:
 	if _aim_arm_node == null:
 		return
 	_aim_arm_node.long_gun = holds_long_gun()
-	# Arma comprida na mão: as duas mãos ficam nela sempre (andando, correndo, pulando), não só
-	# mirando; senão o braço balança e a arma vai junto, torta.
-	var holding := _arm_aim or (_aim_arm_node.long_gun and state in [State.NORMAL, State.ATTACKING])
-	var wanted := 1.0 if holding and state != State.CLIMBING and not ARM_POSES.has(_animator.current) else 0.0
+	var wanted := 1.0 if _arm_aim and state == State.NORMAL and not ARM_POSES.has(_animator.current) else 0.0
 	_aim_arm_node.influence = move_toward(_aim_arm_node.influence, wanted, delta * 8.0)
 
 
@@ -688,7 +688,11 @@ func _should_turn180(dir: Vector3, aiming: bool) -> bool:
 	if aiming or building or base_building or not is_on_floor() or dir.length_squared() < 0.25:
 		return false
 	var speed := Combat.flat(_move).length()
-	if speed < TURN180_MIN_SPEED or _most_opposite(dir.normalized()) > TURN180_ALIGN:
+	# Parado ou quase (pausinha antes de voltar): gira no lugar com a virada de pé, em vez de o
+	# passo começar antes do corpo virar (o "passo em falso"). Andando devagar sem virada de pé: não.
+	if speed < TURN180_MIN_SPEED and not _turn_action_for(speed).begins_with("turn180_stand"):
+		return false
+	if _most_opposite(dir.normalized()) > TURN180_ALIGN:
 		return false
 	return _animator.root_yaw_total(_turn_action_for(speed)) != 0.0
 
@@ -710,6 +714,9 @@ func _most_opposite(dir: Vector3) -> float:
 
 
 func _turn_action_for(speed: float) -> String:
+	# Abaixo de TURN180_MIN_SPEED (parado, ou freando na pausinha antes de voltar): a virada de pé.
+	if speed < TURN180_MIN_SPEED and _animator.has("turn180_stand"):
+		return "turn180_stand"
 	return "turn180" if speed > CharacterAnimator.WALK_MAX_SPEED else "turn180_walk"
 
 
@@ -742,7 +749,8 @@ func _start_turn180(dir: Vector3) -> Vector3:
 	_turn_speed_in = speed
 	_turn_t = start
 	_turning = true
-	_animator.play_from(_turn_action, start, 1.0, TURN180_BLEND)
+	_turn_clip_rate = TURN180_STAND_RATE if _turn_action.begins_with("turn180_stand") else 1.0
+	_animator.play_from(_turn_action, start, _turn_clip_rate, TURN180_BLEND)
 	return _update_turn(0.0, dir)
 
 
@@ -773,7 +781,7 @@ func _yaw_time(action: String, yaw: float) -> float:
 ## antiga e arranca na nova.
 func _update_turn(delta: float, dir: Vector3) -> Vector3:
 	var before := _turn_t
-	_turn_t += delta
+	_turn_t += delta * _turn_clip_rate
 	var length := _animator.length(_turn_action)
 	var u := clampf(_turn_t / maxf(length, 0.01), 0.0, 1.0)
 	_facing = _turn_from.rotated(Vector3.UP, _animator.root_yaw(_turn_action, _turn_t) * _turn_scale)
@@ -855,7 +863,8 @@ func _play_locomotion(aiming: bool) -> void:
 		var side := Vector3.UP.cross(_facing)
 		var now := Vector2(_move.dot(side), _move.dot(_facing))
 		var wish := Vector2(_wish.dot(side), _wish.dot(_facing))
-		_animator.play_matched(get_physics_process_delta_time(), now, wish, _aim_dir == Vector3.ZERO)
+		_animator.play_matched(get_physics_process_delta_time(), now, wish, _aim_dir == Vector3.ZERO,
+				"_rifle" if holds_long_gun() else "")
 		return
 	var action := _locomotion_anim(aiming)
 	if action.begins_with("move") or action.begins_with("walk") or action == "sprint":
@@ -880,9 +889,13 @@ func _locomotion_anim(aiming: bool) -> String:
 		else:
 			action = "move"
 	if action == "idle":
-		return _gun_action("idle_aim") if aiming else "idle"
+		return _gun_action("idle_aim") if aiming else _gun_action("idle")
 	if action == "move" and _shoot_pose > 0.0:
 		return _gun_action("move_shoot")
+	# Arma comprida sem mirar: parado, andando e correndo com ela abaixada nas duas mãos
+	# ("idle_rifle", "walk_rifle"...); só sobe para a frente ao mirar ou atirar.
+	if holds_long_gun() and _animator.has(action + "_rifle"):
+		return action + "_rifle"
 	# Correndo numa curva: o corpo inclina para dentro (clipes de trote inclinado).
 	if action == "move" and absf(_turn_rate) > LEAN_TURN_RATE:
 		return "move_lean_l" if _turn_rate > 0.0 else "move_lean_r"

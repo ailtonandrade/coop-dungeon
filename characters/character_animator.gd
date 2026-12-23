@@ -79,23 +79,33 @@ func _init(model: Node, anim_set: Dictionary) -> void:
 const MatcherScript := preload("res://characters/motion_matcher.gd")
 const RigProfileScript := preload("res://characters/rig_profile.gd")
 var _matcher: MatcherScript
+## Um banco de motion matching por postura: "" = mãos livres; "_rifle" = arma comprida abaixada
+## nas duas mãos. A ação da postura é a ação base + sufixo ("walk_rifle"); a que faltar usa a base.
+const STANCES := ["", "_rifle"]
+var _matchers := {}
+var _stance := ""
 
 
-## Liga o motion matching na locomoção (banco montado dos clipes de andar/trotar/correr/parado).
+## Liga o motion matching na locomoção (um banco por postura, montado dos clipes de
+## andar/trotar/correr/parado que o mapa de animação liga a cada ação).
 func enable_matching() -> void:
 	if _anim == null:
 		return
 	var skeletons := _anim.get_parent().find_children("*", "Skeleton3D", true, false) if _anim.get_parent() else []
 	if skeletons.is_empty():
 		return
-	var clips := {}
-	for action: String in MatcherScript.FORWARD_ACTIONS + MatcherScript.SIDE_ACTIONS:
-		var found := _clip_for(action)
-		if found and not clips.has(found):
-			clips[found] = action in MatcherScript.FORWARD_ACTIONS
-	_matcher = MatcherScript.new(_anim, skeletons[0], clips)
-	if not _matcher.ready():
-		_matcher = null
+	for stance: String in STANCES:
+		if stance != "" and not has("idle" + stance):
+			continue
+		var clips := {}
+		for action: String in MatcherScript.FORWARD_ACTIONS + MatcherScript.SIDE_ACTIONS:
+			var found := _clip_for(action + stance) if has(action + stance) else _clip_for(action)
+			if found and not clips.has(found):
+				clips[found] = action in MatcherScript.FORWARD_ACTIONS
+		var matcher := MatcherScript.new(_anim, skeletons[0], clips)
+		if matcher.ready():
+			_matchers[stance] = matcher
+	_matcher = _matchers.get("", null)
 
 
 ## O jogo avisa quando está no ar de verdade (pulo/queda): pernas fecham já na saída.
@@ -195,12 +205,27 @@ func set_hands(targets: Dictionary, weight: float) -> void:
 		_feel.hand_weight = weight
 
 
+## Pés presos em pontos do mundo ({"L": tornozelo, "R": tornozelo}), com peso 0..1 (0 solta).
+func set_feet(targets: Dictionary, weight: float) -> void:
+	if _feel:
+		_feel.foot_targets = targets
+		_feel.foot_weight = weight
+
+
 func matching() -> bool:
 	return _matcher != null
 
 
-## Locomoção por motion matching (velocidades no espaço do corpo: x = lado, y = frente).
-func play_matched(delta: float, velocity: Vector2, desired: Vector2, forward_only: bool) -> void:
+## Locomoção por motion matching (velocidades no espaço do corpo: x = lado, y = frente), no banco
+## da postura `stance` (STANCES; sem banco dela, o de mãos livres).
+func play_matched(delta: float, velocity: Vector2, desired: Vector2, forward_only: bool, stance := "") -> void:
+	if not _matchers.has(stance):
+		stance = ""
+	if stance != _stance:
+		_matcher.release()
+		_stance = stance
+		_matcher = _matchers[stance]
+		current = ""
 	if current != "matched":
 		_matcher.release()
 		current = "matched"
