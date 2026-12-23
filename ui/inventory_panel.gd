@@ -95,10 +95,8 @@ func _build() -> void:
 	_details.custom_minimum_size = Vector2(440, 96)
 	column.add_child(_details)
 	# Legenda das ações no aparelho de quem abriu (teclado ou controle).
-	var keyboard := InputService.device_of(player.slot) == InputService.KEYBOARD
-	var hint := Txt.t("Espaço pega/solta · E equipa/abre/lê · J larga no chão · Q próxima tela · Shift volta · I fecha") if keyboard \
-			else Txt.t("A pega/solta · Y equipa/abre/lê · X larga no chão · RB próxima tela · B volta · Back fecha")
-	var hint_label := _label(hint, 13, Color(1, 1, 1, 0.6))
+	var hint_label := UiSkin.prompt("A pega/solta · Y equipa/abre/lê · X larga no chão · RB próxima tela · B volta · Back fecha",
+			"Espaço pega/solta · E equipa/abre/lê · J larga no chão · Q próxima tela · Shift volta · I fecha", 13, Color(1, 1, 1, 0.6), "Regular", 3, player.slot)
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint_label)
 

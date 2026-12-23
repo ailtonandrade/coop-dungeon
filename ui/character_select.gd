@@ -186,8 +186,8 @@ func _start_create() -> void:
 	_title.text = Txt.t("P%d · novo personagem") % (slot + 1)
 	var keyboard := InputService.device_of(slot) == InputService.KEYBOARD
 	_field = 0
-	_hint.text = "▲ ▼ escolhe · ◀ ▶ muda · X sorteia nome · A salva e entra · B volta" if not keyboard \
-			else "Digite o nome · ↑ ↓ escolhe · ← → muda · Enter salva e entra · Esc volta"
+	_hint.text = InputService.prompt("▲ ▼ escolhe · ◀ ▶ muda · X sorteia nome · A salva e entra · B volta",
+			"Digite o nome · ↑ ↓ escolhe · ← → muda · Enter salva e entra · Esc volta", slot)
 	_name_edit.text = _draft.name
 	_name_edit.editable = keyboard
 	if keyboard:

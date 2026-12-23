@@ -15,6 +15,9 @@ func _init() -> void:
 	_bar = HBoxContainer.new()
 	_bar.add_theme_constant_override("separation", 8)
 	add_child(_bar)
+	# Marcadores nas pontas: LB/RB (L1/R1) no controle, Q/E no teclado.
+	_bar.add_child(_edge("LB", "Q"))
+	_bar.add_child(_edge("RB", "E"))
 
 
 ## Põe uma página; a primeira fica aberta.
@@ -28,6 +31,7 @@ func add_page(title: String, page: Control) -> void:
 	tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	tab.pressed.connect(show_page.bind(title))
 	_bar.add_child(tab)
+	_bar.move_child(tab, _bar.get_child_count() - 2)
 	_pages[title] = page
 	_tabs[title] = tab
 	if current.is_empty():
@@ -57,6 +61,14 @@ func focus_page() -> void:
 	if target == null or not target.is_visible_in_tree():
 		target = _tabs[current]
 	target.grab_focus.call_deferred()
+
+
+static func _edge(pad: String, key: String) -> Label:
+	var edge := UiSkin.prompt(pad, key, 15, UiSkin.DIM, "Bold", 3)
+	edge.custom_minimum_size = Vector2(30, 0)
+	edge.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	edge.vertical_alignment = VERTICAL_ALIGNMENT_CENTER
+	return edge
 
 
 static func _first_focusable(root: Control) -> Control:

@@ -250,8 +250,8 @@ func _check_build_hold(delta: float) -> void:
 			continue  # já trocou; espera soltar
 		_build_hold[slot] = float(_build_hold.get(slot, 0.0)) + delta
 		var ratio := float(_build_hold[slot]) / BUILD_HOLD
-		showing = Txt.t("Construção: segure LB + RB  %d%%") % roundi(minf(ratio, 1.0) * 100.0) if not is_base_building(slot) \
-				else Txt.t("Sair da construção: segure LB + RB  %d%%") % roundi(minf(ratio, 1.0) * 100.0)
+		showing = InputService.pad_text(Txt.t("Construção: segure LB + RB  %d%%") if not is_base_building(slot) \
+				else Txt.t("Sair da construção: segure LB + RB  %d%%"), InputService.prompt_style(slot)) % roundi(minf(ratio, 1.0) * 100.0)
 		if ratio >= 1.0:
 			_build_hold[slot] = -1.0
 			toggle_base_build(slot)
@@ -679,7 +679,11 @@ func _build_pause_menu() -> void:
 		grid.add_child(UiSkin.label(header, 14, UiSkin.DIM, "Bold", 3))
 	for entry: Array in CONTROLS:
 		grid.add_child(UiSkin.label(entry[0], 16, UiSkin.TEXT, "SemiBold", 3))
-		grid.add_child(UiSkin.label(entry[1], 16, UiSkin.AMBER, "Bold", 3))
+		# Coluna do controle com os botões do último controle usado (Xbox ou PlayStation).
+		var pad := UiSkin.prompt(entry[1], "", 16, UiSkin.AMBER, "Bold", 3)
+		pad.set("pad_only", true)
+		pad.call("refresh")
+		grid.add_child(pad)
 		grid.add_child(UiSkin.label(entry[2], 16, Color(0.75, 0.9, 1.0), "Regular", 3))
 	pages["Controles"] = controls
 

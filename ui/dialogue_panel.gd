@@ -101,7 +101,7 @@ func _build() -> void:
 	_service_button = _button(row, found.service_button if found and found.service_button else _service_text(), func() -> void: service_requested.emit())
 	_service_button.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_bye_button = _button(row, "Tchau", _bye)
-	column.add_child(UiSkin.label("Direcional escolhe · A confirma · B tchau · analógico direito rola a conversa" if not _typing.visible else "Clique num assunto ou digite · Esc tchau", 13, Color(1, 1, 1, 0.55), "Regular", 2))
+	column.add_child(UiSkin.prompt("Direcional escolhe · A confirma · B tchau · analógico direito rola a conversa", "Clique num assunto ou digite · Esc tchau", 13, Color(1, 1, 1, 0.55), "Regular", 2, player.slot))
 
 
 func _service_text() -> String:

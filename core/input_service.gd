@@ -6,6 +6,9 @@ signal player_joined(slot: int, device: int)
 signal player_left(slot: int)
 ## Jogando sozinho nesta máquina, trocou do teclado para um controle (ou o contrário).
 signal device_changed(slot: int, device: int)
+## O jeito de mostrar os botões mudou (teclado e mouse, Xbox ou PlayStation): as dicas na tela
+## se refazem (ui/prompt_label.gd escuta isto).
+signal prompts_changed
 
 const KEYBOARD := -1
 const NO_DEVICE := -2
@@ -138,13 +141,21 @@ func _input(event: InputEvent) -> void:
 			_y_held[event.device] = true
 		else:
 			_y_held.erase(event.device)
-	if event is InputEventJoypadButton and event.pressed:
-		last_device = event.device
-	elif event is InputEventKey and event.pressed:
-		last_device = KEYBOARD
 	var device := _device_used(event)
 	if device != NO_DEVICE:
+		_note_device(device)
 		_maybe_swap_solo(device)
+
+
+## O último aparelho tocado decide as dicas da tela toda: primeiro toque no controle mostra
+## os botões dele; clique ou tecla volta para teclado e mouse.
+func _note_device(device: int) -> void:
+	var before := prompt_style()
+	last_device = device
+	if device != KEYBOARD:
+		_last_pad = device
+	if prompt_style() != before:
+		prompts_changed.emit()
 
 
 ## Aparelho que mexeu de propósito neste evento (botão, tecla, clique ou analógico bem
@@ -171,6 +182,7 @@ func _maybe_swap_solo(device: int) -> void:
 	var slot := slots[0]
 	_devices[slot] = device
 	device_changed.emit(slot, device)
+	prompts_changed.emit()
 
 
 func _unhandled_input(event: InputEvent) -> void:
@@ -341,6 +353,70 @@ func device_of(slot: int) -> int:
 	return _devices[slot]
 
 
+## Jeitos de mostrar os botões nas dicas.
+const STYLE_KEYBOARD := "keyboard"
+const STYLE_XBOX := "xbox"
+const STYLE_PLAYSTATION := "playstation"
+## Controle da Sony: pelo fabricante (USB 054C) ou pelo nome que o sistema dá.
+const SONY_VENDOR := 1356
+const SONY_NAMES := ["ps3", "ps4", "ps5", "playstation", "dualshock", "dualsense", "sony"]
+## As dicas são escritas com os botões do Xbox; no PlayStation viram estes.
+const PLAYSTATION_NAMES := {"A": "✕", "B": "○", "X": "□", "Y": "△", "LB": "L1", "RB": "R1", "LT": "L2", "RT": "R2",
+	"Start": "Options", "START": "OPTIONS", "Back": "Share", "BACK": "SHARE"}
+var _last_pad := NO_DEVICE
+var _pad_words: RegEx
+
+
+## Família do controle: STYLE_PLAYSTATION ou STYLE_XBOX (o resto usa os nomes do Xbox).
+func pad_family(device: int) -> String:
+	if device < 0:
+		return STYLE_XBOX
+	var info := Input.get_joy_info(device)
+	if int(info.get("vendor_id", 0)) == SONY_VENDOR:
+		return STYLE_PLAYSTATION
+	var joy_name := Input.get_joy_name(device).to_lower()
+	for word: String in SONY_NAMES:
+		if joy_name.contains(word):
+			return STYLE_PLAYSTATION
+	return STYLE_XBOX
+
+
+## Como mostrar botões: para um jogador (slot), pelo aparelho dele; para a tela toda (slot -1),
+## pelo último aparelho tocado.
+## Jogando sozinho, o jogador também segue o último aparelho tocado (mesmo com a pausa aberta).
+func prompt_style(slot := -1) -> String:
+	var own := slot >= 0 and slot < _devices.size() and _devices[slot] != NO_DEVICE and active_slots().size() > 1
+	var device := _devices[slot] if own else last_device
+	return STYLE_KEYBOARD if device == KEYBOARD else pad_family(device)
+
+
+## Família do último controle usado (para a coluna do controle na tela de controles).
+func last_pad_family() -> String:
+	return pad_family(_last_pad if _last_pad != NO_DEVICE else (Input.get_connected_joypads()[0] if not Input.get_connected_joypads().is_empty() else NO_DEVICE))
+
+
+## Texto de dica certo para o aparelho: `pad` escrito com botões do Xbox, `keys` com teclas.
+func prompt(pad: String, keys: String, slot := -1) -> String:
+	var style := prompt_style(slot)
+	if style == STYLE_KEYBOARD:
+		return keys
+	return pad_text(pad, style)
+
+
+## Troca os botões do Xbox de um texto pelos da família (PlayStation: ✕ ○ □ △, L1/R1...).
+func pad_text(text: String, family: String) -> String:
+	if family != STYLE_PLAYSTATION:
+		return text
+	if _pad_words == null:
+		_pad_words = RegEx.create_from_string("(?<![\\w])(%s)(?![\\w])" % "|".join(PLAYSTATION_NAMES.keys()))
+	var out := ""
+	var at := 0
+	for found in _pad_words.search_all(text):
+		out += text.substr(at, found.get_start() - at) + String(PLAYSTATION_NAMES[found.get_string()])
+		at = found.get_end()
+	return out + text.substr(at)
+
+
 ## Nome do botão de uma ação no aparelho de cada jogador (para as dicas na tela).
 const KEY_NAMES := {
 	Action.MELEE: "J", Action.RANGED: "K", Action.DODGE: "C", Action.POTION: "E", Action.ARTIFACT: "Q",
@@ -354,25 +430,23 @@ const PAD_NAMES := {
 
 ## Botão da ação para o jogador desta vaga: tecla no teclado, botão no controle.
 func button_name(action: Action, slot: int) -> String:
-	var keyboard := slot >= 0 and slot < _devices.size() and _devices[slot] == KEYBOARD
-	return String(KEY_NAMES.get(action, "?") if keyboard else PAD_NAMES.get(action, "?"))
+	return prompt(String(PAD_NAMES.get(action, "?")), String(KEY_NAMES.get(action, "?")), slot)
 
 
-## Dica de botão para o que é da tela toda (avisos no mundo, menu): todos no teclado, só a tecla;
-## todos no controle, só o botão; teclado e controle juntos no sofá, os dois ("LB / F").
+## Dica de botão para o que é da tela toda (avisos no mundo, menu): pelo último aparelho
+## tocado; com teclado e controle juntos no sofá, os dois ("LB / F").
 func hint(action: Action) -> String:
+	var pad := pad_text(String(PAD_NAMES.get(action, "?")), last_pad_family())
 	var keyboard := false
-	var pad := false
+	var pads := false
 	for slot in active_slots():
 		if _devices[slot] == KEYBOARD:
 			keyboard = true
 		else:
-			pad = true
-	if not keyboard and not pad:
-		return "%s / %s" % [PAD_NAMES.get(action, "?"), KEY_NAMES.get(action, "?")]
-	if keyboard and pad:
-		return "%s / %s" % [PAD_NAMES.get(action, "?"), KEY_NAMES.get(action, "?")]
-	return String(KEY_NAMES.get(action, "?") if keyboard else PAD_NAMES.get(action, "?"))
+			pads = true
+	if keyboard and pads:
+		return "%s / %s" % [pad, KEY_NAMES.get(action, "?")]
+	return prompt(String(PAD_NAMES.get(action, "?")), String(KEY_NAMES.get(action, "?")))
 
 
 ## Troca "LB / F" (o texto escrito com os dois) pelo certo para quem está jogando agora.

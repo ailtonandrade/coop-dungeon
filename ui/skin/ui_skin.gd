@@ -21,7 +21,10 @@ const DANGER := Color(1.0, 0.3, 0.22)
 
 ## Cores dos botões do controle (dicas na tela).
 const BUTTON_COLORS := {"A": Color(0.4, 0.85, 0.3), "B": Color(0.95, 0.3, 0.25), "X": Color(0.3, 0.55, 1.0),
-		"Y": Color(1.0, 0.82, 0.2), "RT": Color(0.7, 0.7, 0.72), "LB": Color(0.7, 0.7, 0.72)}
+		"Y": Color(1.0, 0.82, 0.2), "RT": Color(0.7, 0.7, 0.72), "LB": Color(0.7, 0.7, 0.72),
+		"✕": Color(0.45, 0.65, 1.0), "○": Color(1.0, 0.4, 0.45), "□": Color(0.95, 0.5, 0.85), "△": Color(0.35, 0.9, 0.7)}
+## Botões do PlayStation: o símbolo é desenhado (a fonte não tem ✕ ○ □).
+const PLAYSTATION_SHAPES := ["✕", "○", "□", "△"]
 
 
 static func font(weight := "SemiBold") -> Font:
@@ -70,6 +73,19 @@ static func label(text: String, size: int, color := TEXT, weight := "SemiBold", 
 	return result
 
 
+## Dica de botões que troca sozinha com o aparelho em uso (ui/prompt_label.gd): `pad` com os
+## botões do Xbox, `keys` com as teclas; slot -1 = tela toda.
+static func prompt(pad: String, keys: String, size: int, color := TEXT, weight := "SemiBold", outline := 6, slot := -1) -> Label:
+	var result: Label = (load("res://ui/prompt_label.gd") as GDScript).new()
+	result.add_theme_font_override("font", font(weight))
+	result.add_theme_font_size_override("font_size", maxi(size, MIN_FONT))
+	result.add_theme_color_override("font_color", color)
+	result.add_theme_constant_override("outline_size", outline)
+	result.set("slot", slot)
+	result.call("set_texts", pad, keys)
+	return result
+
+
 static func title(text: String, size: int, color := AMBER) -> Label:
 	var result := label(text, size, color, "Bold", 8)
 	result.add_theme_font_override("font", title_font())
@@ -81,6 +97,22 @@ static func chamfer_points(r: Rect2, cut: float) -> PackedVector2Array:
 	return PackedVector2Array([r.position + Vector2(cut, 0), Vector2(r.end.x, r.position.y),
 			r.end - Vector2(0, cut), r.end - Vector2(cut, 0), Vector2(r.position.x, r.end.y),
 			r.position + Vector2(0, cut)])
+
+
+## Símbolo do botão do PlayStation dentro do círculo.
+static func _draw_playstation_shape(canvas: CanvasItem, c: Vector2, shape: String, r: float, color: Color) -> void:
+	var width := maxf(1.5, r * 0.32)
+	match shape:
+		"✕":
+			canvas.draw_line(c + Vector2(-r, -r), c + Vector2(r, r), color, width, true)
+			canvas.draw_line(c + Vector2(-r, r), c + Vector2(r, -r), color, width, true)
+		"○":
+			canvas.draw_arc(c, r, 0, TAU, 20, color, width, true)
+		"□":
+			canvas.draw_rect(Rect2(c - Vector2(r, r) * 0.9, Vector2(r, r) * 1.8), color, false, width)
+		"△":
+			var pts := PackedVector2Array([c + Vector2(0, -r * 1.05), c + Vector2(r, r * 0.7), c + Vector2(-r, r * 0.7), c + Vector2(0, -r * 1.05)])
+			canvas.draw_polyline(pts, color, width, true)
 
 
 ## Etiqueta de botão do controle (círculo colorido com a letra).
@@ -101,8 +133,11 @@ static func draw_button_hint(canvas: CanvasItem, center: Vector2, button: String
 		return
 	var color: Color = BUTTON_COLORS.get(button, DIM)
 	canvas.draw_circle(center, radius + 1.5, INK)
-	canvas.draw_circle(center, radius, color.darkened(0.35))
+	canvas.draw_circle(center, radius, color.darkened(0.35) if not button in PLAYSTATION_SHAPES else Color(0.12, 0.12, 0.14))
 	canvas.draw_arc(center, radius, 0, TAU, 16, color, 1.5)
+	if button in PLAYSTATION_SHAPES:
+		_draw_playstation_shape(canvas, center, button, radius * 0.5, color)
+		return
 	var f := font("Bold")
 	var size := 12 if button.length() == 1 else 9
 	canvas.draw_string(f, center + Vector2(-radius, size * 0.36), button, HORIZONTAL_ALIGNMENT_CENTER, radius * 2.0, size, Color.WHITE)

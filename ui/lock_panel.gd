@@ -74,13 +74,14 @@ func open_for(p_slot: int, p_gate: Node) -> void:
 		_build_code(column)
 	_status = _mono("", 17, GREEN)
 	column.add_child(_status)
-	var keyboard := InputService.device_of(slot) == InputService.KEYBOARD
-	var hint := ""
-	if mode == "invasao":
-		hint = "Clique numa palavra · Esc sai" if keyboard else "Direcional escolhe · A tenta · B sai"
-	else:
-		hint = "Digite a chave e Enter · Esc sai" if keyboard else "Direcional anda · A digita · X apaga · Start confirma · B sai"
-	column.add_child(_mono(Txt.t(hint), 13, DIM, true))
+	var hint := _mono("", 13, DIM, true)
+	column.add_child(hint)
+	var pad := "Direcional escolhe · A tenta · B sai" if mode == "invasao" else "Direcional anda · A digita · X apaga · Start confirma · B sai"
+	var keys := "Clique numa palavra · Esc sai" if mode == "invasao" else "Digite a chave e Enter · Esc sai"
+	var refresh := func() -> void: hint.text = InputService.prompt(Txt.t(pad), Txt.t(keys), slot)
+	refresh.call()
+	InputService.prompts_changed.connect(refresh)
+	hint.tree_exiting.connect(func() -> void: InputService.prompts_changed.disconnect(refresh))
 	Sound.play("ui_confirm")
 	_refresh_lockout()
 

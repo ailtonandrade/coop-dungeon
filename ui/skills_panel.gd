@@ -48,7 +48,7 @@ func _build() -> void:
 		row.draw.connect(_draw_row.bind(row, id))
 		column.add_child(row)
 		_rows.append(row)
-	column.add_child(UiSkin.label("Sobem usando · RB/Q conhecimento · B fecha", 13, Color(1, 1, 1, 0.6), "Regular", 3))
+	column.add_child(UiSkin.prompt("Sobem usando · RB conhecimento · B fecha", "Sobem usando · Q conhecimento · Esc fecha", 13, Color(1, 1, 1, 0.6), "Regular", 3, player.slot))
 
 
 func _refresh() -> void:

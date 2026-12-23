@@ -1295,13 +1295,12 @@ func _refresh_hud() -> void:
 	_piece.text = "◀ %s   [ %s ]   %s ▶" % [before, entry.name, after] if same.size() > 1 else "[ %s ]" % entry.name
 	_title.text = Txt.t("MODO CONSTRUTOR · %s (%d/%d) · peça %d/%d · %s") % [current_category().to_upper(),
 			names.find(current_category()) + 1, names.size(), at + 1, same.size(), kind_text]
-	var keyboard := InputService.device_of(slot) == InputService.KEYBOARD
 	if is_instance_valid(_carrying):
 		_title.text = Txt.t("MODO CONSTRUTOR · mudando de lugar: %s") % String(_carrying.name)
-		_hint.text = ("Clique larga aqui · R gira · G ou Delete desiste" if keyboard else "X larga aqui · Y gira · ▲ ou B desiste")
+		_hint.text = InputService.prompt("X larga aqui · Y gira · ▲ ou B desiste", "Clique larga aqui · R gira · G ou Delete desiste", slot)
 		return
-	_hint.text = (Txt.t("Clique coloca · Q/E ou rodinha troca · V categoria · R gira · PgUp/PgDn altura (Shift fino, Home zera) · Z desfaz · Delete apaga · G pega e muda de lugar · F conteúdo do contêiner / nome da área / documento · %s no chat sai") % COMMAND if keyboard
-			else Txt.t("X coloca · ◀ ▶ troca · ▼ categoria · Y gira · R3/L3 altura · B desfaz · LB apaga · ▲ pega e muda de lugar · RB conteúdo do contêiner · %s no chat sai") % COMMAND)
+	_hint.text = InputService.prompt(Txt.t("X coloca · ◀ ▶ troca · ▼ categoria · Y gira · R3/L3 altura · B desfaz · LB apaga · ▲ pega e muda de lugar · RB conteúdo do contêiner · %s no chat sai") % COMMAND,
+			Txt.t("Clique coloca · Q/E ou rodinha troca · V categoria · R gira · PgUp/PgDn altura (Shift fino, Home zera) · Z desfaz · Delete apaga · G pega e muda de lugar · F conteúdo do contêiner / nome da área / documento · %s no chat sai") % COMMAND, slot)
 	if absf(_lift) > 0.001:
 		_title.text += Txt.t(" · altura %+.2f m") % _lift
 	_hint.text += "\nGrava direto nas cenas dos blocos (mapa oficial)."

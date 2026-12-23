@@ -60,7 +60,7 @@ func _build() -> void:
 	_list.add_theme_constant_override("separation", 6)
 	_list.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 	_scroll.add_child(_list)
-	column.add_child(UiSkin.label("▲▼ escolhe · A/Espaço rastreia · RB/Q inventário · B fecha", 13, Color(1, 1, 1, 0.6), "Regular", 3))
+	column.add_child(UiSkin.prompt("▲▼ escolhe · A rastreia · RB inventário · B fecha", "↑ ↓ escolhe · Espaço rastreia · Q inventário · Esc fecha", 13, Color(1, 1, 1, 0.6), "Regular", 3, player.slot))
 
 
 func _refresh() -> void:

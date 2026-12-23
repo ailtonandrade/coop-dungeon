@@ -265,6 +265,5 @@ func _refresh_panel() -> void:
 		parts.append("⚠ " + Txt.t(_problem))
 	_info.text = "\n".join(parts)
 	_info.add_theme_color_override("font_color", UiSkin.TEXT if _problem.is_empty() else Color(1.0, 0.65, 0.55))
-	var keyboard := InputService.device_of(slot) == InputService.KEYBOARD
-	_hint.text = Txt.t("Clique constrói · clique direito desmonta · Q/E peça · T material · R gira · /construir sai") if keyboard \
-			else Txt.t("X constrói · RT desmonta · ◀ ▶ peça · ▲ material · Y gira · B sai")
+	_hint.text = InputService.prompt(Txt.t("X constrói · RT desmonta · ◀ ▶ peça · ▲ material · Y gira · B sai"),
+			Txt.t("Clique constrói · clique direito desmonta · Q/E peça · T material · R gira · /construir sai"), slot)

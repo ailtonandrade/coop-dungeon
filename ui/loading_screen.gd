@@ -136,7 +136,7 @@ func _build() -> void:
 
 
 func _show_tip() -> void:
-	_tip_label.text = Txt.t(TIPS[_tip])
+	_tip_label.text = InputService.pad_text(Txt.t(TIPS[_tip]), InputService.last_pad_family())
 
 
 func _process(delta: float) -> void:

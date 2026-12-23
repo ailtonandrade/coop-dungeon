@@ -40,7 +40,7 @@ func open_for(p_slot: int, doc: LoreDocument, terminal := false, reader_name := 
 	if terminal:
 		_text.add_theme_font_override("normal_font", SystemFont.new())
 	column.add_child(_text)
-	column.add_child(UiSkin.label("Cima/baixo rola · B / Esc fecha", 13, Color(1, 1, 1, 0.5), "Regular", 2))
+	column.add_child(UiSkin.prompt("Cima/baixo rola · B fecha", "↑ ↓ rola · Esc fecha", 13, Color(1, 1, 1, 0.5), "Regular", 2, slot))
 	Sound.play("ui_confirm")
 
 

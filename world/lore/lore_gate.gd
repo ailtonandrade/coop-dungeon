@@ -177,7 +177,7 @@ func _build() -> void:
 		_part(screen)
 		# No jogo, texto nítido desenhado na tela (WorldText); no editor, texto 3D comum.
 		_prompt = Label3D.new() if Engine.is_editor_hint() else (load("res://ui/world_text.gd") as GDScript).call("make", "", 18.0, Color.WHITE, true)
-		_prompt.text = "TECLADO · LB / F" if lock == "codigo" else "TERMINAL · LB / F"
+		_prompt.text = get_node("/root/InputService").pickup_text("TECLADO · LB / F" if lock == "codigo" else "TERMINAL · LB / F")
 		_prompt.billboard = BaseMaterial3D.BILLBOARD_ENABLED
 		_prompt.pixel_size = 0.004
 		_prompt.font_size = 40

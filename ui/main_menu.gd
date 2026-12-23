@@ -223,7 +223,7 @@ func _build_overlay() -> void:
 	# Versão nova no GitHub: cartão de aviso (e selo no canto depois de "Depois").
 	add_child(UpdatePanel.new())
 
-	var hints := UiSkin.label("A / Enter  confirmar      B / Esc  voltar", 15, UiSkin.TEXT, "SemiBold", 3)
+	var hints := UiSkin.prompt("A  confirmar      B  voltar      LB / RB  abas", "Enter  confirmar      Esc  voltar      Q / E  abas", 15, UiSkin.TEXT, "SemiBold", 3)
 	hints.set_anchors_and_offsets_preset(Control.PRESET_BOTTOM_RIGHT)
 	hints.grow_horizontal = Control.GROW_DIRECTION_BEGIN
 	hints.grow_vertical = Control.GROW_DIRECTION_BEGIN

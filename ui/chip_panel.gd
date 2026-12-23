@@ -58,7 +58,7 @@ func _build() -> void:
 	_details.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	_details.custom_minimum_size = Vector2(440, 40)
 	column.add_child(_details)
-	column.add_child(UiSkin.label("Cima/baixo escolhe · A instala · RB/Q habilidades · B fecha", 13, Color(1, 1, 1, 0.6), "Regular", 3))
+	column.add_child(UiSkin.prompt("Cima/baixo escolhe · A instala · RB habilidades · B fecha", "↑ ↓ escolhe · Espaço instala · Q habilidades · Esc fecha", 13, Color(1, 1, 1, 0.6), "Regular", 3, player.slot))
 
 
 func _refresh() -> void:

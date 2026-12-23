@@ -79,7 +79,7 @@ func _draw_empty(color: Color) -> void:
 	draw_polyline(_closed(UiSkin.chamfer_points(plate, 10)), Color(color, 0.35), 1.5)
 	var pulse := 0.55 + 0.45 * sin(_time * 3.0)
 	var f := UiSkin.font("Bold")
-	var text := Txt.t("P%d · segure Y (ou Espaço)") % (index + 1)
+	var text := InputService.pad_text(Txt.t("P%d · segure Y (ou Espaço)"), InputService.last_pad_family()) % (index + 1)
 	draw_string(f, Vector2(plate.position.x, plate.position.y + 26), text, HORIZONTAL_ALIGNMENT_CENTER, plate.size.x, 18, Color(color.lightened(0.3), pulse))
 	# Barra de segurar para entrar (enche em 2 segundos).
 	var hold := InputService.join_hold_ratio()
@@ -191,8 +191,7 @@ func _draw_level_badge(center: Vector2) -> void:
 ## onde gastar (inventário, depois a tela do chip).
 func _draw_chip_hint(free: int, glow: float) -> void:
 	var f := UiSkin.font("Bold")
-	var keyboard := not player.is_local() or InputService.device_of(player.slot) == InputService.KEYBOARD
-	var where := Txt.t("I › Q") if keyboard else Txt.t("Back › RB")
+	var where := InputService.prompt(Txt.t("Back › RB"), Txt.t("I › Q"), player.slot) if player.is_local() else Txt.t("I › Q")
 	var text := (Txt.t("◆ %d ponto de chip para gastar · %s") if free == 1 else Txt.t("◆ %d pontos de chip para gastar · %s")) % [free, where]
 	var size := 13
 	var width := f.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, size).x

@@ -203,8 +203,7 @@ func _draw_markers() -> void:
 	var title := Txt.t("MAPA")
 	_markers.draw_string_outline(font, Vector2(0, inner.position.y - 18), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, 6, UiSkin.INK)
 	_markers.draw_string(font, Vector2(0, inner.position.y - 18), title, HORIZONTAL_ALIGNMENT_CENTER, size.x, 24, UiSkin.AMBER)
-	var keyboard := InputService.device_of(slot) == InputService.KEYBOARD
-	var hint := Txt.t("WASD / arrastar move · rodinha zoom · M ou Esc fecha") if keyboard else Txt.t("analógico move · RT / LB zoom · ◀ ou B fecha")
+	var hint := InputService.prompt(Txt.t("analógico move · RT / LB zoom · ◀ ou B fecha"), Txt.t("WASD / arrastar move · rodinha zoom · M ou Esc fecha"), slot)
 	_markers.draw_string(regular, Vector2(0, inner.end.y + 26), hint, HORIZONTAL_ALIGNMENT_CENTER, size.x, 14, UiSkin.DIM)
 
 
