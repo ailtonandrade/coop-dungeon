@@ -31,6 +31,12 @@ const MOUSE_BUTTONS := {
 	Action.MELEE: MOUSE_BUTTON_LEFT,
 	Action.RANGED: MOUSE_BUTTON_RIGHT,
 }
+## Menus no controle (qualquer controle conectado): A confirma como o Enter e B volta como o
+## Esc. O Godot só liga teclas nessas ações; os botões entram aqui na partida.
+const MENU_JOY_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
+## Trocar de aba nos menus: LB/RB no controle, Q/E no teclado (-1 volta, +1 avança).
+const MENU_TAB_JOY := {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}
+const MENU_TAB_KEYS := {KEY_Q: -1, KEY_E: 1}
 const JOY_TRIGGERS := {
 	Action.RANGED: JOY_AXIS_TRIGGER_RIGHT,
 }
@@ -102,6 +108,25 @@ func _ready() -> void:
 		_down.append(0)
 		_prev.append(0)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
+	_bind_menu_buttons()
+
+
+func _bind_menu_buttons() -> void:
+	for action: String in MENU_JOY_BUTTONS:
+		var button := InputEventJoypadButton.new()
+		button.button_index = MENU_JOY_BUTTONS[action]
+		button.device = -1  # qualquer controle
+		if not InputMap.action_has_event(action, button):
+			InputMap.action_add_event(action, button)
+
+
+## Este evento troca de aba num menu? -1 (anterior), +1 (próxima) ou 0.
+func menu_tab_step(event: InputEvent) -> int:
+	if event is InputEventJoypadButton and event.pressed:
+		return int(MENU_TAB_JOY.get(event.button_index, 0))
+	if event is InputEventKey and event.pressed and not event.echo and not typing():
+		return int(MENU_TAB_KEYS.get(event.physical_keycode, 0))
+	return 0
 
 
 func _input(event: InputEvent) -> void:

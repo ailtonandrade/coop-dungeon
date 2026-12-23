@@ -2,6 +2,8 @@ extends Control
 ## Menu principal: criar mundo, jogar um mundo salvo, buscar mundos de outros jogadores
 ## (rede local) ou entrar por IP. Navega com mouse, teclado ou controle.
 
+## Páginas com abas (LB/RB, Q/E).
+const TabPages := preload("res://ui/tab_pages.gd")
 const VISIBILITIES := [
 	["open", "Online: entra pelo código ou IP e aparece na rede local"],
 	["private", "Online: entra pelo código do mundo ou IP"],
@@ -461,13 +463,12 @@ func _delete_character() -> void:
 
 func _build_settings() -> Control:
 	var box := _vbox()
-	var row := HBoxContainer.new()
-	row.add_theme_constant_override("separation", 36)
-	box.add_child(row)
-	var settings := SettingsPanel.new()
-	settings.custom_minimum_size = Vector2(560, 0)
-	row.add_child(settings)
-	row.add_child(VoicePanel.new())
+	# Abas (LB/RB, Q/E ou clique): uma página por vez cabe em qualquer tela.
+	var pages := TabPages.new()
+	pages.custom_minimum_size = Vector2(620, 0)
+	pages.add_page("Configurações", SettingsPanel.new())
+	pages.add_page("Voz", VoicePanel.new())
+	box.add_child(pages)
 	_button(box, "Voltar", func() -> void: _show("main"))
 	return box
 

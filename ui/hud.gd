@@ -38,9 +38,8 @@ var _resume_button: Button
 var _copy_button: Button
 var _password_row: Control
 var _loot_button: Button
-var _pause_pages := {}
-var _pause_tabs := {}
-var _pause_page := "Jogo"
+const TabPages := preload("res://ui/tab_pages.gd")
+var _pause_pages: TabPages
 var _shown_internet_state := -1
 
 var _inventories := {}  # slot local -> InventoryPanel
@@ -201,14 +200,6 @@ func _physics_process(delta: float) -> void:
 	for slot: int in _selects.keys():
 		if not InputService.is_active(slot):
 			_close_select(slot)
-	if _pause.visible:
-		for slot in InputService.active_slots():
-			var step := int(InputService.raw_just_pressed(slot, InputService.Action.ARTIFACT)) \
-					- int(InputService.raw_just_pressed(slot, InputService.Action.PICKUP))
-			if step != 0:
-				var names := _pause_pages.keys()
-				_show_pause_page(names[wrapi(names.find(_pause_page) + step, 0, names.size())])
-				Sound.play("ui_move")
 	for slot in InputService.active_slots():
 		# Com o menu aberto os comandos de jogo estão bloqueados, então o Start que fecha é lido direto.
 		var pressed := InputService.raw_just_pressed(slot, InputService.Action.PAUSE) if _pause.visible \
@@ -318,6 +309,11 @@ func _input(event: InputEvent) -> void:
 
 
 func _unhandled_input(event: InputEvent) -> void:
+	# B no controle fecha a pausa (o Esc já fecha pelo comando de menu).
+	if _pause.visible and event is InputEventJoypadButton and event.is_action_pressed("ui_cancel"):
+		_toggle_pause()
+		get_viewport().set_input_as_handled()
+		return
 	# Enter: o jogador do teclado abre o chat para digitar.
 	if event is InputEventKey and event.pressed and not event.echo and event.physical_keycode == KEY_ENTER \
 			and not _pause.visible and not _chat.is_open():
@@ -641,10 +637,9 @@ func _build_pause_menu() -> void:
 	title.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
 	column.add_child(title)
 
-	# Abas: Jogo, Configurações, Controles (LB/RB ou os botões trocam).
-	var tabs := HBoxContainer.new()
-	tabs.add_theme_constant_override("separation", 8)
-	column.add_child(tabs)
+	# Abas: Jogo, Configurações, Voz, Controles (LB/RB, Q/E ou clique trocam).
+	_pause_pages = TabPages.new()
+	column.add_child(_pause_pages)
 	var pages := {}
 
 	var game := VBoxContainer.new()
@@ -689,21 +684,7 @@ func _build_pause_menu() -> void:
 	pages["Controles"] = controls
 
 	for page_name: String in pages:
-		var page: Control = pages[page_name]
-		column.add_child(page)
-		var tab := _make_button(tabs, page_name, _show_pause_page.bind(page_name))
-		tab.size_flags_horizontal = Control.SIZE_EXPAND_FILL
-		tab.toggle_mode = true
-		_pause_tabs[page_name] = tab
-	_pause_pages = pages
-	_show_pause_page("Jogo")
-
-
-func _show_pause_page(page_name: String) -> void:
-	for key: String in _pause_pages:
-		_pause_pages[key].visible = key == page_name
-		_pause_tabs[key].set_pressed_no_signal(key == page_name)
-	_pause_page = page_name
+		_pause_pages.add_page(page_name, pages[page_name])
 
 
 ## Host: senha do mundo (vazia = sem senha). Vale para quem entrar pela rede local ou internet.
@@ -735,7 +716,7 @@ func _toggle_pause() -> void:
 	_root.move_child(_pause, -1)
 	if _pause.visible and _chat.is_open():
 		_chat.close()
-	_show_pause_page("Jogo")
+	_pause_pages.show_page("Jogo", false)
 	_update_pause_info()
 	_resume_button.grab_focus()
 
