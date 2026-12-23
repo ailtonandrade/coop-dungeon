@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_f55nb"]
+
+[resource]
+script = ExtResource("1_f55nb")
+source = "Climb Short Fence.fbx"
+clip = "Climb_Short_Fence"
+root_motion = "traverse"

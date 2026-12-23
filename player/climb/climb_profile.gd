@@ -1,11 +1,12 @@
 extends Resource
-## Ficha de escalada: os números da ferramenta de escalada (LedgeFinder + ClimbMove), num lugar
-## só e editável no inspetor. Um corpo diferente (criança, robô) ganha a ficha dele.
+## Ficha de escalada: os números da procura de borda (LedgeFinder) e de mãos e pés na borda
+## (MoveRunner), num lugar só e editável no inspetor. Os movimentos em si são fichas em
+## player/traversal/moves/. Um corpo diferente (criança, robô) ganha a ficha dele.
 ## Carregada por caminho (sem class_name): res://player/climb/default.tres.
 
 @export_group("Quando escala")
 ## Borda mais alta que isto acima dos pés (m) não é alcançável.
-@export var reach := 1.6
+@export var reach := 2.15
 ## Borda mais baixa que isto acima do chão (m): o pulo passa por cima, não escala (cone, caixote).
 @export var min_height := 0.9
 ## Topo mínimo depois da quina (m) para ter onde pisar (poste, grade fina e ponta de cone não contam).
@@ -41,20 +42,11 @@ extends Resource
 @export var wrist_back := 0.05
 ## Pulso fica este tanto acima do topo (m): a palma apoiada em cima.
 @export var wrist_lift := 0.04
-## Folga entre o corpo (cápsula) e a face durante a subida (m).
-@export var body_gap := 0.04
-## Altura (m acima dos pés) do raio que mede a face para manter o corpo encostado.
-@export var glue_height := 1.1
 ## Depois da quina, o corpo pisa este tanto para dentro do topo (m, além do raio da cápsula).
 @export var stand_inset := 0.1
 
 @export_group("Pés no topo")
-## Na reta final da subida (fração do tempo), os pés pisam no topo: de feet_from até feet_full o
-## peso do IK dos pés sobe de 0 a 1 (agachado em cima, os pés já apoiados, não soltos no ar).
-@export var feet_from := 0.5
-@export var feet_full := 0.7
-## Onde cada pé pisa: este tanto depois da quina (m) e este tanto para cada lado do meio (m).
+## Subindo, o pé pisa pelo menos este tanto depois da quina (m): nunca na beirada.
 @export var foot_inset := 0.18
-@export var foot_spread := 0.12
 ## Altura do tornozelo acima da sola (m).
 @export var ankle_lift := 0.08

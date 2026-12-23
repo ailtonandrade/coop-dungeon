@@ -5,169 +5,168 @@ extends RefCounted
 
 var p: Player
 
-## Ferramenta de escalada: LedgeFinder acha a borda (face, quina real, uma quina por mão, onde
-## pisar) em qualquer superfície; a ficha (default.tres) guarda os números. Aqui fica só o movimento:
-## pendura, sobe no ritmo do clipe com o corpo encostado na face e as mãos presas na quina, passa
-## por cima.
+## Travessia por fichas: cada movimento (subir numa borda, descer de cima) é uma ficha em
+## player/traversal/moves/ com a captura e os instantes de contato. LedgeFinder acha a borda à
+## frente; aqui só se escolhe a ficha que cabe na altura e o MoveRunner toca, dobrando a captura
+## até a quina e o piso reais. Movimento novo = ficha nova + captura, sem código.
 const LedgeFinder := preload("res://player/climb/ledge_finder.gd")
 const ClimbProfile := preload("res://player/climb/climb_profile.gd")
+const MoveClip := preload("res://player/traversal/move_clip.gd")
+const MoveRunner := preload("res://player/traversal/move_runner.gd")
+const TraversalMove := preload("res://player/traversal/traversal_move.gd")
+const MOVES_DIR := "res://player/traversal/moves/"
 var _profile := preload("res://player/climb/default.tres") as ClimbProfile
-## Borda acima disto (m) usa a escalada alta (pendura e puxa); clipe tocado a 1/CLIMB_PLAYBACK.
-const CLIMB_HIGH := 1.0
-const CLIMB_PLAYBACK := 0.85
-## Salto até ficar pendurado na quina, quando a borda é mais alta que a subida do clipe (s).
-const GRAB_TIME := 0.3
+## Fichas de movimento (carregadas uma vez).
+static var _moves: Array[TraversalMove] = []
 
-var _ledge := {}
-var _facing := Vector3.FORWARD
-var _climb_from := Vector3.ZERO
-var _climb_to := Vector3.ZERO
-var _glued := Vector3.ZERO
-var _climb_time := 0.4
-var _action := "climb"
-var _rise := 0.0
-var _scale := 1.0
-var _grab_time := 0.0
-var _hang_y := 0.0
+var _runner: MoveRunner
+## Folga do modelo depois de um movimento (some em `_settle_time`).
+var _gap := Vector3.ZERO
+var _settle := 0.0
+var _settle_time := 0.25
 
 
 func _init(player: Player) -> void:
 	p = player
+	if _moves.is_empty():
+		for file in ResourceLoader.list_directory(MOVES_DIR):
+			if file.ends_with(".tres"):
+				_moves.append(load(MOVES_DIR + file))
+		_moves.sort_custom(func(a: TraversalMove, b: TraversalMove) -> bool: return a.priority > b.priority)
 
 
-## Escalada: pergunta ao LedgeFinder se há uma borda escalável à frente e começa a subir.
+## Movimento em andamento (para testes e para a rede saber o que toca).
+func current_move() -> TraversalMove:
+	return _runner.move if _runner and not _runner.done else null
+
+
+## Subir: pergunta ao LedgeFinder se há borda escalável à frente e escolhe a ficha "up" que cabe
+## na altura dela. Vale no chão (apertou pular perto da borda) e no ar (pulo contra a borda).
 func try_mantle() -> bool:
 	var space := p.get_world_3d().direct_space_state
 	var ledge := LedgeFinder.find(space, p.global_position, p._facing, _profile, GameConfig.PLAYER_RADIUS,
 			GameConfig.PLAYER_HEIGHT, GameConfig.LAYER_SOLID, [p.get_rid()])
 	if ledge.is_empty():
 		return false
-	_ledge = ledge
+	var height := (ledge.lip as Vector3).y - p.global_position.y
+	var move := _pick("up", height, Combat.flat(p.velocity).length())
+	if move == null:
+		return false
 	# De frente para a face (perpendicular a ela), não para onde o controle apontava.
 	var normal: Vector3 = ledge.normal
-	_facing = Vector3(-normal.x, 0.0, -normal.z).normalized() if Vector2(normal.x, normal.z).length() > 0.3 else p._facing
-	p._facing = _facing
+	var facing := Vector3(-normal.x, 0.0, -normal.z).normalized() if Vector2(normal.x, normal.z).length() > 0.3 else p._facing
+	return _begin(move, facing, {"lip": ledge.lip, "hands": ledge.hands, "stand": ledge.stand})
+
+
+## Descer: andando para fora de uma borda (o piso à frente some), escolhe a ficha "down" que
+## cabe na altura da descida. Correndo acima do limite da ficha, não desce: o herói pula da borda.
+func try_descend(dir: Vector3) -> bool:
+	if dir.length_squared() < 0.25 or p._facing.dot(dir.normalized()) < 0.7:
+		return false
+	var space := p.get_world_3d().direct_space_state
+	var forward := dir.normalized()
+	var feet := p.global_position
+	var exclude: Array[RID] = [p.get_rid()]
+	var reach := GameConfig.PLAYER_RADIUS + 0.35
+	# Piso ainda no mesmo nível logo à frente: não é beira (um raio só, quase todo quadro).
+	if LedgeFinder.surface_below(space, feet + forward * reach, feet.y + 0.3, feet.y - Player.STEP_HEIGHT, GameConfig.LAYER_SOLID, exclude) != Vector3.INF:
+		return false
+	# A beira: anda à frente até o piso sumir (descer mais que um degrau).
+	var edge := Vector3.INF
+	var step := 0.05
+	var at := 0.0
+	while at <= reach:
+		var hit := LedgeFinder.surface_below(space, feet + forward * at, feet.y + 0.3, feet.y - Player.STEP_HEIGHT, GameConfig.LAYER_SOLID, exclude)
+		if hit == Vector3.INF:
+			edge = feet + forward * maxf(at - step, 0.0)
+			break
+		at += step
+	if edge == Vector3.INF:
+		return false
+	var below := LedgeFinder.surface_below(space, edge + forward * 0.4, feet.y, feet.y - 4.0, GameConfig.LAYER_SOLID, exclude)
+	if below == Vector3.INF:
+		return false
+	var move := _pick("down", feet.y - below.y, Combat.flat(p.velocity).length())
+	if move == null:
+		return false
+	# O chão onde a captura pousa: a beira mais o avanço que ela faz no ar.
+	var clip := _clip_of(move)
+	var flight := (clip.at(clip.path, move.land_at) - clip.at(clip.path, move.contact_at)).z
+	var ground := LedgeFinder.surface_below(space, edge + forward * maxf(flight, 0.3), feet.y, feet.y - 4.0, GameConfig.LAYER_SOLID, exclude)
+	if ground == Vector3.INF or not move.fits(feet.y - ground.y, 0.0):
+		ground = below
+	return _begin(move, forward, {"edge": Vector3(edge.x, feet.y, edge.z), "ground": ground})
+
+
+## Primeira ficha do tipo `kind` que vale para a altura e a velocidade, com a captura no corpo.
+func _pick(kind: String, height: float, speed: float) -> TraversalMove:
+	for move in _moves:
+		if move.kind == kind and move.fits(height, speed) and p._animator.has(move.action) and _clip_of(move).valid():
+			return move
+	return null
+
+
+## Medidas da captura da ficha neste corpo.
+func _clip_of(move: TraversalMove) -> MoveClip:
+	var skeleton := p._animator.skeleton()
+	# Espaço do herói: x = lado, y = cima, z = para onde o corpo olha; origem nos pés.
+	var node := p.global_transform.orthonormalized()
+	var forward := -node.basis.z
+	forward = Vector3(forward.x, 0.0, forward.z).normalized()
+	var hero := Transform3D(Basis(Vector3.UP.cross(forward).normalized(), Vector3.UP, forward), node.origin)
+	# O modelo pode estar com a folga de um movimento anterior: mede como se estivesse no lugar.
+	var model := p.get_node("Model") as Node3D
+	var body := skeleton.global_transform
+	body.origin -= node.basis * model.position
+	return MoveClip.of(p._animator.animation(move.action), skeleton, hero.affine_inverse() * body)
+
+
+func _begin(move: TraversalMove, facing: Vector3, targets: Dictionary) -> bool:
+	var clip := _clip_of(move)
+	_end_settle()
+	_runner = MoveRunner.new()
 	p.state = Player.State.CLIMBING
 	p._state_timer = 0.0
-	p.velocity = Vector3.ZERO
-	p._move = Vector3.ZERO
-	_climb_from = p.global_position
-	_climb_to = (ledge.stand as Vector3) + Vector3.UP * 0.02
-	_glued = _against_face((ledge.face as Vector3), _climb_from.y)
-	var lip: Vector3 = ledge.lip
-	var height := lip.y - p.global_position.y
-	# Borda alta: pula e agarra a quina, fica pendurado e sobe ("climb_hang"). Baixa: escala a
-	# parede direto ("climb_wall"). Sem esses clipes, os antigos ("climb_high"/"climb").
-	_action = ("climb_hang" if height > CLIMB_HIGH else "climb_wall")
-	if not p._animator.has(_action):
-		_action = "climb_high" if height > CLIMB_HIGH else "climb"
-	_climb_time = maxf(GameConfig.MANTLE_TIME, p._animator.length(_action) * CLIMB_PLAYBACK) if p._animator.has(_action) else GameConfig.MANTLE_TIME
-	# Curva de subida do clipe (root motion): a cápsula sobe junto com a bacia da captura. A borda
-	# mais alta que a subida do clipe começa pendurada: um salto curto até a quina antes.
-	_rise = p._animator.root_total(_action)
-	_grab_time = 0.0
-	_scale = 1.0
-	_hang_y = _climb_from.y
-	if _rise > 0.05:
-		if height > _rise:
-			_hang_y = lip.y - _rise
-			_grab_time = GRAB_TIME
-		else:
-			_scale = height / _rise
-		# Pendurado no primeiro quadro do clipe enquanto salta até a quina.
-		p._animator.play_from(_action, 0.0, 0.0001 if _grab_time > 0.0 else 1.0 / CLIMB_PLAYBACK, 0.08)
-	else:
-		p._animator.play(_action, _climb_time, true, 0.08)
+	p._turning = false
+	_runner.start(p, move, clip, facing, targets, _profile)
 	return true
 
 
-## Fases: (borda alta) salta até ficar pendurado na quina -> sobe no ritmo do clipe (a cápsula
-## segue a curva de subida da captura, encostada na face) -> passa por cima e pisa no topo.
+## Um quadro do movimento (estado CLIMBING).
 func update_climb(delta: float) -> void:
 	p._state_timer += delta
-	p._facing = _facing
-	if _grab_time > 0.0:
-		var g := clampf(p._state_timer / _grab_time, 0.0, 1.0)
-		var y := lerpf(_climb_from.y, _hang_y, ease(g, 0.5))
-		var to := _follow_face(y)
-		p.global_position = Vector3(lerpf(_climb_from.x, to.x, smoothstep(0.0, 0.6, g)), y, lerpf(_climb_from.z, to.z, smoothstep(0.0, 0.6, g)))
-		_hold_hands(smoothstep(0.5, 1.0, g))
-		if g < 1.0:
-			return
-		_grab_time = 0.0
-		p._state_timer = 0.0
-		_climb_from = p.global_position
-		p._animator.play_from(_action, 0.0, 1.0 / CLIMB_PLAYBACK, 0.05)
-	var t := clampf(p._state_timer / _climb_time, 0.0, 1.0)
-	var grab := smoothstep(0.0, 0.15, t)
-	var forward := smoothstep(0.65, 1.0, t)
-	var y: float
-	var curve := p._animator.root_rise(_action, p._state_timer / CLIMB_PLAYBACK) if _rise > 0.05 else -1.0
-	if curve >= 0.0:
-		# Sobe como a bacia da captura; no fim, assenta no topo.
-		y = lerpf(_climb_from.y + maxf(curve, 0.0) * _scale, _climb_to.y, forward)
-	else:
-		y = lerpf(_climb_from.y, _climb_to.y, smoothstep(0.1, 0.7, t))
-	# Encostado na face na altura em que o corpo está agora; no fim, anda para cima do topo.
-	var against := _follow_face(y)
-	var pos := _climb_from.lerp(against, grab).lerp(_climb_to, forward)
-	pos.y = y
-	p.global_position = pos
-	# Mãos presas na quina enquanto o corpo sobe; soltam quando ele passa por cima.
-	_hold_hands((1.0 if _rise > 0.05 and p._animator.has("climb_hang") else smoothstep(0.0, 0.12, t)) * (1.0 - smoothstep(0.72, 0.95, t)))
-	_plant_feet(smoothstep(_profile.feet_from, _profile.feet_full, t))
-	if t >= 1.0:
+	if _runner == null or _runner.update(delta):
 		p.state = Player.State.NORMAL
 		p.velocity = Vector3.ZERO
-		p._animator.set_hands({}, 0.0)
-		p._animator.set_feet({}, 0.0)
-		# Termina de pé e parado em cima (não entra na pose de queda).
-		p._animator.play("idle", 0.0, true, 0.2)
+		if _runner:
+			_settle_time = maxf(_runner.move.blend_out, 0.01)
+			_gap = _runner.gap
+			_settle = _settle_time
+			_apply_gap()
+			# Parado, levanta para a pose de pé (e a locomoção espera a mistura acabar); com o
+			# direcional apertado, a locomoção assume já no próximo quadro.
+			if p._input_dir().length_squared() < 0.01:
+				p._animator.play("idle", 0.0, true, _runner.move.blend_out)
+				p._anim_lock = maxf(p._anim_lock, _runner.move.blend_out)
 
 
-## Onde o corpo fica encostado na face com os pés na altura `feet_y`: mede a face com um raio do
-## peito (a face muda com a altura: porta saltada, cabine recuada). Sem face ali (já acima da
-## quina), fica onde estava.
-func _follow_face(feet_y: float) -> Vector3:
-	var space := p.get_world_3d().direct_space_state
-	var feet := Vector3(_glued.x, feet_y, _glued.z) - _facing * 0.3
-	var face := LedgeFinder.face_at(space, feet, _facing, _profile.glue_height, 0.3 + GameConfig.PLAYER_RADIUS + _profile.probe_distance,
-			GameConfig.LAYER_SOLID, [p.get_rid()])
-	# Só vale face aquém da quina: acima da borda o raio passa por cima e bateria em outra coisa
-	# lá dentro (a cabine atrás da caçamba).
-	if face != Vector3.INF and (face - (_ledge.lip as Vector3)).dot(_facing) < 0.05:
-		_glued = _against_face(face, feet_y)
-	return Vector3(_glued.x, feet_y, _glued.z)
-
-
-func _against_face(face: Vector3, feet_y: float) -> Vector3:
-	var at := face - _facing * (GameConfig.PLAYER_RADIUS + _profile.body_gap)
-	return Vector3(at.x, feet_y, at.z)
-
-
-## Pés pisando no topo depois da quina (IK), com peso `weight`: na reta final da subida ele está
-## agachado em cima, então os pés já apoiam (não ficam soltos no ar).
-func _plant_feet(weight: float) -> void:
-	if weight < 0.01:
+## Todo quadro: a folga do modelo (pés da pose x pés do herói no fim de um movimento) some aos poucos.
+func settle(delta: float) -> void:
+	if _settle <= 0.0:
 		return
-	var space := p.get_world_3d().direct_space_state
-	var side := Vector3.UP.cross(_facing).normalized()
-	var lip: Vector3 = _ledge.lip
-	var targets := {}
-	for foot: String in LedgeFinder.SIDES:
-		var at := lip + _facing * _profile.foot_inset + side * _profile.foot_spread * float(LedgeFinder.SIDES[foot])
-		var hit := LedgeFinder.surface_below(space, at, lip.y + 0.4, lip.y - _profile.step_down, GameConfig.LAYER_SOLID, [p.get_rid()])
-		if hit != Vector3.INF:
-			targets[foot] = hit + Vector3.UP * _profile.ankle_lift
-	p._animator.set_feet(targets, weight)
+	_settle = maxf(_settle - delta, 0.0)
+	_apply_gap()
 
 
-## Mãos presas cada uma na sua quina (IK), com peso `weight`: a palma cobre a quina.
-func _hold_hands(weight: float) -> void:
-	var targets := {}
-	for side: String in _ledge.hands:
-		targets[side] = (_ledge.hands[side] as Vector3) - _facing * _profile.wrist_back + Vector3.UP * _profile.wrist_lift
-	p._animator.set_hands(targets, weight)
+func _apply_gap() -> void:
+	var model := p.get_node("Model") as Node3D
+	var share := smoothstep(0.0, 1.0, _settle / _settle_time) if _settle > 0.0 else 0.0
+	model.position = p.global_basis.orthonormalized().inverse() * (_gap * share)
+
+
+func _end_settle() -> void:
+	_settle = 0.0
+	_apply_gap()
 
 
 ## Escada de alçapão / esgoto: desce (ou sobe) pela escada e sai do outro lado.

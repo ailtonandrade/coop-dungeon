@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://player/traversal/traversal_move.gd" id="1_mv"]
+
+[resource]
+script = ExtResource("1_mv")
+id = "subir_alto"
+kind = "up"
+action = "climb_up_high"
+min_height = 1.55
+max_height = 2.15
+start_at = 0.0
+contact_at = 0.0
+hands_off_at = 2.7
+land_at = 3.15
+release_at = 3.4
+rate = 1.5
+blend_in = 0.2
+blend_out = 0.3
+align_time = 0.2
+notes = "Pulling Up To Ledge (Mixamo): de pé com as mãos na quina (~1,9 m), sobe com uma perna, depois a outra (~3,1 s). Tocada a 1,5x."

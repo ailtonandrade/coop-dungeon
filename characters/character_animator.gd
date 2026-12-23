@@ -206,6 +206,12 @@ func set_hands(targets: Dictionary, weight: float) -> void:
 
 
 ## Pés presos em pontos do mundo ({"L": tornozelo, "R": tornozelo}), com peso 0..1 (0 solta).
+## Movimento de travessia tocando: a captura conduz o corpo (ver LocomotionFeel.scripted).
+func set_scripted(on: bool) -> void:
+	if _feel:
+		_feel.scripted = on
+
+
 func set_feet(targets: Dictionary, weight: float) -> void:
 	if _feel:
 		_feel.foot_targets = targets
@@ -237,6 +243,17 @@ func play_matched(delta: float, velocity: Vector2, desired: Vector2, forward_onl
 
 
 ## O modelo sabe fazer essa ação?
+## A captura que a ação toca neste corpo (null se não tem).
+func animation(action: String) -> Animation:
+	var found := _clip_for(action)
+	return _anim.get_animation(found) if found else null
+
+
+## Esqueleto do corpo.
+func skeleton() -> Skeleton3D:
+	return _hit_react.get_parent() as Skeleton3D if _hit_react else null
+
+
 func has(action: String) -> bool:
 	return not _clip_for(action).is_empty()
 

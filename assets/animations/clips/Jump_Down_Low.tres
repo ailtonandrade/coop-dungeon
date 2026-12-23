@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_w1u3s"]
+
+[resource]
+script = ExtResource("1_w1u3s")
+source = "Jump Down Low.fbx"
+clip = "Jump_Down_Low"
+root_motion = "traverse"

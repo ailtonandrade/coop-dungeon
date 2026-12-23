@@ -7,7 +7,7 @@ extends Resource
 ## depois é só ajustar aqui e reimportar. Quem repete é decidido no conjunto (AnimSetDef.loop).
 ## Carregada pelo caminho (sem class_name).
 
-const ROOT_MOTION_MODES := ["none", "ground", "land", "extract"]
+const ROOT_MOTION_MODES := ["none", "ground", "land", "extract", "traverse"]
 
 ## Arquivo de origem dentro de assets/animations/mixamo/ (ex.: "Jogging.fbx").
 @export var source := ""
@@ -19,8 +19,11 @@ const ROOT_MOTION_MODES := ["none", "ground", "land", "extract"]
 ## - ground: pulo. A bacia não passa da altura de pé (quem sobe é a física) e o clipe marca o
 ##   instante em que o pé sai do chão (o jogo dá o impulso ali, depois do agachamento).
 ## - land: aterrissagem. Corta o começo (ainda no ar) e começa no contato com o chão.
-## - extract: escalada. A subida da bacia vira uma curva que a cápsula segue, na escala da borda.
-@export_enum("none", "ground", "land", "extract") var root_motion := "none"
+## - extract: escalada antiga. A subida da bacia vira uma curva que a cápsula segue.
+## - traverse: movimento de travessia (subir, descer, saltar de cima). O caminho inteiro da bacia
+##   (lado, cima, frente) vira `root_path` e o clipe fica no lugar; o jogo dobra esse caminho até
+##   os pontos de contato da borda (motion warping, player/traversal/).
+@export_enum("none", "ground", "land", "extract", "traverse") var root_motion := "none"
 ## Virada: o giro da bacia vira giro do corpo (os pés ficam plantados durante a virada).
 @export var root_yaw := false
 ## Também gera uma cópia espelhada (esquerda <-> direita) com este nome no jogo (ex.: a virada

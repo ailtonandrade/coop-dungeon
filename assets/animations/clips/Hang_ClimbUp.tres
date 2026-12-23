@@ -6,4 +6,5 @@
 script = ExtResource("1_yif0y")
 source = "Braced Hang To Crouch.fbx"
 clip = "Hang_ClimbUp"
-root_motion = "extract"
+root_motion = "traverse"
+

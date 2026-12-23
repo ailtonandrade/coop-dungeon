@@ -111,6 +111,10 @@ static func view_range(geometry: GeometryInstance3D, quality: String) -> float:
 	if geometry.has_meta(TIER_META):
 		var tier: Array = geometry.get_meta(TIER_META)
 		return float(VIEW_TIERS[quality][tier[0]]) + float(tier[1])
+	# Parte de um personagem (corpo em pedaços, roupa, cabeça, arma na mão): some junto com o
+	# personagem inteiro, nunca pedaço por pedaço (perna e cabeça são menores que uma miudeza).
+	if _character_of(geometry):
+		return float(VIEW_TIERS[quality].prop)
 	var box := geometry.get_aabb()
 	var size := maxf(box.size.x, maxf(box.size.y, box.size.z)) * _scale_of(geometry)
 	var tier := tier_of(size)
@@ -135,6 +139,16 @@ static func on_node_added(node: Node, quality: String) -> void:
 	geometry.visibility_range_end = view_range(geometry, quality)
 	geometry.visibility_range_end_margin = VIEW_MARGIN
 	geometry.set_meta(RANGE_META, true)
+
+
+## O personagem (herói, criatura, gente) de que este objeto faz parte, ou null.
+static func _character_of(node: Node) -> Node:
+	var at := node.get_parent()
+	while at:
+		if at is CharacterBody3D:
+			return at
+		at = at.get_parent()
+	return null
 
 
 ## Escala do objeto no mundo (maior eixo), para medir o tamanho de verdade.

@@ -1,0 +1,57 @@
+@tool
+extends Resource
+## Ficha de um movimento de travessia (subir numa borda, descer de cima): qual captura toca, em
+## que altura vale e os instantes em que mão e pé encostam. Um arquivo por movimento em
+## player/traversal/moves/; movimento novo é ficha nova, sem mexer em código.
+## O jogo dobra o caminho da captura (motion warping) para a mão chegar na quina real no instante
+## `contact_at` e o pé no topo (ou no chão) real em `land_at`. Os tempos são em segundos do clipe
+## (o clipe_probe/inspector mostram onde a mão e o pé encostam); a ordem é
+## start_at <= contact_at <= land_at <= release_at <= duração do clipe.
+## Carregada pelo caminho (sem class_name).
+
+const KINDS := ["up", "down"]
+
+## Nome do movimento (registro e testes).
+@export var id := ""
+## up: sobe numa borda à frente. down: desce de uma borda à frente para o piso de baixo.
+@export_enum("up", "down") var kind := "up"
+## Ação no conjunto de animações (humanoid.tres) com a captura, com root_motion "traverse".
+@export var action := ""
+
+@export_group("Quando vale")
+## Altura da borda acima dos pés (up) ou profundidade da descida (down), em m.
+@export var min_height := 0.9
+@export var max_height := 1.5
+## Acima desta velocidade (m/s) não vale (descendo correndo, o herói pula da borda).
+@export var max_speed := 99.0
+## Prioridade quando mais de uma ficha cabe na altura (maior ganha).
+@export var priority := 0
+
+@export_group("Tempo do clipe (s)")
+## Começa a tocar daqui (pula a parte parada do começo da captura).
+@export var start_at := 0.0
+## up: as mãos encostam na quina. down: os pés saem da borda.
+@export var contact_at := 0.0
+## up: as mãos soltam a quina. down: não usado.
+@export var hands_off_at := 0.0
+## Os pés pisam no topo (up) ou no chão de baixo (down).
+@export var land_at := 0.0
+## Devolve o controle: daqui o herói já anda, e a captura se mistura com a locomoção.
+@export var release_at := 0.0
+## Velocidade da captura (1 = como foi gravada).
+@export var rate := 1.0
+
+@export_group("Mistura")
+## Da pose atual para a captura (s, tempo de jogo).
+@export var blend_in := 0.15
+## Da captura para a locomoção, depois do release_at (s).
+@export var blend_out := 0.25
+## Antes do contato, tempo mínimo (s, de jogo) para o corpo se alinhar com a borda.
+@export var align_time := 0.15
+
+@export_multiline var notes := ""
+
+
+## O movimento vale para esta altura (m) e velocidade (m/s)?
+func fits(height: float, speed: float) -> bool:
+	return height >= min_height and height <= max_height and speed <= max_speed

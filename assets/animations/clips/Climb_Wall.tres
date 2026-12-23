@@ -6,4 +6,5 @@
 script = ExtResource("1_7s16w")
 source = "Climbing Up Wall.fbx"
 clip = "Climb_Wall"
-root_motion = "extract"
+root_motion = "traverse"
+

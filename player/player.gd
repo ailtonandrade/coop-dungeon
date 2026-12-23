@@ -143,8 +143,11 @@ const JUMP_RUN_SPEED := 4.0
 ## (CharacterAnimator.root_yaw), com o pé de apoio plantado, em vez de girar com as pernas correndo.
 const TURN180_ALIGN := -0.55
 const TURN180_MIN_SPEED := 1.6
-## A virada de pé gravada é lenta (1,6 s); no jogo ela toca neste ritmo (giro de ~0,8 s).
-const TURN180_STAND_RATE := 2.0
+## A virada de pé gravada é lenta (1,6 s); no jogo ela toca neste ritmo (giro de ~0,55 s).
+const TURN180_STAND_RATE := 3.0
+## Virada de pé: com esta fração do giro feita, o controle volta (o resto do giro acontece já
+## andando, e o fim parado da captura não segura o herói).
+const TURN180_STAND_RELEASE := 0.85
 ## Mistura curta na entrada: com mistura longa as pernas do trote e da virada se somam e o pé desliza.
 const TURN180_BLEND := 0.04
 ## O comando para trás vale contra a direção do corpo em qualquer momento dos últimos
@@ -442,7 +445,10 @@ func _physics_process(delta: float) -> void:
 	_coyote = GameConfig.COYOTE_TIME if is_on_floor() else maxf(_coyote - delta, 0.0)
 	# Pousou depois de um tempo no ar (pulo, queda de um muro): baque no chão e, parado, amortece
 	# dobrando os joelhos.
-	if is_on_floor():
+	# Movimento de travessia (subir, descer) não é queda: pousa pela própria captura.
+	if state == State.CLIMBING:
+		_air_time = 0.0
+	elif is_on_floor():
 		if _air_time > 0.35:
 			_fx("fx_sound", ["land"])
 			if _air_time > 0.5 and state == State.NORMAL and Combat.flat(_move).length() < 0.5:
@@ -475,6 +481,7 @@ func _physics_process(delta: float) -> void:
 	if state != State.NORMAL:
 		_turning = false
 		_facing_trail.clear()
+	_traversal.settle(delta)
 	match state:
 		State.NORMAL:
 			desired = _update_normal(delta, dir)
@@ -618,6 +625,9 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	if _jump_buffer > 0.0 and _coyote > 0.0 and _jump_rest <= 0.0 and _jump_windup < 0.0:
 		_jump_rest = JUMP_COOLDOWN
 		_jump_buffer = 0.0
+		# Pular de frente para uma borda escalável já escala (sem o pulo antes).
+		if _try_mantle():
+			return Vector3.ZERO
 		_start_jump()
 	if _jump_windup >= 0.0:
 		_jump_windup -= delta
@@ -641,6 +651,9 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		_move = _move.move_toward(walk, GameConfig.PLAYER_ACCEL * delta)
 		_play_locomotion(false)
 		return _move
+	# Andando para fora de uma borda alta: desce por ela (ficha de descida) em vez de cair.
+	if grounded and moving and _jump_windup < 0.0 and not building and not base_building and _traversal.try_descend(dir):
+		return Vector3.ZERO
 	if grounded and _try_dodge():
 		return _update_dodge(0.0)
 	# Apertar ataca; segurar continua atacando (depois da pausa curta entre combos).
@@ -803,7 +816,16 @@ func _update_turn(delta: float, dir: Vector3) -> Vector3:
 	if u >= 1.0:
 		_turning = false
 		_facing = _turn_to
+	elif _turn_action.begins_with("turn180_stand") and _turn_done() >= TURN180_STAND_RELEASE:
+		# Quase virado: devolve o controle; o corpo termina de girar pela inércia normal.
+		_turning = false
 	return _move
+
+
+## Quanto do giro da virada já foi feito (0..1).
+func _turn_done() -> float:
+	var total := _animator.root_yaw_total(_turn_action)
+	return _animator.root_yaw(_turn_action, _turn_t) / total if absf(total) > 0.01 else 1.0
 
 
 ## Começa o pulo: parado/andando, agacha e empurra ("jump"); correndo, salta na passada

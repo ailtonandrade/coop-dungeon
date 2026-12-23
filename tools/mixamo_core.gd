@@ -170,7 +170,8 @@ func build(files: Array, target_model: String, out_path: String) -> int:
 			var def: Resource = defs[key]
 			var game_name: String = def.clip
 			# Virada: o caminho da bacia fica inteiro no clipe (vira `root_offset` em _extract_root_yaw).
-			_keep_drift = def.root_yaw
+			# Travessia também: o caminho inteiro da bacia vira `root_path` (o jogo dobra até a borda).
+			_keep_drift = def.root_yaw or def.root_motion == "traverse"
 			var made := _retarget(source, game_name)
 			if def.root_motion != "none":
 				_apply_root_motion(made, def.root_motion)
@@ -505,6 +506,17 @@ func _apply_root_motion(anim: Animation, mode: String) -> void:
 							break
 				anim.set_meta("touchdown", touchdown)
 			_shift_followers(anim, body_track, followers, func(y: float) -> float: return minf(y, stand) - y)
+		"traverse":
+			# Caminho da bacia (lado, cima, frente), quadro a quadro desde o primeiro, no espaço do
+			# esqueleto. Sai dos ossos: o clipe fica no lugar e quem anda é o corpo (dobrado pelo
+			# jogo até os pontos de contato da borda; ver player/traversal/).
+			var path := PackedVector3Array()
+			var frames := maxi(1, ceili(anim.length * FPS))
+			for frame in frames + 1:
+				path.append(anim.position_track_interpolate(body_track, minf(frame / FPS, anim.length)) - first)
+			anim.set_meta("root_path", path)
+			anim.set_meta("root_motion_fps", FPS)
+			_shift_followers_3d(anim, body_track, followers, first)
 		"extract":
 			var curve := PackedFloat32Array()
 			var frames := maxi(1, ceili(anim.length * FPS))
@@ -687,6 +699,19 @@ static func _shift_followers(anim: Animation, body_track: int, followers: Array[
 			var value: Vector3 = anim.track_get_key_value(track, key)
 			value.y += float(shifts.get(time, 0.0))
 			anim.track_set_key_value(track, key, value)
+
+
+## Tira de cada faixa em `followers` o caminho da bacia (posição dela menos `first`), nos três
+## eixos: o clipe fica parado no lugar em que começou.
+static func _shift_followers_3d(anim: Animation, body_track: int, followers: Array[int], first: Vector3) -> void:
+	var shifts := {}
+	for key in anim.track_get_key_count(body_track):
+		shifts[snappedf(anim.track_get_key_time(body_track, key), 0.0001)] = first - (anim.track_get_key_value(body_track, key) as Vector3)
+	for track in followers:
+		for key in anim.track_get_key_count(track):
+			var time := snappedf(anim.track_get_key_time(track, key), 0.0001)
+			var shift: Vector3 = shifts.get(time, Vector3.ZERO)
+			anim.track_set_key_value(track, key, (anim.track_get_key_value(track, key) as Vector3) + shift)
 
 
 ## Corta o começo do clipe até `start` (s): todas as faixas andam para trás no tempo.

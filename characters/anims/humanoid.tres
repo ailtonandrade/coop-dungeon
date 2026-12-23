@@ -13,9 +13,8 @@ libraries = {
 loop = PackedStringArray("idle", "idle_aim", "idle_aim_rifle", "move_shoot_rifle", "idle_rifle", "walk_rifle", "move_rifle", "sprint_rifle", "idle_alt", "talk", "sprint", "fall", "hang", "ladder", "move", "move_back", "move_left", "move_right", "move_fl", "move_fr", "move_bl", "move_br", "move_shoot", "move_lean_l", "move_lean_r", "walk", "walk_back", "walk_left", "walk_right", "walk_fl", "walk_fr", "walk_bl", "walk_br")
 actions = {
 "climb": PackedStringArray("ual/ClimbUp_1m", "Climb", "Interact"),
-"climb_hang": PackedStringArray("mixamo/Hang_ClimbUp", "ual/ClimbUp_2m"),
-"climb_high": PackedStringArray("ual/ClimbUp_2m", "ual/ClimbUp_1m", "Climb", "Interact"),
-"climb_wall": PackedStringArray("mixamo/Climb_Wall", "ual/ClimbUp_2m"),
+"climb_up_high": PackedStringArray("mixamo/Pulling_Up_To_Ledge"),
+"climb_up_low": PackedStringArray("mixamo/Hang_ClimbUp"),
 "death": PackedStringArray("ual/Death01", "Death"),
 "death_alt": PackedStringArray("ual/Death02", "Death"),
 "drink": PackedStringArray("ual/Consume", "Interact"),
@@ -29,6 +28,7 @@ actions = {
 "hit_left": PackedStringArray("ual/Hit_Shoulder_L", "HitRecieve"),
 "hit_right": PackedStringArray("ual/Hit_Shoulder_R", "HitRecieve"),
 "hit_stomach": PackedStringArray("ual/Hit_Stomach", "HitRecieve"),
+"hop_down": PackedStringArray("mixamo/Jump_Down_Low"),
 "idle": PackedStringArray("ual/Idle_Loop", "Idle"),
 "idle_aim": PackedStringArray("ual/Pistol_Aim_Neutral", "Idle_Gun_Pointing", "Idle"),
 "idle_aim_rifle": PackedStringArray("mixamo/Rifle_Aim_Idle_Loop"),

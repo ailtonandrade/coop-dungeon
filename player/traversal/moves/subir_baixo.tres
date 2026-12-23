@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://player/traversal/traversal_move.gd" id="1_mv"]
+
+[resource]
+script = ExtResource("1_mv")
+id = "subir_baixo"
+kind = "up"
+action = "climb_up_low"
+min_height = 0.9
+max_height = 1.55
+start_at = 0.0
+contact_at = 0.0
+hands_off_at = 0.85
+land_at = 0.95
+release_at = 1.05
+rate = 1.0
+blend_in = 0.2
+blend_out = 0.25
+align_time = 0.15
+notes = "Braced Hang To Crouch (Mixamo): começa pendurado com as mãos na quina (t 0), puxa e põe os pés em cima (~0,95 s), termina agachado. Borda baixa (capô, caçamba, mureta): a subida da captura (1,29 m) encolhe até a altura real."

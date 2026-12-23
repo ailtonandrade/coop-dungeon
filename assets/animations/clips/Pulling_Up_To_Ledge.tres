@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1_qyk1p"]
+
+[resource]
+script = ExtResource("1_qyk1p")
+source = "Pulling Up To Ledge.fbx"
+clip = "Pulling_Up_To_Ledge"
+root_motion = "traverse"

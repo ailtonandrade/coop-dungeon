@@ -56,6 +56,9 @@ var hand_weight := 0.0
 ## do tornozelo.
 var foot_targets := {}
 var foot_weight := 0.0
+## Movimento de travessia tocando (subir, descer): a captura conduz o corpo inteiro. Sem
+## inclinação de arranque, sem pés procurando o chão e sem pernas de pulo; só mãos e pés nos alvos.
+var scripted := false
 var _arms := {}
 var _plant := 0.0  # 0..1: quanto a correção dos pés vale agora (some no ar)
 
@@ -98,9 +101,16 @@ func _process_modification_with_delta(delta: float) -> void:
 		return
 	delta = minf(delta, 0.05)
 	_track_motion(skeleton, delta)
-	_apply_lean(skeleton, delta)
-	_apply_feet(skeleton, delta)
-	_apply_air_tuck(skeleton)
+	if scripted:
+		# Ao voltar, a correção dos pés recomeça do zero (sem tranco do que ficou de antes).
+		_plant = 0.0
+		_hip_drop = 0.0
+		_lean = Vector2.ZERO
+		_lean_speed = Vector2.ZERO
+	else:
+		_apply_lean(skeleton, delta)
+		_apply_feet(skeleton, delta)
+		_apply_air_tuck(skeleton)
 	_apply_hands(skeleton)
 	_apply_foot_targets(skeleton)
 
@@ -114,9 +124,7 @@ func _apply_hands(skeleton: Skeleton3D) -> void:
 		if not _arms.has(side):
 			continue
 		var arm: Array = _arms[side]
-		var wrist := skeleton.get_bone_global_pose(arm[2]).origin
-		var target := wrist.lerp(to_skeleton * (hand_targets[side] as Vector3), clampf(hand_weight, 0.0, 1.0))
-		_two_bone(skeleton, arm[0], arm[1], arm[2], target, arm[3], arm[4])
+		_two_bone_weighted(skeleton, arm, to_skeleton * (hand_targets[side] as Vector3), hand_weight)
 
 
 ## Pés nos alvos (IK de dois ossos na perna), na proporção de foot_weight.
@@ -127,10 +135,7 @@ func _apply_foot_targets(skeleton: Skeleton3D) -> void:
 	for side: String in foot_targets:
 		if not _legs.has(side):
 			continue
-		var bones: Array = _legs[side]
-		var ankle := skeleton.get_bone_global_pose(bones[2]).origin
-		var target := ankle.lerp(to_skeleton * (foot_targets[side] as Vector3), clampf(foot_weight, 0.0, 1.0))
-		_two_bone(skeleton, bones[0], bones[1], bones[2], target, bones[3], bones[4])
+		_two_bone_weighted(skeleton, _legs[side], to_skeleton * (foot_targets[side] as Vector3), foot_weight)
 
 
 func _track_motion(skeleton: Skeleton3D, delta: float) -> void:
@@ -267,39 +272,89 @@ func _ground(space: PhysicsDirectSpaceState3D, at: Vector3, above: float, below:
 
 ## IK analítico de dois ossos: dobra o joelho para a distância certa e aponta a perna para o alvo,
 ## mantendo o plano do joelho da animação.
+## IK do membro `bones` ([osso de cima, de baixo, ponta, comprimento de cima, de baixo]) até
+## `target`, com peso: resolve o membro inteiro no alvo e mistura a pose resolvida com a da
+## animação. (Arrastar o alvo em linha reta da mão até lá faz ele passar rente ao ombro no
+## caminho, e o braço gira de vez.)
+func _two_bone_weighted(skeleton: Skeleton3D, bones: Array, target: Vector3, weight: float) -> void:
+	weight = clampf(weight, 0.0, 1.0)
+	var before: Array[Quaternion] = []
+	var end_position := skeleton.get_bone_pose_position(bones[2])
+	for i in 3:
+		before.append(skeleton.get_bone_pose_rotation(bones[i]))
+	_two_bone(skeleton, bones[0], bones[1], bones[2], target, bones[3], bones[4])
+	if weight >= 0.999:
+		return
+	for i in 3:
+		skeleton.set_bone_pose_rotation(bones[i], before[i].slerp(skeleton.get_bone_pose_rotation(bones[i]), weight))
+	skeleton.set_bone_pose_position(bones[2], end_position.lerp(skeleton.get_bone_pose_position(bones[2]), weight))
+
+
+## Cotovelo (joelho) da pose quase na linha ombro-mão (seno do ângulo abaixo disto): sem plano.
+const STRAIGHT_LIMB := 0.07
+## Plano de cada membro no quadro anterior (osso de cima -> normal, espaço do esqueleto).
+var _bend_side := {}
+
+
 func _two_bone(skeleton: Skeleton3D, upper: int, lower: int, end: int, target: Vector3, a: float, b: float) -> void:
+	if a < 0.001 or b < 0.001:
+		return
 	var hip := skeleton.get_bone_global_pose(upper)
 	var knee := skeleton.get_bone_global_pose(lower)
 	var ankle := skeleton.get_bone_global_pose(end)
-	if a < 0.001 or b < 0.001:
-		return
-	# Ponta da canela: segue o osso da canela (que aponta para +Y) pelo comprimento dela.
 	var foot_basis := ankle.basis
-	ankle.origin = knee.origin + knee.basis.y.normalized() * b
-	var reach := clampf(hip.origin.distance_to(target), absf(a - b) + 0.001, a + b - 0.001)
-	# Ângulo atual e desejado no joelho (lei dos cossenos).
-	var bend_axis := (knee.origin - hip.origin).cross(ankle.origin - knee.origin)
-	if bend_axis.length() < 0.00001:
-		bend_axis = hip.basis.x
-	bend_axis = bend_axis.normalized()
-	var current := (hip.origin - knee.origin).angle_to(ankle.origin - knee.origin)
-	var wanted := acos(clampf((a * a + b * b - reach * reach) / (2.0 * a * b), -1.0, 1.0))
-	var knee_turn := Quaternion(bend_axis, current - wanted)
-	knee.basis = Basis(knee_turn) * knee.basis
-	var new_ankle := knee.origin + knee_turn * (ankle.origin - knee.origin)
-	# Aponta a perna inteira para o alvo.
-	var from := (new_ankle - hip.origin).normalized()
-	var to := (target - hip.origin).normalized()
-	var swing := Quaternion(from, to) if from.dot(to) < 0.99999 else Quaternion.IDENTITY
-	hip.basis = Basis(swing) * hip.basis
-	knee.origin = hip.origin + swing * (knee.origin - hip.origin)
-	knee.basis = Basis(swing) * knee.basis
-	var foot_at := hip.origin + swing * (new_ankle - hip.origin)
+	var knee_before := knee.origin
+	# Ponta do membro na pose: segue o osso de baixo (que aponta para +Y) pelo comprimento dele.
+	var tip := knee.origin + knee.basis.y.normalized() * b
+	var to_target := target - hip.origin
+	var reach := clampf(to_target.length(), absf(a - b) + 0.001, a + b - 0.001)
+	if to_target.length() < 0.0001:
+		return
+	var aim := to_target.normalized()
+	# Plano do membro: o da própria pose (ombro, cotovelo e mão da captura), levado junto quando
+	# o membro aponta para o alvo. O cotovelo dobra para o lado em que dobra na captura, mesmo
+	# com o alvo longe da mão da pose. Membro reto na pose (sem plano) usa o do quadro anterior.
+	var reach_now := tip - hip.origin
+	var normal := reach_now.cross(knee.origin - hip.origin)
+	var last: Vector3 = _bend_side.get(upper, Vector3.ZERO)
+	if normal.length() < STRAIGHT_LIMB * a * a:
+		normal = last if last != Vector3.ZERO else hip.basis.x
+	else:
+		normal = normal.normalized()
+		var swing_from := reach_now.normalized()
+		if swing_from.dot(aim) > -0.999:
+			normal = Quaternion(swing_from, aim) * normal
+	normal = (normal - aim * normal.dot(aim)).normalized()
+	_bend_side[upper] = normal
+	var side := normal.cross(aim).normalized()
+	# Cotovelo resolvido (lei dos cossenos no ombro).
+	var angle := acos(clampf((a * a + reach * reach - b * b) / (2.0 * a * reach), -1.0, 1.0))
+	var elbow := hip.origin + (aim * cos(angle) + side * sin(angle)) * a
+	# Osso de cima: leva (direção da pose, plano) para (direção resolvida, mesmo plano), sem
+	# torcer o osso em volta dele mesmo.
+	var upper_from := _frame((knee.origin - hip.origin).normalized(), normal)
+	var upper_to := _frame((elbow - hip.origin).normalized(), normal)
+	var turn_upper := upper_to * upper_from.inverse()
+	hip.basis = turn_upper * hip.basis
+	knee.origin = elbow
+	knee.basis = turn_upper * knee.basis
+	# Osso de baixo: aponta do cotovelo para o alvo (gira no próprio plano).
+	var lower_now := (turn_upper * (tip - knee_before)).normalized()
+	var lower_dir := (hip.origin + aim * reach - elbow).normalized()
+	var lower_from := _frame(lower_now, normal)
+	var lower_to := _frame(lower_dir, normal)
+	knee.basis = (lower_to * lower_from.inverse()) * knee.basis
 	_set_global(skeleton, upper, hip)
 	_set_global(skeleton, lower, knee)
-	# O pé vai para a ponta da perna nova com a orientação que tinha. (No homem o pé é um
+	# A ponta vai para o fim do membro novo com a orientação que tinha. (No homem o pé é um
 	# controlador preso na raiz, não filho da canela: por isso a posição é posta aqui.)
-	_set_global(skeleton, end, Transform3D(foot_basis, foot_at))
+	_set_global(skeleton, end, Transform3D(foot_basis, elbow + lower_dir * b))
+
+
+## Base ortonormal com X = `direction` e Y = `normal` (tirada a parte de `normal` ao longo de X).
+static func _frame(direction: Vector3, normal: Vector3) -> Basis:
+	var y := (normal - direction * normal.dot(direction)).normalized()
+	return Basis(direction, y, direction.cross(y))
 
 
 ## Põe a pose global de um osso convertendo para a pose local (relativa ao pai).
