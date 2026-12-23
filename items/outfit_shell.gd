@@ -13,11 +13,15 @@ const RigProfile := preload("res://characters/rig_profile.gd")
 ## bonecos de qualquer tamanho): [osso A, osso B, fração] = altura de A + fração até B, na pose
 ## em que a malha foi feita. "near" limita pela distância de juntas: [[osso, raio (m)], ...] (o
 ## ponto entra se estiver perto de alguma), para peças de braço, que na pose da malha fica deitado.
+## "keep_floor": a sola não desce (empurrada só para os lados e para cima): o pé continua no
+## chão, sem furar o piso. "taper_top": nos últimos N metros abaixo de "max_y" a espessura afina
+## até TAPER_MIN, e a boca da peça (cano da bota) abraça a perna em vez de abrir como um tubo.
 const REGIONS := {
 	"vest": {"bones": ["Abdomen", "Torso", "Chest", "Hips"], "min_y": ["UpperLeg.L", "Torso", 0.0]},
 	"plate": {"bones": ["Abdomen", "Torso", "Chest", "Hips", "Shoulder.L", "Shoulder.R", "Neck"], "min_y": ["LowerLeg.L", "UpperLeg.L", 0.86]},
 	"legs": {"bones": ["UpperLeg.L", "UpperLeg.R", "LowerLeg.L", "LowerLeg.R", "Hips", "Body", "Root"], "max_y": ["UpperLeg.L", "Torso", 0.2], "min_y": ["Foot.L", "LowerLeg.L", 0.27]},
-	"boots": {"bones": ["Foot.L", "Foot.R", "LowerLeg.L", "LowerLeg.R", "Root"], "max_y": ["Foot.L", "LowerLeg.L", 0.55]},
+	"boots": {"bones": ["Foot.L", "Foot.R", "LowerLeg.L", "LowerLeg.R", "Root"], "max_y": ["Foot.L", "LowerLeg.L", 0.55],
+			"keep_floor": true, "taper_top": 0.07},
 	# Ombreiras: a pele do ombro em volta da junta do braço.
 	"pauldron": {"bones": ["Shoulder.L", "Shoulder.R", "UpperArm.L", "UpperArm.R"], "near": [["UpperArm.L", 0.13], ["UpperArm.R", 0.13]]},
 }
@@ -25,6 +29,10 @@ const REGIONS := {
 const MIN_WEIGHT := 0.5
 ## Tamanho da vizinhança (m) que decide para onde cada ponto da peça é empurrado.
 const PUSH_CELL := 0.02
+## Espessura na boca da peça com "taper_top" (fração da espessura).
+const TAPER_MIN := 0.2
+## Faixa acima do ponto mais baixo da peça que conta como sola, com "keep_floor" (m).
+const FLOOR_BAND := 0.05
 
 
 ## Cria a peça da região `look` com `thickness` (m) e `material`. Null se o modelo não tem pele.
@@ -130,6 +138,12 @@ static func _shell_of(body: MeshInstance3D, skeleton: Skeleton3D, wanted: Array,
 			cells[cell] = cells.get(cell, Vector3.ZERO) + normals[i]
 		var pushed := PackedVector3Array()
 		pushed.resize(vertices.size())
+		var taper: float = region.get("taper_top", 0.0)
+		var floor_y := INF
+		if region.get("keep_floor", false):
+			for i in vertices.size():
+				if inside[i] == 1:
+					floor_y = minf(floor_y, (body.transform * vertices[i]).y)
 		for i in vertices.size():
 			var cell := Vector3i((vertices[i] / PUSH_CELL).floor())
 			var normal := Vector3.ZERO
@@ -137,7 +151,17 @@ static func _shell_of(body: MeshInstance3D, skeleton: Skeleton3D, wanted: Array,
 				for dy in range(-1, 2):
 					for dz in range(-1, 2):
 						normal += cells.get(cell + Vector3i(dx, dy, dz), Vector3.ZERO)
-			pushed[i] = vertices[i] + (normal.normalized() if normal.length() > 0.0001 else normals[i]) * thickness
+			var at := body.transform * vertices[i]
+			var amount := thickness
+			if taper > 0.0 and high < INF:
+				amount *= lerpf(TAPER_MIN, 1.0, clampf((high - at.y) / taper, 0.0, 1.0))
+			pushed[i] = vertices[i] + (normal.normalized() if normal.length() > 0.0001 else normals[i]) * amount
+			if at.y < floor_y + FLOOR_BAND:
+				# Sola: não desce abaixo de onde o pé estava.
+				var moved := body.transform * pushed[i]
+				if moved.y < at.y:
+					moved.y = at.y
+					pushed[i] = body.transform.affine_inverse() * moved
 		var out := []
 		out.resize(Mesh.ARRAY_MAX)
 		out[Mesh.ARRAY_VERTEX] = pushed
