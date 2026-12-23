@@ -31,8 +31,10 @@ const MANTLE_TIME := 0.4
 
 # Rolada (esquiva)
 const DODGE_SPEED := 8.0
-## Força com que o herói empurra peças físicas (por segundo encostado).
-const PUSH_IMPULSE := 60.0
+## Peças físicas (cone, barril) empurradas pelo herói: no máximo esta fração do passo dele vira
+## velocidade da peça (0..1), e o empurrão bate esta altura acima da base (m).
+const PUSH_SHARE := 0.3
+const PUSH_HEIGHT := 0.15
 ## Correr (segurando Shift/LB): multiplica a velocidade de andar.
 const SPRINT_FACTOR := 1.6
 ## Andando (Ctrl alterna; no controle, analógico pouco inclinado). Trote = PLAYER_SPEED, corrida = × SPRINT_FACTOR.

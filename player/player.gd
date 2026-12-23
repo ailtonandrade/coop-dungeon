@@ -504,7 +504,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if was_on_floor and wanted_flat.length() > 0.5:
 		_step_up(wanted_flat, delta)
-	_push_props(delta)
+	_push_props(wanted_flat)
 
 	if state != State.DOWNED:
 		var target_basis := Basis.looking_at(_facing)
@@ -566,7 +566,7 @@ static func step_up(body: CharacterBody3D, wanted: Vector3, _delta: float) -> vo
 
 
 ## Empurra peças físicas (cone, barril...) em que o herói esbarra andando. Só o host simula.
-func _push_props(delta: float) -> void:
+func _push_props(wanted: Vector3) -> void:
 	if not multiplayer.is_server():
 		return
 	for i in get_slide_collision_count():
@@ -578,8 +578,15 @@ func _push_props(delta: float) -> void:
 		push.y = 0.0
 		if push.length_squared() < 0.01:
 			continue
-		body.apply_impulse(push.normalized() * GameConfig.PUSH_IMPULSE * delta * _gait(),
-				collision.get_position() - body.global_position)
+		push = push.normalized()
+		# Esbarrão, não chute: a peça sai com no máximo PUSH_SHARE do passo do herói (a parte
+		# que ainda falta ela ganha de uma vez, pela massa dela) e o empurrão bate no meio dela,
+		# PUSH_HEIGHT acima da base: cone tomba ou escorrega, não voa nem rodopia.
+		var walking := maxf(wanted.dot(push), 0.0) * GameConfig.PUSH_SHARE
+		var missing := walking - body.linear_velocity.dot(push)
+		if missing <= 0.0:
+			continue
+		body.apply_impulse(push * body.mass * missing, Vector3.UP * GameConfig.PUSH_HEIGHT)
 
 
 func _input_dir() -> Vector3:
