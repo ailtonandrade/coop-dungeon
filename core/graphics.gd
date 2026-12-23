@@ -4,9 +4,11 @@ extends RefCounted
 ## resolução 3D, brilho do neon e até onde se enxerga objetos pequenos e criaturas.
 ## Na primeira vez a qualidade vem da placa (suggested_quality): integrada começa na baixa.
 ##
-## O que mais pesa no mundo é a quantidade de coisas desenhadas (cada personagem tem ~13
-## partes, e os 9 blocos carregados têm dezenas de criaturas). Objetos pequenos (até
-## SMALL_SIZE metros) somem além do alcance de visão; chão e casas grandes ficam sempre.
+## O que mais pesa no mundo é a quantidade de coisas desenhadas. Cada objeto some além do
+## alcance de visão da faixa de tamanho dele (VIEW_TIERS): miudezas cedo, peças (caixote,
+## móvel, criatura) mais longe, estruturas (parede, telhado, chão) bem longe. A câmera não
+## desenha além da faixa mais longa. De longe, as malhas grandes usam versões simplificadas
+## (LOD; MESH_LOD_THRESHOLD diz o quanto simplificar).
 
 ##
 ## Baixa e Média desenham no modo de compatibilidade (OpenGL, roda em qualquer placa); Alta e
@@ -16,8 +18,26 @@ extends RefCounted
 
 const LEVELS := ["baixa", "media", "alta", "ultra"]
 const LABELS := {"baixa": "Baixa (PC fraco)", "media": "Média", "alta": "Alta (placa de vídeo dedicada)", "ultra": "Ultra"}
-## Até onde se vê criaturas e objetos pequenos (metros da câmera).
-const VIEW_RANGE := {"baixa": 45.0, "media": 65.0, "alta": 95.0, "ultra": 130.0}
+## Faixas de tamanho (maior medida do objeto, metros): abaixo de "clutter" é miudeza, abaixo
+## de "prop" é peça, o resto é estrutura.
+const TIER_SIZE := {"clutter": 1.0, "prop": 3.0}
+## Até onde se vê cada faixa (metros da câmera ao centro do objeto), por qualidade.
+const VIEW_TIERS := {
+	"baixa": {"clutter": 25.0, "prop": 45.0, "structure": 150.0},
+	"media": {"clutter": 35.0, "prop": 65.0, "structure": 200.0},
+	"alta": {"clutter": 50.0, "prop": 95.0, "structure": 280.0},
+	"ultra": {"clutter": 70.0, "prop": 130.0, "structure": 400.0},
+}
+## Folga para não piscar na borda do alcance (metros).
+const VIEW_MARGIN := 4.0
+## Quanto a câmera enxerga além da faixa mais longa (estrutura grande medida pelo centro).
+const CAMERA_FAR_PAD := 60.0
+## Simplificação das malhas de longe: maior = troca mais cedo pela versão simples.
+const MESH_LOD_THRESHOLD := {"baixa": 2.5, "media": 1.6, "alta": 1.0, "ultra": 1.0}
+## Meta de um objeto com faixa definida por quem o criou (ex.: lote do StaticBatcher):
+## [faixa, folga em metros somada ao alcance].
+const TIER_META := "view_tier"
+const RANGE_META := "graphics_range"
 ## Resolução do 3D (a interface fica sempre nítida).
 const RENDER_SCALE := {"baixa": 0.6, "media": 0.85, "alta": 1.0, "ultra": 1.0}
 const RENDERER := {"baixa": "gl_compatibility", "media": "gl_compatibility", "alta": "forward_plus", "ultra": "forward_plus"}
@@ -49,7 +69,6 @@ static func write_renderer(quality: String) -> void:
 static func restart(tree: SceneTree) -> void:
 	OS.set_restart_on_exit(true, OS.get_cmdline_args())
 	tree.quit()
-const SMALL_SIZE := 12.0
 
 
 ## Qualidade sugerida na primeira vez, pela placa de vídeo: integrada (Intel HD/UHD/Iris,
@@ -65,17 +84,50 @@ static func suggested_quality() -> String:
 	return "media"
 
 
+## Faixa de tamanho de um objeto com esta maior medida (metros).
+static func tier_of(size: float) -> String:
+	if size < TIER_SIZE.clutter:
+		return "clutter"
+	return "prop" if size < TIER_SIZE.prop else "structure"
+
+
+## Até onde se vê um objeto (metros), pela faixa dele e a qualidade.
+static func view_range(geometry: GeometryInstance3D, quality: String) -> float:
+	if geometry.has_meta(TIER_META):
+		var tier: Array = geometry.get_meta(TIER_META)
+		return float(VIEW_TIERS[quality][tier[0]]) + float(tier[1])
+	var box := geometry.get_aabb()
+	var size := maxf(box.size.x, maxf(box.size.y, box.size.z)) * _scale_of(geometry)
+	var tier := tier_of(size)
+	# Estrutura grande (chão de um bloco, prédio) é medida pelo centro: soma meia medida.
+	return float(VIEW_TIERS[quality][tier]) + (size / 2.0 if tier == "structure" else 0.0)
+
+
+## Câmera: não desenha além disto (metros).
+static func camera_far(quality: String) -> float:
+	return float(VIEW_TIERS[quality].structure) + CAMERA_FAR_PAD
+
+
 ## Liga o alcance de visão num objeto recém-criado (chamado para cada nó que entra na árvore).
 static func on_node_added(node: Node, quality: String) -> void:
+	if node is Camera3D:
+		if _in_game_world(node):
+			(node as Camera3D).far = camera_far(quality)
+		return
 	var geometry := node as GeometryInstance3D
 	if geometry == null or geometry.visibility_range_end > 0.0 or not _in_game_world(geometry):
 		return
-	var size := geometry.get_aabb().size
-	if maxf(size.x, maxf(size.y, size.z)) > SMALL_SIZE:
-		return
-	geometry.visibility_range_end = VIEW_RANGE[quality]
-	geometry.visibility_range_end_margin = 4.0
-	geometry.set_meta("graphics_range", true)
+	geometry.visibility_range_end = view_range(geometry, quality)
+	geometry.visibility_range_end_margin = VIEW_MARGIN
+	geometry.set_meta(RANGE_META, true)
+
+
+## Escala do objeto no mundo (maior eixo), para medir o tamanho de verdade.
+static func _scale_of(node: Node3D) -> float:
+	if not node.is_inside_tree():
+		return 1.0
+	var scale := node.global_transform.basis.get_scale()
+	return maxf(absf(scale.x), maxf(absf(scale.y), absf(scale.z)))
 
 
 ## Pré-visualizações (cartões de personagem, editor de itens) ficam de fora: só o mundo do jogo.
@@ -104,9 +156,13 @@ static func apply(tree: SceneTree, quality: String) -> void:
 		var env := (world_env as WorldEnvironment).environment
 		if env:
 			apply_environment(env, quality)
+	root.mesh_lod_threshold = MESH_LOD_THRESHOLD[quality]
 	for node in root.find_children("*", "GeometryInstance3D", true, false):
-		if node.has_meta("graphics_range"):
-			(node as GeometryInstance3D).visibility_range_end = VIEW_RANGE[quality]
+		if node.has_meta(RANGE_META):
+			(node as GeometryInstance3D).visibility_range_end = view_range(node as GeometryInstance3D, quality)
+	for camera in root.find_children("*", "Camera3D", true, false):
+		if _in_game_world(camera):
+			(camera as Camera3D).far = camera_far(quality)
 
 
 ## Pós-processamento pela qualidade. Baixa: sem o brilho do neon (pesa na placa integrada).

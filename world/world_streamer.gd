@@ -36,6 +36,11 @@ static func of(node: Node) -> WorldStreamer:
 	return node.get_tree().get_first_node_in_group("world_streamer") if node.is_inside_tree() else null
 
 
+## Saindo do mundo: espera as malhas simplificadas que ainda estão sendo feitas na thread.
+func _exit_tree() -> void:
+	StaticBatcher.wait_lods()
+
+
 func _ready() -> void:
 	add_to_group("world_streamer")
 

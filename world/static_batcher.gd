@@ -12,12 +12,24 @@ extends RefCounted
 ## criaturas, loot, peças físicas), o que some com a câmera (FadeOccluder: telhado, paredes
 ## da frente), personagens com esqueleto, transparências e o que as missões fazem sumir/aparecer.
 ## No editor de mapa do dono (/editar) tudo volta ao normal (unbatch) para mexer nas peças.
+##
+## Distância de visão: cada lote junta só peças da mesma faixa de tamanho (Graphics.tier_of) e
+## some com o alcance dela, mais o raio do lote. Lotes grandes ganham versões simplificadas
+## para longe (LOD), feitas numa thread depois de juntar (não trava o carregamento).
 
 const CELL := 32.0
 const META := "static_batch"
 ## Scripts cujas partes paradas podem ser juntadas: só as que não brilham (o letreiro muda o
 ## brilho dos tubos com a hora e pisca; a moldura e a placa ficam iguais).
 const STATIC_SCRIPTS := ["neon_sign.gd"]
+## Lotes com menos triângulos que isto não ganham LOD (não compensa).
+const LOD_MIN_TRIANGLES := 1500
+## Ângulos (graus) da simplificação: juntar normais até / separar a partir de.
+const LOD_NORMAL_MERGE := 25.0
+const LOD_NORMAL_SPLIT := 60.0
+
+## Tarefas de LOD rodando na thread (o mundo espera por elas ao sair: wait_lods).
+static var _lod_tasks: Array[int] = []
 
 
 ## Junta o bloco `chunk` (já na árvore). Retorna quantas malhas viraram quantas.
@@ -31,17 +43,19 @@ static func batch(chunk: Node3D, skip_names := {}) -> Vector2i:
 		if not _can_batch(mesh, chunk, skip_names) or _glows(mesh):
 			continue
 		var xform := to_chunk * mesh.global_transform
-		var center := xform * mesh.get_aabb().get_center()
+		var box := xform * mesh.get_aabb()
+		var center := box.get_center()
 		var cell := Vector2i(floori(center.x / CELL), floori(center.z / CELL))
+		var tier := Graphics.tier_of(maxf(box.size.x, maxf(box.size.y, box.size.z)))
 		for surface in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface)
 			if material == null or not _opaque(material):
 				continue
-			var key := "%s|%s|%d|%d" % [cell, _material_key(material), mesh.cast_shadow, mesh.layers]
+			var key := "%s|%s|%s|%d|%d" % [cell, tier, _material_key(material), mesh.cast_shadow, mesh.layers]
 			if not groups.has(key):
 				var tool := SurfaceTool.new()
 				tool.begin(Mesh.PRIMITIVE_TRIANGLES)
-				groups[key] = {"material": material, "tool": tool, "cast": mesh.cast_shadow, "layers": mesh.layers, "count": 0}
+				groups[key] = {"material": material, "tool": tool, "cast": mesh.cast_shadow, "layers": mesh.layers, "count": 0, "tier": tier}
 			var group: Dictionary = groups[key]
 			(group.tool as SurfaceTool).append_from(mesh.mesh, surface, xform)
 			group.count = int(group.count) + 1
@@ -58,12 +72,77 @@ static func batch(chunk: Node3D, skip_names := {}) -> Vector2i:
 		merged.material_override = group.material
 		merged.cast_shadow = group.cast
 		merged.layers = group.layers
+		# Alcance da faixa das peças + o raio do lote (medido pelo centro dele).
+		var lot_box := merged.mesh.get_aabb()
+		merged.set_meta(Graphics.TIER_META, [group.tier, Vector2(lot_box.size.x, lot_box.size.z).length() / 2.0])
 		chunk.add_child(merged)
 		made.append(merged)
+		_add_lods_later(merged)
 	for mesh in hidden:
 		mesh.visible = false
 	chunk.set_meta(META, [hidden, made])
 	return Vector2i(hidden.size(), made.size())
+
+
+## Gera as versões simplificadas do lote numa thread e troca a malha quando ficam prontas.
+static func _add_lods_later(merged: MeshInstance3D) -> void:
+	var mesh := merged.mesh as ArrayMesh
+	if mesh == null or mesh.get_faces().size() / 3 < LOD_MIN_TRIANGLES:
+		return
+	var arrays := mesh.surface_get_arrays(0)
+	var target: WeakRef = weakref(merged)
+	_lod_tasks.append(WorkerThreadPool.add_task(func() -> void:
+		var simplified := _with_lods(arrays)
+		if simplified:
+			_swap_mesh.call_deferred(target, mesh, simplified)))
+
+
+## Espera as malhas simplificadas em andamento (ao sair do mundo: a thread não pode ficar
+## trabalhando com o jogo fechando).
+static func wait_lods() -> void:
+	for task in _lod_tasks:
+		WorkerThreadPool.wait_for_task_completion(task)
+	_lod_tasks.clear()
+
+
+## Simplificação (LODs) a partir dos arrays de uma superfície (só os canais padrão). Roda na
+## thread: só faz conta, não cria a malha (isso fala com o servidor de desenho: _swap_mesh).
+static func _with_lods(arrays: Array) -> ImporterMesh:
+	var clean := []
+	clean.resize(Mesh.ARRAY_MAX)
+	for channel in [Mesh.ARRAY_VERTEX, Mesh.ARRAY_NORMAL, Mesh.ARRAY_TANGENT, Mesh.ARRAY_COLOR, Mesh.ARRAY_TEX_UV, Mesh.ARRAY_TEX_UV2, Mesh.ARRAY_INDEX]:
+		clean[channel] = arrays[channel]
+	if clean[Mesh.ARRAY_INDEX] == null:
+		# Sem índices a simplificação não acha os vértices vizinhos: junta os repetidos antes.
+		var tool := SurfaceTool.new()
+		tool.create_from_arrays(clean)
+		tool.index()
+		clean = tool.commit_to_arrays()
+	var importer := ImporterMesh.new()
+	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, clean)
+	importer.generate_lods(LOD_NORMAL_MERGE, LOD_NORMAL_SPLIT, [])
+	if importer.get_surface_lod_count(0) == 0:
+		return null
+	return importer
+
+
+static func _swap_mesh(target: WeakRef, original: Mesh, simplified: ImporterMesh) -> void:
+	_forget_finished()
+	var merged := target.get_ref() as MeshInstance3D
+	# Só troca se o lote ainda existe e não mudou (o editor de mapa pode ter desfeito).
+	if merged and merged.mesh == original:
+		merged.mesh = simplified.get_mesh()
+
+
+## Fecha as tarefas que já terminaram (o Godot pede que toda tarefa seja esperada uma vez).
+static func _forget_finished() -> void:
+	var running: Array[int] = []
+	for task in _lod_tasks:
+		if WorkerThreadPool.is_task_completed(task):
+			WorkerThreadPool.wait_for_task_completion(task)
+		else:
+			running.append(task)
+	_lod_tasks = running
 
 
 ## Desfaz (editor de mapa): mostra as originais e apaga as juntadas.

@@ -46,6 +46,11 @@ godot --headless --editor --quit --path .   (reimporta; gera os .uid dos scripts
 - Roupa:
   - `items/outfit_shell.gd`: roupa feita da pele do corpo; os limites são medidos pelos ossos.
   - `items/skin_glue.gd`: cola os detalhes na pele.
+  - Distância de visão e LOD (`core/graphics.gd`, `world/static_batcher.gd`):
+    - Faixas por tamanho (`VIEW_TIERS`): miúdo < 1 m, peça < 3 m, estrutura; alcance por qualidade.
+    - A câmera não desenha além da faixa de estrutura (`camera_far`).
+    - Lotes do StaticBatcher separados por faixa; os grandes ganham LOD numa thread (`wait_lods` ao sair do mundo).
+    - Medido (laptop i5-10210U / UHD, qualidade baixa, 60 s andando): primitivas 64-67 mil -> 34-35 mil; FPS 39 -> 41 (de cima) e 37 -> 38 (atrás do herói). O gargalo agora é CPU (~25 ms de process por quadro), não desenho.
   - `items/item_visuals.gd`: modelo do item (chão) e `dress`, que só distribui as peças para os montadores.
   - `items/wearing/`: um montador por tipo de peça, tentados na ordem de `mounters.gd`:
     - `armor_from_skin`: colete, armadura (com ombreira da pele do ombro), calça, bota.
