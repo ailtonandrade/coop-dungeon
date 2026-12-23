@@ -1,7 +1,7 @@
 extends "res://tools/bench/bench.gd"
 ## Atirador inimigo contra o herói parado: o que ele tem na mão, a que distância atira, de quanto
 ## em quanto tempo, velocidade e dano da bala, e onde a bala nasce em relação ao cano.
-## Opções: tipo=1 (pistola) | 4 (rifle) longe=<m> cam= tag=
+## Opções: tipo=1 (pistola) | 4 (rifle) | 0 e 2 (corpo a corpo) | 3 (laser) longe=<m> cam= tag=
 
 const TIME := 600
 

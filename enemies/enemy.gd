@@ -549,7 +549,7 @@ func _strike() -> void:
 	_timer = _stats.recover
 	_strafe_side = -1.0 if randf() < 0.5 else 1.0
 	_show_windup(false)
-	if kind == Kind.MELEE:
+	if not _is_ranged():
 		for body in Combat.query_arc(self, _facing, _stats.attack_range + 0.4, 100.0, GameConfig.LAYER_PLAYERS):
 			body.take_hit(_stats.damage, _facing * _stats.knockback)
 	elif _stats.has("gun"):
