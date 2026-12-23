@@ -1,0 +1,9 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://characters/anim_clip_def.gd" id="1"]
+
+[resource]
+script = ExtResource("1")
+source = "Standing React Death Forward.fbx"
+clip = "Death_Forward"
+skip_start = 0.5

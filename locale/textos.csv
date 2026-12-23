@@ -270,8 +270,9 @@ Armadura,Armor
 Artefato,Artifact
 Arvore,
 Atacar,Attack
-Atirador de pregos,Nail shooter
-Atiradores de pregos,Nail shooters
+Pistoleiro,Gunman
+Atirador de rifle,Rifleman
+Atiradores,Shooters
 Atirar,Shoot
 "Atravessável (enfeite, sem colisão)","Pass-through (decoration, no collision)"
 "Atributos (poder 1, Sucata)",

@@ -174,6 +174,7 @@ func build(files: Array, target_model: String, out_path: String) -> int:
 			# Travessia também: o caminho inteiro da bacia vira `root_path` (o jogo dobra até a borda).
 			_keep_drift = def.root_yaw or def.root_motion == "traverse"
 			var made := _retarget(source, game_name)
+			_trim_start(made, def.skip_start)
 			if def.root_motion != "none":
 				_apply_root_motion(made, def.root_motion, def.on_platform)
 			if def.root_yaw:

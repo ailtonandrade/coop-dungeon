@@ -12,6 +12,9 @@ var skeleton: Skeleton3D
 var frame := 0
 ## Para onde walk() leva o herói.
 var walk_way := Vector3.ZERO
+## Quem sai na foto (vazio = o herói) e metade do recorte, em pixels da tela.
+var subject: Node3D
+var shot_half := 170
 var _held := {}
 var _shots: Array[Image] = []
 
@@ -101,14 +104,14 @@ func walk() -> void:
 	key(KEY_A, walk_way.dot(side) < -0.38)
 
 
-## Uma foto do herói recortada da tela (nada sem janela).
+## Uma foto de quem está em `subject` recortada da tela (nada sem janela).
 func shoot() -> void:
 	if DisplayServer.get_name() == "headless" or _shots.size() >= 40:
 		return
 	var image := get_viewport().get_texture().get_image()
 	var camera := get_viewport().get_camera_3d()
-	var at := camera.unproject_position(hero.global_position + Vector3.UP * 0.7) * Vector2(image.get_size()) / get_viewport().get_visible_rect().size
-	var half := 170
+	var at := camera.unproject_position((subject if is_instance_valid(subject) else hero as Node3D).global_position + Vector3.UP * 0.7) * Vector2(image.get_size()) / get_viewport().get_visible_rect().size
+	var half := shot_half
 	var corner := Vector2i(clampi(int(at.x) - half, 0, image.get_width() - half * 2), clampi(int(at.y) - half, 0, image.get_height() - half * 2))
 	var crop := image.get_region(Rect2i(corner, Vector2i(half, half) * 2))
 	crop.resize(CELL, CELL)

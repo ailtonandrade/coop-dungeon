@@ -42,6 +42,12 @@ func _process(_delta: float) -> bool:
 			p.inventory.touch()
 			_projectiles_before = _count("projectile")
 			_key(KEY_K, true)
+		SECOND + 20:
+			# O aperto que saca a arma não atira, nem segurado.
+			_check(_player().drawn_weapon == "ranged" and _count("projectile") == _projectiles_before, "primeiro aperto só saca a arma")
+			_key(KEY_K, false)
+		SECOND + 24:
+			_key(KEY_K, true)
 		SECOND * 3:
 			_key(KEY_K, false)
 			var p := _player()

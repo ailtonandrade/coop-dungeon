@@ -18,4 +18,5 @@ static func dress(ctx: DressContext, def: Dictionary, entry: Dictionary) -> bool
 		return false
 	var gear := Headgear.build(def.look, fit, def.get("color", DEFAULT_COLOR), DressContext.shine(entry))
 	ctx.mount_at("Head", gear, Transform3D.IDENTITY)
+	Headgear.tuck_hair(ctx.skeleton, def.look, fit)
 	return true

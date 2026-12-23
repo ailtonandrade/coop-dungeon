@@ -130,6 +130,7 @@ static func dress(model: Node, visual: Array) -> void:
 	for child in skeleton.get_children():
 		if child.has_meta(ATTACH_META):
 			child.queue_free()
+	DressContext.Headgear.release_hair(skeleton)
 	hide_model_weapons(model)
 	# A mochila do próprio modelo dá lugar à mochila equipada.
 	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):

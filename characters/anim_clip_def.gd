@@ -30,6 +30,8 @@ const ROOT_MOTION_MODES := ["none", "ground", "land", "extract", "traverse"]
 @export var on_platform := false
 ## Virada: o giro da bacia vira giro do corpo (os pés ficam plantados durante a virada).
 @export var root_yaw := false
+## Corta este tanto (s) do começo da captura (ex.: o cambaleio longo antes de uma queda).
+@export_range(0.0, 5.0, 0.05) var skip_start := 0.0
 ## Também gera uma cópia espelhada (esquerda <-> direita) com este nome no jogo (ex.: a virada
 ## para a esquerda "Turn180_L" gera "Turn180_R"). Vazio = sem cópia.
 @export var mirror := ""

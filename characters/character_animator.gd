@@ -441,8 +441,25 @@ func react(push: Vector3, facing: Vector3, heavy: bool, duration := 0.0) -> Stri
 	return action
 
 
-## Morte: sorteia entre as quedas que o modelo tem.
-func play_death() -> void:
+## Quedas de captura: o ator demora a desabar; no jogo o corpo cede mais depressa.
+const DEATH_RATE := 1.25
+
+
+## Morte: cai para onde o golpe empurrou (`push`, no mundo; `facing` = frente do corpo), voando se
+## foi pesado e de frente. Sem direção (ou sem a queda dela), sorteia entre as que o modelo tem.
+func play_death(push := Vector3.ZERO, facing := Vector3.ZERO, heavy := false) -> void:
+	var flat := Vector3(push.x, 0.0, push.z)
+	if flat.length() > 0.01 and facing.length() > 0.01:
+		var forward := flat.normalized().dot(facing)
+		var right := flat.normalized().dot(facing.cross(Vector3.UP))
+		var action := "death_forward" if forward > 0.0 else "death_back"
+		if absf(right) > absf(forward):
+			action = "death_right" if right > 0.0 else "death_left"
+		elif heavy and forward < 0.0 and has("death_fly"):
+			action = "death_fly"
+		if has(action):
+			play(action, length(action) / DEATH_RATE, true, 0.12)
+			return
 	var options: Array[String] = []
 	for action: String in ["death", "death_alt"]:
 		if has(action):

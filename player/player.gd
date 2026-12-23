@@ -83,6 +83,8 @@ var building := false
 var base_building := false
 ## Arma na mão: "melee" ou "ranged" (a outra fica no coldre). Muda ao bater ou atirar.
 var drawn_weapon := "melee"
+## Botão de ataque que puxou a arma e ainda não foi solto (-1 = nenhum).
+var _drawing := -1
 ## Inventário: no host é o de verdade; no dono é a cópia que ele recebe; nos outros fica vazio.
 var inventory := Inventory.new()
 var progress := Progression.new()
@@ -607,10 +609,13 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	var moving := dir.length_squared() > 0.0001
 	# Segurando o tiro, o braço fica esticado entre um disparo e outro (atira na cadência da arma).
 	# Sem munição não: o gatilho só estala, a arma continua abaixada.
-	var holding_fire := _input.is_pressed(InputService.Action.RANGED) and ranged_damage() > 0.0 and has_ammo() and not building and not base_building
+	var holding_fire := _input.is_pressed(InputService.Action.RANGED) and _drawing != InputService.Action.RANGED \
+			and drawn_weapon == "ranged" and ranged_damage() > 0.0 and has_ammo() and not building and not base_building
 	var aiming := _aim_dir != Vector3.ZERO or holding_fire
 	if holding_fire:
 		_shoot_pose = SHOOT_POSE_TIME
+	if _drawing >= 0 and not _input.is_pressed(_drawing):
+		_drawing = -1
 	if _turning:
 		return _update_turn(delta, dir)
 	if _should_turn180(dir, aiming):
@@ -661,10 +666,11 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	# Apertar ataca; segurar continua atacando (depois da pausa curta entre combos).
 	var melee := _input.just_pressed(InputService.Action.MELEE) \
 			or (_input.is_pressed(InputService.Action.MELEE) and _melee_cooldown == 0.0)
-	if grounded and melee:
+	if grounded and melee and _weapon_ready("melee", InputService.Action.MELEE):
 		_start_attack(0, dir)
 		return Vector3.ZERO
-	if _input.is_pressed(InputService.Action.RANGED) and _arrow_cooldown == 0.0:
+	if _input.is_pressed(InputService.Action.RANGED) and _arrow_cooldown == 0.0 and ranged_damage() > 0.0 \
+			and _weapon_ready("ranged", InputService.Action.RANGED):
 		_shoot_arrow()
 	if _input.just_pressed(InputService.Action.POTION):
 		_drink_potion()
@@ -1193,6 +1199,16 @@ func draw_weapon(slot: String) -> void:
 		return
 	drawn_weapon = slot
 	WeaponCarry.set_drawn(_model, slot)
+
+
+## A arma do ataque já está na mão? Se não, este aperto só puxa ela (guardando a outra), e o ataque
+## fica para o próximo: segurar o mesmo aperto não ataca. Mãos vazias não têm o que puxar.
+func _weapon_ready(slot: String, action: InputService.Action) -> bool:
+	if drawn_weapon != slot:
+		draw_weapon(slot)
+		if equipped(slot) is Dictionary:
+			_drawing = action
+	return _drawing != action
 
 
 ## A arma de longe tem o que atirar (a que não usa munição sempre tem).

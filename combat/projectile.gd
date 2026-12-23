@@ -196,7 +196,7 @@ func _ready() -> void:
 		if not _sound.is_empty():
 			Sound.play(_sound, _from)
 	else:
-		Sound.play("enemy_shot", _from)
+		Sound.play(_sound if _style == "bullet" else "enemy_shot", _from)
 	if not _style.is_empty() and not _quiet:
 		_muzzle_flash()
 	body_entered.connect(_on_body_entered)

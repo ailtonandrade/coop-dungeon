@@ -19,8 +19,9 @@ signal died(enemy: Enemy)
 
 ## MELEE e RANGED são os bandidos das gangues; CORRUPTED é o Corrompido (humano + máquina que
 ## deu errado: chip queimando na cabeça, rápido e furioso).
+## RANGED atira de pistola; RIFLEMAN, de rifle: mira por mais tempo, de mais longe, e dói mais.
 ## ANDROID é o androide de segurança da Sinapse (guarda laboratórios): lento, duro, atira laser.
-enum Kind { MELEE, RANGED, CORRUPTED, ANDROID }
+enum Kind { MELEE, RANGED, CORRUPTED, ANDROID, RIFLEMAN }
 enum State { CHASE, WINDUP, RECOVER, STAGGER, DEAD }
 
 const STATS := {
@@ -33,6 +34,14 @@ const STATS := {
 		"id": "atirador", "xp": 14, "model": "res://assets/characters/Casual_Hoodie.glb", "name_color": Color(0.75, 0.6, 1.0), "scale": 1.0,
 		"hp": 20.0, "speed": 3.0, "attack_range": 10.0, "windup": 0.7, "recover": 1.6,
 		"damage": 10.0, "knockback": 3.0, "attack": "shoot", "anims": "humanoid",
+		"ranged": true, "gun": "pistola_9mm", "bullet_speed": 20.0,
+	},
+	Kind.RIFLEMAN: {
+		"id": "atirador_rifle", "family": "atirador", "xp": 24, "model": "res://assets/characters/Casual_Hoodie.glb",
+		"name_color": Color(1.0, 0.55, 0.35), "scale": 1.05,
+		"hp": 32.0, "speed": 2.7, "attack_range": 15.0, "windup": 1.1, "recover": 2.0,
+		"damage": 22.0, "knockback": 5.0, "attack": "shoot", "anims": "humanoid",
+		"ranged": true, "gun": "rifle_de_caca", "bullet_speed": 30.0,
 	},
 	Kind.CORRUPTED: {
 		"id": "corrompido", "xp": 18, "model": "res://assets/characters/Casual_2.glb", "name_color": Color(1.0, 0.45, 0.3), "scale": 1.05,
@@ -47,7 +56,16 @@ const STATS := {
 		"ranged": true, "eyes": Color(1.0, 0.08, 0.05), "chip": Color(1.0, 0.08, 0.05), "laser": Color(1.0, 0.15, 0.1),
 	},
 }
+## Um a cada tantos atiradores dos geradores vem de rifle.
+const RIFLE_SHARE := 0.35
 const RANGED_MIN_DIST := 5.0
+## Atirou: fica na pose do tiro por este tempo (s) antes de voltar a andar.
+const SHOT_POSE_TIME := 0.35
+## Altura do cano (m) e quanto ele fica à frente do corpo.
+const MUZZLE := Vector2(1.35, 0.7)
+## Corpo no chão: fica este tempo (s) depois da queda e afunda em CORPSE_SINK_TIME.
+const CORPSE_TIME := 5.0
+const CORPSE_SINK_TIME := 1.2
 ## Empurrão a partir do qual o golpe conta como pesado (finalizador do combo).
 const HEAVY_KNOCKBACK := 6.0
 ## Atirador: entre um tiro e outro anda de lado (desvia), olhando para o alvo.
@@ -113,6 +131,13 @@ var _net_pos := Vector3.ZERO
 var _net_yaw := 0.0
 var _net_synced := false
 var _strafe_side := 1.0
+## Empurrão do último golpe (para onde ele cai).
+var _last_push := Vector3.ZERO
+
+
+## Sorteia o tipo de verdade de um ponto de criaturas: parte dos atiradores vem de rifle.
+static func roll_kind(wanted: int) -> int:
+	return Kind.RIFLEMAN if wanted == Kind.RANGED and randf() < RIFLE_SHARE else wanted
 
 
 ## `data` (do NetReplicator): kind, pos e, no mundo aberto, home, aggro, leash, power.
@@ -153,6 +178,10 @@ func _ready() -> void:
 	add_child(pivot)
 	_model = (load(_stats.model) as PackedScene).instantiate()
 	pivot.add_child(_model)
+	if _stats.has("gun"):
+		# Arma de verdade na mão: a mesma ficha do item que o herói usa.
+		_model.set_meta("drawn_weapon", "ranged")
+		ItemVisuals.dress(_model, [ItemDB.make(_stats.gun)])
 	if _stats.has("eyes"):
 		_add_eyes(pivot, _stats.eyes)
 	elif _stats.has("chip"):
@@ -219,7 +248,10 @@ func is_targetable() -> bool:
 
 ## `ranged`: tiro (prego) em vez de golpe; muda só o som.
 func take_hit(amount: float, knockback := Vector3.ZERO, ranged := false) -> void:
-	if state == State.DEAD or not health.take_hit(amount):
+	if state == State.DEAD:
+		return
+	_last_push = knockback
+	if not health.take_hit(amount):
 		return
 	_provoked = PROVOKED_TIME
 	_alert_allies()
@@ -358,15 +390,27 @@ func _physics_process(delta: float) -> void:
 		if _animator.matching() and _target and global_position.distance_squared_to(_target.global_position) < MATCH_RANGE * MATCH_RANGE:
 			var side := Vector3.UP.cross(_facing).normalized()
 			var flat := Vector3(velocity.x, 0.0, velocity.z)
-			_animator.play_matched(delta, Vector2(flat.dot(side), flat.dot(_facing)), Vector2(desired.dot(side), desired.dot(_facing)), false)
+			_animator.play_matched(delta, Vector2(flat.dot(side), flat.dot(_facing)), Vector2(desired.dot(side), desired.dot(_facing)), false, _stance())
 			return
 		var action := CharacterAnimator.locomotion_action(desired, _facing, 0.3)
-		if action == "idle":
-			_animator.play("idle")
+		if _animator.has(action + _stance()):
+			action += _stance()
+		if action.begins_with("idle"):
+			_animator.play(action)
 		else:
 			_animator.play_move(action, Vector2(desired.x, desired.z).length())
-	elif state == State.RECOVER:
-		_animator.play("idle")
+	elif state == State.RECOVER and not _in_shot_pose():
+		_animator.play("idle" + _stance())
+
+
+## Postura da arma ("_rifle" = arma comprida nas duas mãos), como no herói.
+func _stance() -> String:
+	return "_rifle" if kind == Kind.RIFLEMAN else ""
+
+
+## Acabou de atirar: segura a pose do tiro.
+func _in_shot_pose() -> bool:
+	return _stats.has("gun") and _timer > float(_stats.recover) - SHOT_POSE_TIME
 
 
 ## Até onde (m) o inimigo usa motion matching (mais longe, troca de clipe simples).
@@ -405,7 +449,7 @@ func _chase() -> Vector3:
 
 
 func _is_ranged() -> bool:
-	return kind == Kind.RANGED or _stats.get("ranged", false)
+	return _stats.get("ranged", false)
 
 
 ## Esperando a vez: anda em volta do herói a CIRCLE_RADIUS, olhando para ele. Perto demais
@@ -480,7 +524,7 @@ func _nav_velocity(target: Vector3) -> Vector3:
 
 ## Atirador entre tiros: anda de lado em volta do alvo, sempre olhando para ele.
 func _recover_move() -> Vector3:
-	if not _is_ranged() or _target == null or _timer < 0.2:
+	if not _is_ranged() or _target == null or _timer < 0.2 or _in_shot_pose():
 		return Vector3.ZERO
 	var to := Combat.flat(_target.global_position - global_position)
 	if to.length() < 0.01:
@@ -493,7 +537,11 @@ func _begin_windup() -> void:
 	state = State.WINDUP
 	_timer = _stats.windup
 	_show_windup(true)
-	_animator.play(_stats.attack, _stats.windup + 0.2, true)
+	if _stats.has("gun"):
+		# Ergue a arma e mira: é o aviso de que vem tiro.
+		_animator.play("idle_aim" + _stance(), 0.0, true, 0.2)
+	else:
+		_animator.play(_stats.attack, _stats.windup + 0.2, true)
 
 
 func _strike() -> void:
@@ -504,14 +552,28 @@ func _strike() -> void:
 	if kind == Kind.MELEE:
 		for body in Combat.query_arc(self, _facing, _stats.attack_range + 0.4, 100.0, GameConfig.LAYER_PLAYERS):
 			body.take_hit(_stats.damage, _facing * _stats.knockback)
+	elif _stats.has("gun"):
+		_shoot_gun()
 	elif _target:
 		var from := global_position + Vector3.UP * 1.1 + _facing * 0.5
 		var dir := (_target.global_position + Vector3.UP * 1.0 - from).normalized()
-		# Androide atira um raio de laser fino e comprido; os outros, prego/sucata.
-		var laser: Variant = _stats.get("laser")
-		Projectile.fire(self, from, dir, PROJECTILE_SPEED * (1.6 if laser else 1.0), _stats.damage,
-				GameConfig.LAYER_PLAYERS, laser if laser else Color(0.8, 0.3, 1.0),
-				Vector3(0.08, 0.08, 0.9) if laser else Vector3(0.35, 0.35, 0.35))
+		# Androide: raio de laser fino e comprido.
+		Projectile.fire(self, from, dir, PROJECTILE_SPEED * 1.6, _stats.damage,
+				GameConfig.LAYER_PLAYERS, _stats.laser, Vector3(0.08, 0.08, 0.9))
+
+
+## Bala saindo do cano, com o visual e o som da arma da ficha. Mais lenta que a do herói, para dar
+## tempo de rolar.
+func _shoot_gun() -> void:
+	_animator.play("shoot" + _stance(), SHOT_POSE_TIME, true, 0.05)
+	if _target == null:
+		return
+	var gun := ItemDB.def({"id": _stats.gun})
+	var from := global_position + Vector3.UP * MUZZLE.x + _facing * MUZZLE.y
+	var dir := (_target.global_position + Vector3.UP * 1.0 - from).normalized()
+	var look: Array = Player.PROJECTILE_LOOKS.bala
+	Projectile.fire(self, from, dir, _stats.bullet_speed, _stats.damage, GameConfig.LAYER_PLAYERS,
+			look[0], look[1], false, look[2], {"sound": String(gun.get("shot_sound", "shot_9mm"))})
 
 
 func _has_line_of_sight() -> bool:
@@ -543,12 +605,23 @@ func _find_target() -> Player:
 func _on_died() -> void:
 	_broadcast("fx_die", [])
 	_become_dead()
-	_animator.play_death()
-	Loot.roll_drops(self, power + randi_range(0, 1), _stats.id)
+	_animator.play_death(_last_push, _facing, _last_push.length() >= HEAVY_KNOCKBACK)
+	# Loot e missão contam pela família (atirador de rifle é um atirador).
+	var family := String(_stats.get("family", _stats.id))
+	Loot.roll_drops(self, power + randi_range(0, 1), family)
 	_grant_xp()
-	Quests.on_kill(_stats.id)
+	Quests.on_kill(family)
 	died.emit(self)
-	get_tree().create_timer(1.5).timeout.connect(queue_free)
+	_leave_corpse()
+
+
+## O corpo termina a queda, fica no chão um tempo e afunda.
+func _leave_corpse() -> void:
+	var tween := create_tween()
+	tween.tween_interval(_animator.length(_animator.current) + CORPSE_TIME)
+	tween.tween_callback(set_physics_process.bind(false))
+	tween.tween_property(self, "global_position:y", -0.8, CORPSE_SINK_TIME).as_relative()
+	tween.tween_callback(queue_free)
 
 
 ## XP para todo o time por perto (co-op: ninguém precisa dar o último golpe).

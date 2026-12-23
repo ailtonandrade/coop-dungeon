@@ -124,7 +124,8 @@ const XP_SHARE_RADIUS := 35.0
 ## O id é o "id" da criatura em Enemy.STATS.
 const CREATURES := {
 	"punk": "Bandido de cano",
-	"atirador": "Atirador de pregos",
+	"atirador": "Pistoleiro",
+	"atirador_rifle": "Atirador de rifle",
 	"corrompido": "Corrompido",
 	"androide": "Androide de segurança",
 }

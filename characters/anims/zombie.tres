@@ -8,6 +8,8 @@ script = ExtResource("2_x5d5q")
 id = "zombie"
 loop = PackedStringArray()
 actions = {
+"death": PackedStringArray("mixamo/Death_Zombie", "ual/Death01", "Death"),
+"death_back": PackedStringArray("mixamo/Death_Zombie", "ual/Death01", "Death"),
 "idle": PackedStringArray("ual/Zombie_Idle_Loop", "Idle"),
 "move": PackedStringArray("ual/Zombie_Run_Fwd_Loop", "Run"),
 "move_fl": PackedStringArray("ual/Zombie_Run_Fwd_Loop", "Run"),

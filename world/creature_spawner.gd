@@ -53,7 +53,7 @@ func _spawn() -> void:
 		return
 	var offset := Vector3(randf_range(-spread, spread), 0.0, randf_range(-spread, spread))
 	var enemy: Enemy = replicator.spawn("enemy", {
-		"kind": kinds[randi() % kinds.size()], "pos": global_position + offset, "home": global_position,
+		"kind": Enemy.roll_kind(kinds[randi() % kinds.size()]), "pos": global_position + offset, "home": global_position,
 		"aggro": aggro_radius, "leash": leash_radius, "power": power,
 	})
 	enemy.died.connect(func(_e: Enemy) -> void: _respawns.append(respawn_time))

@@ -2,9 +2,11 @@ extends RefCounted
 ## Capacetes, capuzes e máscaras SOB MEDIDA para a cabeça de cada corpo.
 ##
 ## Em vez de um modelo fixo encaixado num osso (que fura no cabelo comprido e flutua na cabeça
-## pequena), a peça é montada na hora a partir da cabeça medida: o crânio com o cabelo (`fit`),
+## pequena), a peça é montada na hora a partir da cabeça medida: o crânio SEM o cabelo (`fit`),
 ## a altura da sobrancelha, dos olhos e do queixo, a frente do rosto. O mesmo capacete serve no
-## homem, na mulher e em qualquer cabeça nova, sem ajuste por item ou por corpo.
+## homem, na mulher e em qualquer cabeça nova, sem ajuste por item ou por corpo. O capacete tem
+## sempre o tamanho da cabeça: é o cabelo que amassa para caber nele (tuck_hair), e o que passa
+## da borda (cabelo comprido, rabo) sai por baixo.
 ##
 ## Cada tipo de peça (o `look` da ficha do item) é uma função de montagem com cascos, abas,
 ## viseiras e cilindros, tudo em volta da cabeça medida. Tipo novo: uma função aqui + o nome em
@@ -24,12 +26,31 @@ const SEGMENTS := 18
 const DEFAULT_FIT := {"cx": 0.0, "cz": 0.0, "cy": 0.0, "rx": 0.105, "ry": 0.1, "rz": 0.12,
 		"base": -0.14, "top": 0.1, "brow": 0.0, "eye": -0.035, "face_z": 0.125, "jaw_rx": 0.075}
 
+## Cascos que cobrem o crânio: folga sobre a cabeça e espessura (m), e quanto a coroa é mais alta.
+const SHELLS := {
+	"hood": {"margin": 0.024, "thickness": 0.012},
+	"helmet": {"margin": 0.016, "thickness": 0.01},
+	"hardhat": {"margin": 0.02, "thickness": 0.01, "crown": 1.12},
+	"riot": {"margin": 0.02, "thickness": 0.012},
+}
+## Crânio em relação à meia largura do rosto (a pele some embaixo do cabelo em alguns cortes, e o
+## que falta sai daqui): altura acima dos olhos e fundo a partir da ponta do nariz.
+const SKULL_ABOVE_EYES := 1.26
+const SKULL_DEPTH := 2.2
+## Meia largura do crânio (o rosto medido conta as orelhas).
+const SKULL_SIDE := 0.88
+## Cabelo amassado: folga até o casco (m) e, abaixo da borda, em quantos metros ele volta ao volume.
+const HAIR_GAP := 0.004
+const HAIR_RELEASE := 0.09
+## A tira da máscara passa no máximo este tanto além do crânio.
+const BAND_PRESS := 1.12
+
 const RUBBER := Color(0.1, 0.1, 0.11)
 const GLASS := Color(0.06, 0.08, 0.09)
 const STEEL := Color(0.45, 0.47, 0.5)
 
 
-## Mede a cabeça na pose da malha: o crânio (com o cabelo) acima da sobrancelha vira um
+## Mede a cabeça na pose da malha: o crânio (sem o cabelo) acima da sobrancelha vira um
 ## elipsoide que contém todos os pontos dele; abaixo, a parede desce sem encostar nas orelhas.
 ## `bind`: pose da malha (OutfitShell.bind_pose). Vazio se o corpo não tem cabeça com pele.
 static func measure(skeleton: Skeleton3D, bind: Array[Transform3D]) -> Dictionary:
@@ -37,17 +58,22 @@ static func measure(skeleton: Skeleton3D, bind: Array[Transform3D]) -> Dictionar
 	if head == -1:
 		return {}
 	var base := bind[head].origin.y
+	# Pele de um lado, tudo (com cabelo e barba) do outro.
 	var points := PackedVector3Array()
-	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
-		if mesh.has_meta("equipment_piece") or mesh.mesh == null or mesh.skin == null:
-			continue
-		if load("res://characters/rig_profile.gd").body_part(mesh, skeleton) != "head":
-			continue
+	var everything := PackedVector3Array()
+	for mesh in _head_meshes(skeleton):
 		for surface in mesh.mesh.get_surface_count():
-			for vertex: Vector3 in mesh.mesh.surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
+			var is_skin := _is_skin(mesh, surface)
+			for vertex: Vector3 in _source_mesh(mesh).surface_get_arrays(surface)[Mesh.ARRAY_VERTEX]:
 				var at := mesh.transform * vertex
 				if at.y > base:
-					points.append(at)
+					everything.append(at)
+					if is_skin:
+						points.append(at)
+	if points.size() < 20:
+		points = everything.duplicate()
+	else:
+		_complete_skull(points, base)
 	if points.size() < 20:
 		return {}
 	var top := -INF
@@ -91,8 +117,149 @@ static func measure(skeleton: Skeleton3D, bind: Array[Transform3D]) -> Dictionar
 	fit["face_z"] = face_z
 	fit["jaw_rx"] = jaw
 	# Pontos da cabeça (para peças que seguem o contorno de perto, como as tiras da máscara).
-	fit["points"] = points
+	fit["points"] = everything
 	return fit
+
+
+## Malhas da cabeça (rosto com cabelo, barba), sem o equipamento.
+static func _head_meshes(skeleton: Skeleton3D) -> Array[MeshInstance3D]:
+	var found: Array[MeshInstance3D] = []
+	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
+		if mesh.has_meta("equipment_piece") or mesh.mesh == null or mesh.skin == null:
+			continue
+		if load("res://characters/rig_profile.gd").body_part(mesh, skeleton) == "head":
+			found.append(mesh)
+	return found
+
+
+## Pele (o crânio de verdade); o resto é cabelo, barba, olho, brinco. Pelo material do modelo.
+static func _is_skin(mesh: MeshInstance3D, surface: int) -> bool:
+	var material := mesh.mesh.surface_get_material(surface)
+	return material != null and material.resource_name.begins_with("Skin")
+
+
+## Em alguns cortes a pele para na linha do cabelo: põe os pontos que faltam no alto, nos lados e
+## atrás do crânio, na proporção da largura do rosto.
+static func _complete_skull(points: PackedVector3Array, base: float) -> void:
+	var low := Vector3.INF
+	var high := -Vector3.INF
+	for p in points:
+		low = low.min(p)
+		high = high.max(p)
+	var middle := (low.x + high.x) / 2.0
+	var half := (high.x - low.x) / 2.0
+	var eyes := base
+	# Altura dos olhos: a do nariz (ponto mais à frente) mais um palmo do próprio rosto.
+	for p in points:
+		if p.z >= high.z - 0.001:
+			eyes = p.y + half * 0.35
+	var top := maxf(high.y, eyes + half * SKULL_ABOVE_EYES)
+	var back := minf(low.z, high.z - half * SKULL_DEPTH)
+	var center := (high.z + back) / 2.0
+	points.append(Vector3(middle, top, center - half * 0.1))
+	for height: float in [0.3, 0.6]:
+		var y := eyes + half * height
+		points.append(Vector3(middle, y, back + half * 0.25 * (height - 0.3)))
+		for side: float in [-1.0, 1.0]:
+			points.append(Vector3(middle + side * half * SKULL_SIDE, y, center))
+
+
+# --- Cabelo embaixo do capacete ---------------------------------------------------------------
+
+const HAIR_META := "hair_before_helmet"
+## Malha de origem + capacete -> malha com o cabelo amassado (a mesma para todos iguais).
+static var _tucked := {}
+
+
+## Malha da cabeça como ela é (sem o cabelo amassado).
+static func _source_mesh(mesh: MeshInstance3D) -> Mesh:
+	return mesh.get_meta(HAIR_META) if mesh.has_meta(HAIR_META) else mesh.mesh
+
+
+## Tirou o capacete: o cabelo volta.
+static func release_hair(skeleton: Skeleton3D) -> void:
+	for mesh: MeshInstance3D in skeleton.find_children("*", "MeshInstance3D", false, false):
+		if mesh.has_meta(HAIR_META):
+			mesh.mesh = mesh.get_meta(HAIR_META)
+			mesh.remove_meta(HAIR_META)
+
+
+## Amassa o cabelo que ficaria fora do casco `look` para dentro dele. Abaixo da borda volta ao
+## volume normal aos poucos.
+static func tuck_hair(skeleton: Skeleton3D, look: String, fit: Dictionary) -> void:
+	if not SHELLS.has(look):
+		return
+	for mesh in _head_meshes(skeleton):
+		var source := _source_mesh(mesh) as ArrayMesh
+		if source == null:
+			continue
+		var key := "%s|%s|%s" % [source.get_instance_id(), look, mesh.transform]
+		if not _tucked.has(key):
+			_tucked[key] = [source, _tuck(mesh, source, look, fit)]
+		mesh.set_meta(HAIR_META, source)
+		mesh.mesh = _tucked[key][1]
+
+
+static func _tuck(mesh: MeshInstance3D, source: ArrayMesh, look: String, fit: Dictionary) -> ArrayMesh:
+	var shell: Dictionary = SHELLS[look]
+	var room := Vector3.ONE * (float(shell.margin) - float(shell.thickness) - HAIR_GAP)
+	var radii := Vector3(fit.rx, fit.ry * float(shell.get("crown", 1.0)), fit.rz) + room
+	var rim := _rim(look, fit)
+	var back := mesh.transform.affine_inverse()
+	var result := ArrayMesh.new()
+	for surface in source.get_surface_count():
+		var arrays := source.surface_get_arrays(surface)
+		if not _is_skin(mesh, surface):
+			var vertices: PackedVector3Array = arrays[Mesh.ARRAY_VERTEX]
+			for i in vertices.size():
+				vertices[i] = back * _pressed(mesh.transform * vertices[i], fit, radii, rim)
+			arrays[Mesh.ARRAY_VERTEX] = vertices
+		var eight := source.surface_get_format(surface) & Mesh.ARRAY_FLAG_USE_8_BONE_WEIGHTS
+		result.add_surface_from_arrays(source.surface_get_primitive_type(surface), arrays, [], {}, eight)
+		result.surface_set_material(surface, source.surface_get_material(surface))
+	return result
+
+
+## Ponto do cabelo `at` puxado para dentro do casco (elipsoide em cima, parede reta até a borda).
+static func _pressed(at: Vector3, f: Dictionary, radii: Vector3, rim: Callable) -> Vector3:
+	var x: float = (at.x - f.cx) / radii.x
+	var z: float = (at.z - f.cz) / radii.z
+	var y: float = maxf((at.y - f.cy) / radii.y, 0.0)
+	var out := sqrt(x * x + y * y + z * z)
+	if out <= 1.0:
+		return at
+	var edge: float = rim.call(atan2(x, z))
+	var below := edge - at.y
+	if below >= HAIR_RELEASE:
+		return at
+	# Na frente (rosto) a franja abaixo da borda fica como é.
+	var hold := 1.0 if below <= 0.0 else 1.0 - below / HAIR_RELEASE
+	var scale := lerpf(1.0, 1.0 / out, hold)
+	return Vector3(f.cx + (at.x - f.cx) * scale, f.cy + (at.y - f.cy) * scale if y > 0.0 else at.y, f.cz + (at.z - f.cz) * scale)
+
+
+## Altura da borda do casco em cada direção (theta: 0 = frente).
+static func _rim(look: String, f: Dictionary) -> Callable:
+	match look:
+		"hood":
+			# Rosto: a borda passa na testa; dos lados desce até o pescoço.
+			return func(theta: float) -> float:
+				return lerpf(f.brow + 0.012, f.base - 0.05, smoothstep(0.6, 1.25, absf(theta)))
+		"helmet":
+			return func(theta: float) -> float:
+				return lerpf(f.brow + 0.004, f.base + 0.3 * (f.top - f.base), smoothstep(0.45, 1.2, absf(theta)))
+		"riot":
+			return func(theta: float) -> float:
+				return lerpf(f.brow + 0.01, f.base + 0.18 * (f.top - f.base), smoothstep(0.55, 1.15, absf(theta)))
+	return func(theta: float) -> float: return f.brow - 0.006 - 0.02 * smoothstep(1.4, PI, absf(theta))
+
+
+## O casco de `look` (SHELLS) sobre a cabeça.
+static func _shell(root: Node3D, look: String, f: Dictionary, material: Material) -> void:
+	var shell: Dictionary = SHELLS[look]
+	var tall := f.duplicate()
+	tall.ry = f.ry * float(shell.get("crown", 1.0))
+	_dome(root, tall, shell.margin, shell.thickness, _rim(look, f), material)
 
 
 ## Monta a peça `look` em volta da cabeça `fit`. `color`: cor da ficha; `shine`: brilho da
@@ -121,10 +288,7 @@ static func build(look: String, fit: Dictionary, color: Color, shine := Color.BL
 static func _hood(root: Node3D, f: Dictionary, color: Color, shine: Color) -> void:
 	var cloth := _material(color, 0.0, 0.95, shine)
 	var neck: float = f.base - 0.05
-	var opening := func(theta: float) -> float:
-		# Rosto: a borda passa na testa; dos lados desce até o pescoço.
-		return lerpf(f.brow + 0.012, neck, smoothstep(0.6, 1.25, absf(theta)))
-	_dome(root, f, 0.024, 0.012, opening, cloth)
+	_shell(root, "hood", f, cloth)
 	# Gola: um cone curto que abre da nuca para os ombros (sem passar na frente do pescoço).
 	_cone(root, Vector3(f.cx, neck, f.cz - 0.01), f.rx + 0.022, f.rz + 0.02, neck - 0.07, f.rx + 0.06,
 			f.rz + 0.05, deg_to_rad(70.0), deg_to_rad(290.0), 0.01, _material(color.darkened(0.12), 0.0, 0.95, shine))
@@ -134,9 +298,7 @@ static func _hood(root: Node3D, f: Dictionary, color: Color, shine: Color) -> vo
 ## visor escuro, e os pinos do pivô nos lados.
 static func _welding_helmet(root: Node3D, f: Dictionary, color: Color, shine: Color) -> void:
 	var shell := _material(color, 0.55, 0.45, shine)
-	var low: float = f.base + 0.3 * (f.top - f.base)
-	_dome(root, f, 0.012, 0.01, func(theta: float) -> float:
-		return lerpf(f.brow + 0.004, low, smoothstep(0.45, 1.2, absf(theta))), shell)
+	_shell(root, "helmet", f, shell)
 	# Máscara levantada: um pedaço de casca maior em volta do pivô, na frente e no alto.
 	var pivot := Vector3(f.cx, f.brow - 0.01, f.cz)
 	var radii := Vector3(f.rx + 0.034, f.ry + 0.05, maxf(f.rz, f.face_z - f.cz) + 0.03)
@@ -153,15 +315,15 @@ static func _welding_helmet(root: Node3D, f: Dictionary, color: Color, shine: Co
 static func _hard_hat(root: Node3D, f: Dictionary, color: Color, shine: Color) -> void:
 	var plastic := _material(color, 0.0, 0.35, shine)
 	var tall := f.duplicate()
-	tall.ry = f.ry * 1.12
-	var rim := func(theta: float) -> float: return f.brow - 0.006 - 0.02 * smoothstep(1.4, PI, absf(theta))
-	_dome(root, tall, 0.016, 0.01, rim, plastic)
+	tall.ry = f.ry * float(SHELLS.hardhat.crown)
+	var margin: float = SHELLS.hardhat.margin
+	_shell(root, "hardhat", f, plastic)
 	# Aba: anel em volta da borda, mais larga na frente (bico) e atrás.
-	_brim(root, tall, 0.016, rim, func(theta: float) -> float:
+	_brim(root, tall, margin, _rim("hardhat", f), func(theta: float) -> float:
 		return 0.024 + 0.05 * pow(maxf(cos(theta), 0.0), 3.0) + 0.012 * maxf(-cos(theta), 0.0), 0.008, plastic)
 	# Friso: tira saltada da frente até a nuca, pelo alto.
 	var center := Vector3(f.cx, f.cy, f.cz)
-	var radii := Vector3(f.rx, tall.ry, f.rz) + Vector3.ONE * 0.024
+	var radii := Vector3(f.rx, tall.ry, f.rz) + Vector3.ONE * (margin + 0.008)
 	_patch(root, center, radii, deg_to_rad(-7.0), deg_to_rad(7.0), deg_to_rad(8.0), deg_to_rad(90.0), 0.008, plastic)
 	_patch(root, center, radii, deg_to_rad(173.0), deg_to_rad(187.0), deg_to_rad(12.0), deg_to_rad(90.0), 0.008, plastic)
 
@@ -193,8 +355,7 @@ static func _gas_mask(root: Node3D, f: Dictionary, color: Color, shine: Color) -
 static func _riot_helmet(root: Node3D, f: Dictionary, color: Color, shine: Color) -> void:
 	var shell := _material(color, 0.35, 0.4, shine)
 	var low: float = f.base + 0.18 * (f.top - f.base)
-	_dome(root, f, 0.018, 0.012, func(theta: float) -> float:
-		return lerpf(f.brow + 0.01, low, smoothstep(0.55, 1.15, absf(theta))), shell)
+	_shell(root, "riot", f, shell)
 	var center := Vector3(f.cx, f.brow, f.cz)
 	var radii := Vector3(f.rx + 0.03, f.ry + 0.03, maxf(f.rz, f.face_z - f.cz) + 0.035)
 	var visor := _material(Color(0.1, 0.12, 0.14, 0.5), 0.4, 0.05, Color.BLACK)
@@ -349,7 +510,8 @@ static func _band(root: Node3D, f: Dictionary, y: float, half: float, theta0: fl
 			var dz: float = p.z - f.cz
 			if absf(wrapf(atan2(dx, dz) - theta, -PI, PI)) <= sector:
 				best = maxf(best, sqrt(dx * dx + dz * dz))
-		return best if best > 0.0 else base_r
+		# Tira de borracha aperta o cabelo volumoso (moicano, coque).
+		return minf(best, base_r * BAND_PRESS) if best > 0.0 else base_r
 	var st := _begin()
 	var previous := Vector3.ZERO
 	var previous_in := Vector3.ZERO
