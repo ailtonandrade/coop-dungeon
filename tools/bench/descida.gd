@@ -27,7 +27,7 @@ func _ready() -> void:
 func step() -> void:
 	if frame == 10:
 		hero.set_physics_process(true)
-		hero.teleport_to(PLACE + Vector3(float(options.get("x", 0)), float(options.get("y", 2.5)), -6 + float(options.get("z", 0))))
+		hero.teleport_to(PLACE + Vector3(float(options.get("x", 0)), float(options.get("y", 3.6)), -6 + float(options.get("z", 0))))
 	elif frame == 150:
 		_start_y = hero.global_position.y
 		var way := Vector3.FORWARD.rotated(Vector3.UP, deg_to_rad(float(options.get("para", 0))))
@@ -52,7 +52,7 @@ func _watch() -> void:
 	if _inside():
 		_buried += 1
 	_trail.append("f%d y%.2f bacia%.2f %s%s" % [frame, hero.global_position.y, hips, hero._animator.current, " DENTRO" if _inside() else ""])
-	_still = _still + 1 if hero.is_on_floor() and hero.global_position.y < _start_y - 0.4 else 0
+	_still = _still + 1 if hero.state == Player.State.NORMAL and hero.is_on_floor() and hero.global_position.y < _start_y - 0.4 else 0
 	if _still > 25 or frame > 410:
 		if options.has("lista"):
 			print("\n".join(_trail))

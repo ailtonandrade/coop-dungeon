@@ -21,6 +21,7 @@ actions = {
 "fall": PackedStringArray("ual/Jump_Loop", "Fall", "Jump"),
 "fidget": PackedStringArray("ual/Interact", "Interact", "Idle_Neutral"),
 "hang": PackedStringArray("mixamo/Hang_Idle_Loop"),
+"hang_down": PackedStringArray("mixamo/Drop_To_Freehang"),
 "hang_grab": PackedStringArray("mixamo/Hang_Grab"),
 "hit": PackedStringArray("ual/Hit_Chest", "HitRecieve", "HitRecieve_2"),
 "hit_head": PackedStringArray("ual/Hit_Head", "HitRecieve_2", "HitRecieve"),

@@ -573,6 +573,12 @@ func _extract_root_yaw(anim: Animation) -> void:
 		total += wrapf(yaw - previous, -PI, PI)
 		previous = yaw
 		curve.append(total)
+	# Travessia que dá meia-volta: o corpo termina reto com a parede (múltiplo de 180°); o que a
+	# captura girou a mais ou a menos fica na pose.
+	if anim.has_meta("root_path"):
+		var missing := roundf(total / PI) * PI - total
+		for frame in curve.size():
+			curve[frame] += missing * smoothstep(0.0, 1.0, float(frame) / frames)
 	anim.set_meta("root_yaw", curve)
 	anim.set_meta("root_motion_fps", FPS)
 	# Caminho da bacia no chão (espaço do esqueleto), quadro a quadro, desde o primeiro.

@@ -620,7 +620,7 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	# Mirando, o herói olha para a mira; senão, para onde anda.
 	if _aim_dir != Vector3.ZERO:
 		_facing = _aim_dir
-	elif moving:
+	elif moving and not _traversal.letting_go:
 		# Sem mirar, o corpo vira com inércia: rápido andando, aberto correndo (faz curva).
 		_facing = _turn_toward(_facing, dir.normalized(), _turn_speed() * delta)
 	_jump_rest = maxf(_jump_rest - delta, 0.0)
@@ -677,6 +677,8 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	_update_gait()
 
 	var target := dir * move_speed() * _strafe_factor(dir) * _gait()
+	if grounded and moving:
+		target = target.limit_length(_speed_before_wall(dir.normalized()))
 	_wish = target
 	if _aim_dir == Vector3.ZERO and moving:
 		# Anda para onde o corpo aponta: virando, faz a curva; dando meia-volta, freia, gira e
@@ -685,6 +687,8 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 		var align := _facing.dot(dir.normalized())
 		# Meia-volta: freia e gira quase no lugar (antes mantinha 45% e "derrapava" fazendo o U).
 		target = _facing * target.length() * clampf(remap(align, 0.0, 1.0, 0.0, 1.0), 0.0, 1.0)
+		if grounded:
+			_move = _follow_body(_move, _turn_speed() * delta)
 		var rate := MOVE_ACCEL if target.length() > Combat.flat(_move).length() else MOVE_DECEL
 		_move = _move.move_toward(target, rate * delta)
 	elif _aim_dir == Vector3.ZERO:
@@ -706,6 +710,34 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	elif _anim_lock == 0.0:
 		_play_locomotion(raised)
 	return _move
+
+
+## Parede reta à frente (m): a partir daqui o herói já freia; e a folga em que ele para.
+const WALL_AHEAD := 1.2
+const WALL_GAP := 0.05
+## Só conta como "de frente" se o passo vai contra ela (cosseno); de raspão, desliza por ela.
+const WALL_HEAD_ON := 0.82
+
+
+## Velocidade em que ainda dá para parar antes da parede à frente (INF sem parede): encosta e para,
+## em vez de correr no lugar. Degrau, rampa, peça que se empurra e gente não contam.
+func _speed_before_wall(dir: Vector3) -> float:
+	var hit := KinematicCollision3D.new()
+	if not test_move(global_transform.translated(Vector3.UP * (STEP_HEIGHT + 0.02)), dir * WALL_AHEAD, hit):
+		return INF
+	var normal := hit.get_normal()
+	if hit.get_collider() is RigidBody3D or hit.get_collider() is CharacterBody3D or normal.dot(dir) > -WALL_HEAD_ON:
+		return INF
+	return sqrt(2.0 * MOVE_DECEL * maxf(hit.get_travel().length() - WALL_GAP, 0.0))
+
+
+## No chão a velocidade gira junto com o corpo: vira no pé de apoio, sem continuar de lado para
+## onde ele ia (a derrapada). De costas para o corpo não gira: freia e arranca.
+func _follow_body(move: Vector3, max_angle: float) -> Vector3:
+	var speed := move.length()
+	if speed < 0.01 or move.dot(_facing) <= 0.0:
+		return move
+	return _turn_toward(move / speed, _facing, max_angle) * speed
 
 
 func _should_turn180(dir: Vector3, aiming: bool) -> bool:

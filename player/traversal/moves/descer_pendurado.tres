@@ -1,0 +1,21 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://player/traversal/traversal_move.gd" id="1_mv"]
+
+[resource]
+script = ExtResource("1_mv")
+id = "descer_pendurado"
+kind = "hang"
+action = "hang_down"
+min_height = 2.0
+max_height = 4.0
+max_speed = 4.5
+start_at = 0.3
+contact_at = 1.2
+hands_off_at = 1.5
+land_at = 1.5
+release_at = 1.5
+rate = 1.35
+blend_in = 0.2
+blend_out = 0.25
+notes = "Drop To Freehang (Mixamo): vira de costas para o vazio (0,3 a 1,0 s), as mãos chegam na quina (1,2 s), o corpo estica pendurado e solta (1,5 s, antes do balanço); daí é queda. O giro da captura (root_yaw) vira giro do corpo."

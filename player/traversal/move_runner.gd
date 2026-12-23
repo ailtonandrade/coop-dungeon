@@ -9,6 +9,8 @@ extends RefCounted
 ##   superfície real antes de começar) e os pés se apoiam nela até passar da quina;
 ## - descendo, o corpo nunca passa da altura em que estava e, de `contact_at` a `land_at`, cai
 ##   com a gravidade do jogo: a captura toca no ritmo que faz o pé chegar ao chão junto;
+## - pendurando, o corpo gira com a captura, as mãos chegam na quina no contato e o corpo desce
+##   por fora da face; ao soltar, a física assume (queda e pouso normais);
 ## - em `release_at` o controle volta: os pés do herói passam a ser os pés da pose (a folga da
 ##   pose agachada vira um deslocamento do modelo que some enquanto ele levanta), e a captura se
 ##   mistura com a locomoção. Dá para subir de novo, andar ou descer no mesmo instante.
@@ -27,6 +29,9 @@ const MAX_LIFT := 0.3
 ## Subindo: distância (m) que cada parte do corpo guarda da face (do osso até a pele/sola).
 const HIPS_CLEAR := 0.17
 const KNEE_CLEAR := 0.08
+## Pendurado, a cápsula inteira fica por fora: ao soltar, cai reto.
+const HANG_CLEAR := GameConfig.PLAYER_RADIUS + 0.03
+const HEAD_CLEAR := 0.2
 const FOOT_CLEAR := 0.13
 ## Subindo: recuo máximo do corpo (m); mais que isto a mão não alcança a quina.
 const MAX_RETREAT := 0.5
@@ -54,6 +59,8 @@ var _start_path := Vector3.ZERO
 var _at_contact := Vector3.ZERO
 var _at_land := Vector3.ZERO
 var _hands := {}
+## Para dentro da parede em que as mãos seguram (subindo, a frente; pendurando, as costas).
+var _into := Vector3.ZERO
 ## Subindo: recuo do corpo (m, para trás) por quadro da captura, e o de cada pé agora.
 var _retreat := PackedFloat32Array()
 var _foot_back := {"L": 0.0, "R": 0.0}
@@ -81,6 +88,7 @@ func start(player: Player, move_def: TraversalMove, clip: MoveClip, facing: Vect
 	_basis = Basis(Vector3.UP.cross(facing).normalized(), Vector3.UP, facing)
 	_time = move.start_at
 	_start_path = _clip.at(_clip.path, move.start_at)
+	_into = _basis.z if move.kind == "up" else -_basis.z
 	var ankle := profile.ankle_lift
 	var contact := move.contact_at
 	var land := move.land_at
@@ -106,6 +114,15 @@ func start(player: Player, move_def: TraversalMove, clip: MoveClip, facing: Vect
 		var dy := stand.y + ankle - (_path(land).y + low.y)
 		var ahead := maxf(0.0, lip.z + _profile.foot_inset - (_path(land).z + _at_contact.z + feet.z))
 		_at_land = Vector3(_at_contact.x, dy, _at_contact.z + ahead)
+		_measure_retreat()
+	elif move.kind == "hang":
+		_start_path.y = 0.0
+		_hands = targets.hands
+		_lip = targets.edge
+		var edge := _local(targets.edge)
+		var palms := _path(contact) + (_pose(_clip.palm_l, contact) + _pose(_clip.palm_r, contact)) * 0.5
+		_at_contact = Vector3(-palms.x, edge.y - palms.y, edge.z - palms.z)
+		_at_land = _at_contact
 		_measure_retreat()
 	else:
 		# Altura contada do herói de pé (quadro 0 da captura), não da pose agachada do start_at.
@@ -137,6 +154,9 @@ func update(delta: float) -> bool:
 	_time = minf(_time + delta * rate, _clip.length)
 	p._animator.set_rate(_rate_at(_time))
 	p.global_position = _origin + _basis * _track(_time)
+	if move.kind == "hang":
+		p._facing = _basis.z.rotated(Vector3.UP, _yaw(_time))
+		p.basis = Basis.looking_at(p._facing)
 	_ik(delta)
 	if _time >= move.release_at or _time >= _clip.length:
 		_release()
@@ -158,7 +178,7 @@ func _track(time: float) -> Vector3:
 	var aligned := 1.0
 	if move.contact_at - move.start_at < move.align_time * move.rate:
 		aligned = smoothstep(0.0, 1.0, _played / maxf(move.align_time, 0.001))
-	return _path(time) + _correction(time) - _at_contact * (1.0 - aligned) + Vector3.FORWARD * _retreat_at(time) * aligned
+	return _path(time) + _correction(time) - _at_contact * (1.0 - aligned) - _basis.inverse() * _into * _retreat_at(time) * aligned
 
 
 ## Descida: até o contato o corpo só pode baixar (o impulso para cima da captura fica de fora);
@@ -212,14 +232,17 @@ func _correction(time: float) -> Vector3:
 ## fora da face que está de verdade na frente (porta, janela, para-lama, muro).
 func _measure_retreat() -> void:
 	var space := p.get_world_3d().direct_space_state
+	var parts := [[_clip.hips, HANG_CLEAR if move.kind == "hang" else HIPS_CLEAR], [_clip.knee_l, KNEE_CLEAR], [_clip.knee_r, KNEE_CLEAR]]
+	if move.kind == "hang":
+		parts.append([_clip.head, HEAD_CLEAR])
 	var needed := PackedFloat32Array()
 	for frame in _clip.path.size():
 		var time := frame / _clip.fps
 		var body := _path(time) + _correction(time)
 		var back := 0.0
-		if time < move.land_at:
-			for part: Array in [[_clip.hips, HIPS_CLEAR], [_clip.knee_l, KNEE_CLEAR], [_clip.knee_r, KNEE_CLEAR]]:
-				back = maxf(back, _behind_face(space, _origin + _basis * (body + _clip.at(part[0], time)), part[1]))
+		if time < move.land_at or move.kind == "hang":
+			for part: Array in parts:
+				back = maxf(back, _behind_face(space, _origin + _basis * (body + _pose(part[0], time)), part[1]))
 		needed.append(minf(back, MAX_RETREAT))
 	# O pior dos quadros vizinhos, depois a média deles: nunca menos que o preciso, sem tranco.
 	var widest := _windowed(needed, func(a: float, b: float) -> float: return maxf(a, b))
@@ -247,7 +270,7 @@ func _retreat_at(time: float) -> float:
 ## Quanto `at` tem de voltar para trás para ficar a `clear` da face que está na altura dele (0 =
 ## já está por fora). Piso e topo não contam: só face em pé.
 func _behind_face(space: PhysicsDirectSpaceState3D, at: Vector3, clear: float) -> float:
-	var ahead := _basis.z
+	var ahead := _into
 	var query := PhysicsRayQueryParameters3D.create(at - ahead * FACE_REACH, at + ahead * clear, GameConfig.LAYER_SOLID, [p.get_rid()])
 	var hit := space.intersect_ray(query)
 	if hit.is_empty() or absf((hit.normal as Vector3).y) > 0.7:
@@ -257,7 +280,7 @@ func _behind_face(space: PhysicsDirectSpaceState3D, at: Vector3, clear: float) -
 
 ## Mãos na quina (subindo) e pés no piso (perto da chegada), pelos instantes da ficha.
 func _ik(delta: float) -> void:
-	if move.kind == "up":
+	if move.kind != "down":
 		# A mão vai para a quina junto com a mistura da pose (ou chegando no contato) e solta
 		# devagar: braço sem estalo.
 		var grip := smoothstep(0.0, 1.0, _played / maxf(move.blend_in, HAND_EASE))
@@ -266,7 +289,7 @@ func _ik(delta: float) -> void:
 		grip *= 1.0 - smoothstep(move.hands_off_at - HAND_EASE * move.rate, move.hands_off_at, _time)
 		var targets := {}
 		for side: String in _hands:
-			targets[side] = (_hands[side] as Vector3) - _basis.z * _profile.wrist_back + Vector3.UP * _profile.wrist_lift
+			targets[side] = (_hands[side] as Vector3) - _into * _profile.wrist_back + Vector3.UP * _profile.wrist_lift
 		p._animator.set_hands(targets, grip)
 	elif _time < move.contact_at + FOOT_RELEASE:
 		# Descendo: o pé de apoio não sai da beira enquanto o outro passa dela.
@@ -274,7 +297,7 @@ func _ik(delta: float) -> void:
 		var at := _origin + _basis * (_track(_time) + _foot(_support, _time))
 		p._animator.set_feet({_support: Vector3(at.x, _edge_y + _profile.ankle_lift, at.z)}, hold)
 		return
-	var plant := smoothstep(move.land_at - 0.15, move.land_at, _time)
+	var plant := smoothstep(move.land_at - 0.15, move.land_at, _time) if move.kind != "hang" else 0.0
 	if plant < 0.01 and move.kind == "down":
 		p._animator.set_feet({}, 0.0)
 		return
@@ -284,11 +307,13 @@ func _ik(delta: float) -> void:
 	var position := _origin + _basis * _track(_time)
 	for side: String in ["L", "R"]:
 		var foot := position + _basis * _foot(side, _time)
-		if move.kind == "up":
+		if move.kind != "down":
 			# Na face, o pé encosta nela; passou da quina, solta aos poucos.
 			_foot_back[side] = maxf(_behind_face(space, foot, FOOT_CLEAR), float(_foot_back[side]) - FOOT_LEAVE_SPEED * delta)
-			foot -= _basis.z * float(_foot_back[side])
+			foot -= _into * float(_foot_back[side])
 			feet[side] = foot
+		if move.kind == "hang":
+			continue
 		var hit := LedgeFinder.surface_below(space, foot, _surface_y + 0.35, _surface_y - 0.35, GameConfig.LAYER_SOLID, exclude)
 		if hit != Vector3.INF:
 			var planted := hit + Vector3.UP * _profile.ankle_lift
@@ -300,6 +325,11 @@ func _ik(delta: float) -> void:
 ## corpo andou nisso.
 func _release() -> void:
 	done = true
+	if move.kind == "hang":
+		p._animator.set_hands({}, 0.0)
+		p._animator.set_feet({}, 0.0)
+		p._animator.set_scripted(false)
+		return
 	var position := p.global_position
 	var mid := position + _basis * _feet_mid(_time)
 	var space := p.get_world_3d().direct_space_state
@@ -320,9 +350,19 @@ func _path(time: float) -> Vector3:
 	return _clip.at(_clip.path, time) - _start_path
 
 
+## Giro do corpo (rad) desde o começo do movimento, tirado da captura na importação.
+func _yaw(time: float) -> float:
+	return p._animator.root_yaw(move.action, time) - p._animator.root_yaw(move.action, move.start_at)
+
+
+## Ponto da pose parada (série do MoveClip), no espaço do herói do começo do movimento.
+func _pose(series: PackedVector3Array, time: float) -> Vector3:
+	return _clip.at(series, time).rotated(Vector3.UP, _yaw(time) if move.kind == "hang" else 0.0)
+
+
 ## Pé `side` ("L"/"R") na pose parada (espaço do herói).
 func _foot(side: String, time: float) -> Vector3:
-	return _clip.at(_clip.foot_l if side == "L" else _clip.foot_r, time)
+	return _pose(_clip.foot_l if side == "L" else _clip.foot_r, time)
 
 
 ## Meio dos pés na pose parada (espaço do herói).

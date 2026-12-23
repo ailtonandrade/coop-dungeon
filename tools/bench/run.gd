@@ -3,7 +3,7 @@ extends SceneTree
 ## (tools/bench/<nome>.gd), que só é carregado depois dos serviços do jogo.
 ## Uso: Godot [--headless] --fixed-fps 60 --path . -s tools/bench/run.gd -- <nome> [chave=valor ...]
 ## `corpo=Woman` usa o corpo feminino. Sem --headless, `tag=x` salva as fotos (cam=behind|iso).
-## Cenários: pulo, descida.
+## Cenários: pulo, subida, descida, rifle, giro, parede, bacia.
 
 const WARMUP := 60
 

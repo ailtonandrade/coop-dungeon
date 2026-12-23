@@ -8,3 +8,4 @@ source = "Drop To Freehang.fbx"
 clip = "Drop_To_Freehang"
 root_motion = "traverse"
 on_platform = true
+root_yaw = true

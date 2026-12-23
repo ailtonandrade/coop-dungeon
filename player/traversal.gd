@@ -23,6 +23,8 @@ const EDGE_STEP := 0.04
 ## raspar na lateral, perto o bastante para um vão estreito.
 const LANDING_OUT := [0.6, 0.75, 0.9, 0.5, 0.4]
 const MAX_DESCENT := 4.0
+## Pendurar: a face é procurada este tanto (m) abaixo da beira.
+const FACE_BELOW := 0.3
 ## Folga (m) embaixo do corpo ao conferir o caminho (piso torto não conta como obstáculo).
 const BODY_CLEARANCE := 0.12
 var _profile := preload("res://player/climb/default.tres") as ClimbProfile
@@ -34,6 +36,8 @@ var _runner: MoveRunner
 var _gap := Vector3.ZERO
 var _settle := 0.0
 var _settle_time := 0.25
+## Soltou a borda em que estava pendurado: até pousar, não agarra de novo nem vira no ar.
+var letting_go := false
 
 
 func _init(player: Player) -> void:
@@ -53,6 +57,8 @@ func current_move() -> TraversalMove:
 ## Subir: pergunta ao LedgeFinder se há borda escalável à frente e escolhe a ficha "up" que cabe
 ## na altura dela. Vale no chão (apertou pular perto da borda) e no ar (pulo contra a borda).
 func try_mantle() -> bool:
+	if letting_go:
+		return false
 	var space := p.get_world_3d().direct_space_state
 	var ledge := LedgeFinder.find(space, p.global_position, p._facing, _profile, GameConfig.PLAYER_RADIUS,
 			GameConfig.PLAYER_HEIGHT, GameConfig.LAYER_SOLID, [p.get_rid()])
@@ -94,10 +100,29 @@ func try_descend(dir: Vector3) -> bool:
 		var ground := _landing(space, feet, Vector3(edge.x, feet.y, edge.z) + forward * out)
 		if ground == Vector3.INF:
 			continue
+		var lip := Vector3(edge.x, feet.y, edge.z)
 		var move := _pick("down", feet.y - ground.y, speed)
 		if move:
-			return _begin(move, forward, {"edge": Vector3(edge.x, feet.y, edge.z), "ground": ground})
+			return _begin(move, forward, {"edge": lip, "ground": ground})
+		move = _pick("hang", feet.y - ground.y, speed)
+		return move != null and _hang(space, move, lip, forward)
 	return false
+
+
+## Fundo demais para um passo: vira de costas, se pendura na quina `lip` e solta. Precisa de uma
+## face em pé embaixo da beira (marquise fina e grade não têm onde apoiar).
+func _hang(space: PhysicsDirectSpaceState3D, move: TraversalMove, lip: Vector3, forward: Vector3) -> bool:
+	var outside := lip + forward * 0.6 + Vector3.DOWN * FACE_BELOW
+	var query := PhysicsRayQueryParameters3D.create(outside, outside - forward * 1.0, GameConfig.LAYER_SOLID, [p.get_rid()])
+	var face := space.intersect_ray(query)
+	if face.is_empty() or absf((face.normal as Vector3).y) > _profile.wall_max_normal_y:
+		return false
+	var out := Combat.flat(face.normal).normalized()
+	if out.dot(forward) < 0.6:
+		return false
+	var edge := Vector3((face.position as Vector3).x, lip.y, (face.position as Vector3).z)
+	var left := Vector3.UP.cross(-out) * _profile.hand_spread
+	return _begin(move, out, {"edge": edge, "hands": {"L": edge + left, "R": edge - left}})
 
 
 ## Piso na altura dos pés (até um degrau de diferença) em `at`, ou Vector3.INF.
@@ -167,7 +192,11 @@ func update_climb(delta: float) -> void:
 	if _runner == null or _runner.update(delta):
 		p.state = Player.State.NORMAL
 		p.velocity = Vector3.ZERO
-		if _runner:
+		if _runner and _runner.move.kind == "hang":
+			letting_go = true
+			p._air_time = Player.FALL_POSE_DELAY
+			p._animator.play("fall", 0.0, false, _runner.move.blend_out)
+		elif _runner:
 			_settle_time = maxf(_runner.move.blend_out, 0.01)
 			_gap = _runner.gap
 			_settle = _settle_time
@@ -181,6 +210,8 @@ func update_climb(delta: float) -> void:
 
 ## Todo quadro: a folga do modelo (pés da pose x pés do herói no fim de um movimento) some aos poucos.
 func settle(delta: float) -> void:
+	if letting_go and p.is_on_floor():
+		letting_go = false
 	if _settle <= 0.0:
 		return
 	_settle = maxf(_settle - delta, 0.0)

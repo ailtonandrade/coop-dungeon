@@ -7,6 +7,9 @@ extends SkeletonModifier3D
 ## 2. Corpo com peso: o tronco inclina para a frente ao arrancar, para trás ao frear e para dentro
 ##    da curva (pela aceleração de verdade do corpo, numa mola, não por clipe).
 ##
+## 3. Pé cravado: o pé que pisou fica no mesmo ponto do chão até a passada tirar ele de lá (o corpo
+##    gira e freia por cima dele), em vez de escorregar.
+##
 ## Lê só o movimento do próprio esqueleto no mundo: funciona no host, nos clientes e em qualquer
 ## boneco com o mesmo esqueleto. Carregado por caminho (preload), sem class_name.
 
@@ -29,6 +32,13 @@ const AIR_THIGH_FORWARD := 22.0
 ## Distância quadril-pé no ar (fração da perna esticada: menos = joelho mais dobrado).
 const AIR_REACH := 0.8
 const LEAN_DAMPING := 11.0
+## Pé cravado: tornozelo até isto (m) acima da altura dele de pé conta como pisando; longe mais que
+## LOCK_REACH (m) do pé da animação, solta; solto, volta para a animação nesta rapidez (1/s).
+const LOCK_LIFT := 0.05
+const LOCK_REACH := 0.22
+const LOCK_RETURN := 14.0
+## Corpo mais devagar que isto (m/s): os pés assentam na pose de parado.
+const LOCK_MIN_SPEED := 0.3
 
 var mask := 1
 var _legs := {}  # lado -> [coxa, canela, pé]
@@ -60,6 +70,8 @@ var foot_weight := 0.0
 ## inclinação de arranque, sem pés procurando o chão e sem pernas de pulo; só mãos e pés nos alvos.
 var scripted := false
 var _arms := {}
+## Pé cravado por lado: {on, point (mundo), offset (do pé da animação até onde ele está)}.
+var _locks := {}
 var _plant := 0.0  # 0..1: quanto a correção dos pés vale agora (some no ar)
 
 
@@ -107,9 +119,11 @@ func _process_modification_with_delta(delta: float) -> void:
 		_hip_drop = 0.0
 		_lean = Vector2.ZERO
 		_lean_speed = Vector2.ZERO
+		_locks.clear()
 	else:
 		_apply_lean(skeleton, delta)
 		_apply_feet(skeleton, delta)
+		_apply_locks(skeleton, delta)
 		_apply_air_tuck(skeleton)
 	_apply_hands(skeleton)
 	_apply_foot_targets(skeleton)
@@ -244,6 +258,30 @@ func _apply_feet(skeleton: Skeleton3D, delta: float) -> void:
 		var foot_now := skeleton.get_bone_global_pose(bones[2])
 		foot_now.basis = Basis(tilt) * foot_now.basis
 		_set_global(skeleton, bones[2], foot_now)
+
+
+func _apply_locks(skeleton: Skeleton3D, delta: float) -> void:
+	var to_world := skeleton.global_transform
+	var to_skeleton := to_world.affine_inverse()
+	var walking := _plant > 0.9 and not airborne and _velocity.length() > LOCK_MIN_SPEED
+	for side: String in _legs:
+		var bones: Array = _legs[side]
+		var lock: Dictionary = _locks.get_or_add(side, {"on": false, "point": Vector3.ZERO, "offset": Vector3.ZERO})
+		var foot := to_world * skeleton.get_bone_global_pose(bones[2]).origin
+		var standing := (to_world.basis * skeleton.get_bone_global_rest(bones[2]).origin).y
+		var stepping := walking and foot.y - to_world.origin.y < standing + LOCK_LIFT
+		if lock.on:
+			var away := Combat.flat((lock.point as Vector3) - foot)
+			lock.on = stepping and away.length() < LOCK_REACH
+			if lock.on:
+				lock.offset = away
+		elif stepping and (lock.offset as Vector3).length() < LOCK_REACH * 0.5:
+			lock.on = true
+			lock.point = foot + (lock.offset as Vector3)
+		if not lock.on:
+			lock.offset = (lock.offset as Vector3) * exp(-LOCK_RETURN * delta)
+		if (lock.offset as Vector3).length_squared() > 0.00001:
+			_two_bone(skeleton, bones[0], bones[1], bones[2], to_skeleton * (foot + (lock.offset as Vector3)), bones[3], bones[4])
 
 
 ## No ar (pulo/queda): as coxas vão para a mesma direção, um pouco à frente, e os joelhos

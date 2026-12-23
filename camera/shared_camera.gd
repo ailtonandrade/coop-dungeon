@@ -18,6 +18,16 @@ const BEHIND_PITCH_LEVEL := -0.3
 ## (a mesma do Player._shoot_arrow).
 const AIM_DISTANCE := 60.0
 const SHOT_HEIGHT := 1.1
+## Atrás do herói com uma parede no meio: com menos espaço que isto (m), em vez de entrar no
+## corpo dele, a câmera sobe e olha de cima, procurando de OVER_STEP em OVER_STEP (rad).
+const BEHIND_ROOM := 1.7
+const OVER_STEP := 0.2
+const OVER_MAX_PITCH := -1.35
+const OVER_SPEED := 12.0
+## A câmera chega perto na hora (nunca atravessa a parede) e se afasta de novo devagar.
+const BEHIND_BACK_OFF_SPEED := 5.0
+## Coisa mais fina que isto para cada lado (m; poste, galho, cano) não puxa a câmera.
+const THIN := 0.3
 
 var _focus := Vector3.ZERO
 var _distance := GameConfig.CAMERA_DIST_MIN
@@ -26,6 +36,9 @@ var _behind := false
 var _yaw := 0.0
 var _pitch := -0.3
 var _behind_player: Player
+## Inclinação a mais para olhar por cima de uma parede (rad, negativa) e distância até o herói.
+var _over := 0.0
+var _reach := GameConfig.BEHIND_DISTANCE
 ## Ouvido do som 3D: no chão, no meio do grupo (de cima) ou na câmera (atrás do herói).
 var _listener: AudioListener3D
 
@@ -159,21 +172,59 @@ func _follow_behind(delta: float) -> void:
 		if stick.length() > GameConfig.AIM_DEADZONE:
 			var speed := GameConfig.BEHIND_STICK_SPEED * Settings.look_sensitivity * delta
 			_turn(-stick.x * speed, -stick.y * speed)
-	var look := Basis.from_euler(Vector3(_pitch, _yaw, 0.0))
 	var target := _behind_player.global_position + Vector3.UP * GameConfig.BEHIND_HEIGHT
-	var wanted := target + look.z * GameConfig.BEHIND_DISTANCE + look.x * GameConfig.BEHIND_SHOULDER
-	# Parede entre o herói e a câmera: chega a câmera para a frente dela.
-	var query := PhysicsRayQueryParameters3D.create(target, wanted, GameConfig.LAYER_SOLID)
-	var hit := get_world_3d().direct_space_state.intersect_ray(query)
-	if not hit.is_empty():
-		wanted = hit.position + (target - wanted).normalized() * 0.25
-	global_position = wanted
+	# A distância já é a do ângulo para onde ela está indo: enquanto sobe, passa por cima da
+	# quina em vez de entrar no corpo dele.
+	var goal := _room_above(target)
+	_over = lerpf(_over, goal, 1.0 - exp(-OVER_SPEED * delta))
+	var room := _free_along(target, _behind_arm(Basis.from_euler(Vector3(_pitch + goal, _yaw, 0.0))))
+	var look := Basis.from_euler(Vector3(_pitch + _over, _yaw, 0.0))
+	var arm := _behind_arm(look)
+	_reach = minf(room, lerpf(_reach, room, 1.0 - exp(-BEHIND_BACK_OFF_SPEED * delta)))
+	global_position = target + arm.normalized() * _reach
 	global_basis = look
 	_place_listener(global_position)
 	InputService.view_yaw_deg = rad_to_deg(_yaw)
 	InputService.view_forward = -Vector3(look.z.x, 0.0, look.z.z).normalized()
 	InputService.view_pitch = _aim_pitch(look, target)
 	InputService.set_aim_anchor(slot, _behind_player.global_position)
+
+
+## Do herói até onde a câmera fica, sem nada no caminho.
+func _behind_arm(look: Basis) -> Vector3:
+	return look.z * GameConfig.BEHIND_DISTANCE + look.x * GameConfig.BEHIND_SHOULDER
+
+
+## Quanto (m) dá para afastar a câmera de `target` na direção de `arm` antes de uma parede.
+func _free_along(target: Vector3, arm: Vector3) -> float:
+	var space := get_world_3d().direct_space_state
+	var across := arm.cross(Vector3.UP).normalized() * THIN
+	var free := 0.0
+	for side: Vector3 in [Vector3.ZERO, across, -across]:
+		var hit := space.intersect_ray(PhysicsRayQueryParameters3D.create(target, target + arm + side, GameConfig.LAYER_SOLID))
+		if hit.is_empty():
+			return arm.length()
+		free = maxf(free, target.distance_to(hit.position))
+	return maxf(free - 0.25, 0.05)
+
+
+## Quanto inclinar a mais para a câmera ter espaço (0 = já tem). Sem saída nem por cima, a
+## inclinação que deixa mais longe.
+func _room_above(target: Vector3) -> float:
+	var best := 0.0
+	var best_room := 0.0
+	var pitch := _pitch
+	while true:
+		var room := _free_along(target, _behind_arm(Basis.from_euler(Vector3(pitch, _yaw, 0.0))))
+		if room >= BEHIND_ROOM:
+			return pitch - _pitch
+		if room > best_room + 0.1:
+			best_room = room
+			best = pitch - _pitch
+		if pitch <= OVER_MAX_PITCH:
+			return best
+		pitch = maxf(pitch - OVER_STEP, OVER_MAX_PITCH)
+	return best
 
 
 ## Inclinação do tiro para acertar o que está no meio da tela: a câmera fica acima e atrás do
