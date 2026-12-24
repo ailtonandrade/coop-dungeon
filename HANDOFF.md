@@ -13,7 +13,7 @@ arquivos antigos só podem ser apagados quando `tests/props_test.gd` parar de ca
 Regra do dono: **carro nunca em cima de carro** (contêiner empilhado pode).
 
 ## O projeto
-- "Corrumpted": ARPG co-op (sofá e online) em Godot 4.7. Ferro-velho brasileiro, clima Fallout: sem água, sem árvore viva, paleta sóbria.
+- "Corrumpted": ARPG co-op (sofá e online) em Godot 4.7. Continente latino (Sulamerica), clima Fallout: mar e água envenenados, sem árvore viva, paleta sóbria.
 - Ele roda pelo editor do Godot no Windows. Commit e push direto no `main`. Antes do push: `git fetch origin main && git merge --no-edit origin/main`.
 - Responda **sempre em português**.
 

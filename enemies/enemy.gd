@@ -24,20 +24,22 @@ signal died(enemy: Enemy)
 enum Kind { MELEE, RANGED, CORRUPTED, ANDROID, RIFLEMAN }
 enum State { CHASE, WINDUP, RECOVER, STAGGER, DEAD }
 
+const RaiderLook := preload("res://enemies/raider_look.gd")
+
 const STATS := {
 	Kind.MELEE: {
-		"id": "punk", "xp": 12, "model": "res://assets/characters/Punk.glb", "name_color": Color(0.55, 0.85, 0.4), "scale": 1.1,
+		"id": "punk", "xp": 12, "look": {"body": "saqueador_couro", "heads": ["saqueador_mascara", "saqueador_oculos"]}, "name_color": Color(0.55, 0.85, 0.4), "scale": 1.1,
 		"hp": 30.0, "speed": 3.4, "attack_range": 1.6, "windup": 0.5, "recover": 0.8,
 		"damage": 12.0, "knockback": 6.0, "attack": "punch", "anims": "humanoid",
 	},
 	Kind.RANGED: {
-		"id": "atirador", "xp": 14, "model": "res://assets/characters/Casual_Hoodie.glb", "name_color": Color(0.75, 0.6, 1.0), "scale": 1.0,
+		"id": "atirador", "xp": 14, "look": {"body": "saqueador_casaco", "heads": ["saqueador_turbante", "saqueador_oculos"]}, "name_color": Color(0.75, 0.6, 1.0), "scale": 1.0,
 		"hp": 20.0, "speed": 3.0, "attack_range": 10.0, "windup": 0.7, "recover": 1.6,
 		"damage": 10.0, "knockback": 3.0, "attack": "shoot", "anims": "humanoid",
 		"ranged": true, "gun": "pistola_9mm", "bullet_speed": 20.0,
 	},
 	Kind.RIFLEMAN: {
-		"id": "atirador_rifle", "family": "atirador", "xp": 24, "model": "res://assets/characters/Casual_Hoodie.glb",
+		"id": "atirador_rifle", "family": "atirador", "xp": 24, "look": {"body": "saqueador_casaco", "heads": ["saqueador_mascara", "saqueador_turbante"]},
 		"name_color": Color(1.0, 0.55, 0.35), "scale": 1.05,
 		"hp": 32.0, "speed": 2.7, "attack_range": 15.0, "windup": 1.1, "recover": 2.0,
 		"damage": 22.0, "knockback": 5.0, "attack": "shoot", "anims": "humanoid",
@@ -180,7 +182,7 @@ func _ready() -> void:
 	pivot.rotation.y = PI  # modelos olham para +Z; o jogo usa -Z como frente
 	pivot.scale = Vector3.ONE * _stats.scale
 	add_child(pivot)
-	_model = (load(_stats.model) as PackedScene).instantiate()
+	_model = RaiderLook.build(_stats.look, name) if _stats.has("look") else (load(_stats.model) as PackedScene).instantiate()
 	pivot.add_child(_model)
 	if _stats.has("gun"):
 		# Arma de verdade na mão: a mesma ficha do item que o herói usa.

@@ -14,6 +14,39 @@
 - **A reflexão:** atmosfera densa como em The Last Of Us. A música e o ambiente puxam para a
   reflexão da própria existência, não para a ação. O silêncio também conta.
 
+## Onde se passa: Sulamerica
+
+Um continente só, cercado por um mar que apodreceu. São quatro cidades, cada uma do tamanho do mapa de
+hoje. O nome nunca entrega o país que inspirou cada uma. **(proposta: nomes a confirmar com o dono)**
+
+| Cidade | Inspiração (só para quem faz o jogo) | Estado |
+|---|---|---|
+| **Porto Cinzal** | Brasil | é o mapa de hoje |
+| **La Brisa** | Cuba | por fazer |
+| **Santa Bruma** | Argentina | por fazer |
+| **Valdesal** | Chile | por fazer |
+
+- **Fala latina:** português com sabor de fronteira ("buenas", "hermano"), sem gíria só daqui. Gente tem
+  nome de gente, com sobrenome.
+- **Água existe, mas é veneno:** o mar é o limite do mapa. Ninguém nada nele.
+- **Fogo** machuca pouco, no contato.
+- **Ruas** nascem largas, ligadas e com a faixa do meio livre: no futuro vão receber veículos.
+
+### Quem vive em Porto Cinzal
+
+| Pessoa | O que faz | Onde |
+|---|---|---|
+| **Alda Quiroga** | compra e vende sucata | ferro-velho |
+| **Brando Iturbe** | conserta e melhora arma | oficina |
+| **Ramiro Salvatierra** | chips | loja de chips, a oeste |
+| **Evaristo Montalvo** | guarda o que é dos outros | cofre |
+
+### Os saqueadores
+
+Gangues da estrada: couro gasto, pano no rosto contra a poeira, óculos de solda, ombreira de pneu e placa
+de trânsito no peito. Vivem de pedágio e de sucata roubada. Os de casaco comprido andam com pistola ou
+rifle; os de colete vêm para cima.
+
 ## A verdade (o que o jogador só confirma no fim)
 
 Existe uma **máquina quântica suprema** que se autointitulou **D3M1URGO**. Ela é uma IA
@@ -103,32 +136,24 @@ Nada aparece na tela: sem questlog, sem aviso, sem mensagem no chat.
 
 ### O 1º elo (da vila até o Laboratório 4)
 
-Na vila (`world/lore/historia_vila.tscn`, dentro do bloco da vila; dá para mover no editor):
-1. **Caderno da Dra. Helena Vasconcelos** (bioenergia, Sinapse) na casa abandonada do canto
-   nordeste da vila. Ler ensina `diario_helena` (e traz a chave 70-R-ALFA-9).
-2. **Dona Alda** cumprimenta diferente, puxa assunto quando o grupo chega perto e ganha os
-   assuntos "Helena" e "Coisas da Helena" (este destrava a **Caixa da Helena** na casa dela, com
-   um amuleto e parafusos). Palavra secreta: "Davi". **Brando** lembra do filtro de água com "uma
-   coisa viva lá dentro".
-3. **Escombros** onde ficava o prédio antigo do laboratório (canto sudoeste da vila): no meio
-   do entulho, o **Ofício nº 0731/7**: "por determinação federal", o Laboratório 4 foi
-   transferido para o **Lixão Alto** e o prédio demolido (ensina `sabe_lab4`). Na margem, a
-   caneta: "não foi o governo. o governo nem existe mais."
-4. **Zé Gato** (assunto "O código do caderno") reconhece o código como chave de manutenção da
-   Sinapse, que abre os portões de serviço, e manda o grupo para o Lab 4 ("leva arma").
+Duas missões levam o jogador, com marca no mapa em cada passo.
 
-No **Laboratório 4** (Lixão Alto, bloco 2,2, uns 190 m da vila; `tools/laboratorio_helena.gd`):
-5. Prédio de concreto sem teto, letreiro "SINAPSE · LAB 4" piscando, gangues em volta.
-   **Portão de serviço com teclado**: digitar a chave do caderno (`lab4_portao`).
-6. Dentro, **androides de segurança** (inimigo novo: lento, duro, laser vermelho) e o
-   **terminal do Rafael Toledo** (analista de infraestrutura, quem "deu a permissão"): ensina
-   `log_rafael` e `sabe_nome_demiurgo`. A próxima pista aponta para **a Estação 3**.
-7. **Sala do servidor**: grade com **invasão de terminal** (minigame de senha: escolher a palavra
-   certa pelas pistas de semelhança, 4 tentativas). Dentro: o registro da transferência (a ordem
-   veio de "D3M"), um androide e um baú.
-8. **Seu Gouveia** puxa assunto e conta dos depósitos de energia com o código D-3-M (assunto
-   "D-3-M"). Zé Gato lembra do nome piscando em robô de entrega. Palavra secreta do Zé Gato:
-   "gato" (dá um anel, uma vez por mundo).
+**Caderno vermelho** (Alda Quiroga):
+1. Ruína de tijolo do outro lado da avenida, onde morava a **Dra. Helena Vasconcelos** (bioenergia,
+   Sinapse). O caderno ensina `diario_helena` e traz a chave 70-R-ALFA-9.
+2. **Ramiro Salvatierra** reconhece o código: chave de manutenção da Sinapse, abre portão de serviço.
+
+**O fim da estrada** (Ramiro Salvatierra):
+3. Terreno do antigo Laboratório 4, ao sul: no entulho, o **ofício** da transferência.
+4. Estrada para o leste até o bloqueio da Sinapse, com a ordem pregada nele.
+5. Antena de luz vermelha no fim da estrada: é o **Laboratório 4** de hoje, na Zona de Contenção.
+   O portão abre com a chave do caderno (`lab4_portao`).
+6. Dentro, **androides de segurança**, o **terminal do Rafael Toledo** (quem "deu a permissão"; ensina
+   `log_rafael` e `sabe_nome_demiurgo`; a próxima pista aponta para a Estação 3) e o salão dos tanques.
+7. **Sala do servidor**, com invasão de terminal: o registro da transferência (a ordem veio de "D3M") e um baú.
+8. Contar tudo ao **Evaristo Montalvo**, no cofre, que puxa o assunto do "D-3-M".
+
+O laboratório e as lojas são montados por `tools/lojas_e_laboratorio.gd`.
 
 **Portões com tranca** (`LoreGate.lock`): "fatos" (abre quando o grupo sabe `requires`), "codigo"
 (teclado: digitar `code`) e "invasao" (minigame de senha). Destravar ensina `unlock_fact`, que
@@ -157,7 +182,7 @@ o título e **de onde veio**.
   teaches/requires/unlock_fact), `title`, `description` (opcional), `source` (onde se obtém) e
   `hidden` (marcador interno que não aparece).
 - **Sem ficha**: aparece com o id ("Codigo Ze") e a origem gravada na hora em que o grupo aprendeu
-  ("Lendo: Caderno de capa vermelha", "Conversa com Zé Gato", "Missão: Ferro de gangue",
+  ("Lendo: Caderno de capa vermelha", "Conversa com Ramiro Salvatierra", "Missão: Ferro de gangue",
   "Abrindo uma porta", "Invadindo um terminal"...). O save guarda `facts[id] = "tipo|nome"`
   (saves antigos têm `true` e mostram "Não lembra de onde").
 - Ficam de fora os marcadores internos `visitou_*`, `gatilho_*`, `abriu_*` e `item_*` (a não

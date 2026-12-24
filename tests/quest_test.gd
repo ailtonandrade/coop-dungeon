@@ -111,7 +111,7 @@ func _process(_delta: float) -> bool:
 			offer.pressed.emit()
 		SECOND + 10:
 			var talk: Node = _talk_panel()
-			_check("\n".join(talk.history()).contains("bandidos de cano"), "ele explica o trabalho")
+			_check("\n".join(talk.history()).contains("saqueadores"), "ele explica o trabalho")
 			var yes := _button(talk, "Aceito")
 			_check(yes != null and _button(talk, "Agora não") != null, "dá para aceitar ou recusar")
 			yes.pressed.emit()
@@ -122,7 +122,7 @@ func _process(_delta: float) -> bool:
 			var target: Variant = _quests.target_of(quest, _player().global_position)
 			var spawners: Array = _quests._places_map().spawners.filter(func(sp: Array) -> bool: return (sp[1] as PackedInt32Array).has(0))
 			_check(target is Vector3 and spawners.any(func(sp: Array) -> bool: return (sp[0] as Vector3).is_equal_approx(target)),
-					"o destino da missão é um acampamento de bandidos de cano (%s)" % str(target))
+					"o destino da missão é um acampamento de saqueadores (%s)" % str(target))
 			_check(_quests._places_map().npcs.has("Brando Iturbe") and _quests._places_map().npcs.has("Ramiro Salvatierra"), "o mapa inteiro é lido (NPCs de todos os blocos)")
 			# Criatura de outra classe não conta; a certa conta.
 			_quests.on_kill("atirador")

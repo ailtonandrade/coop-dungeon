@@ -34,3 +34,10 @@ nas duas câmeras (`cam=behind|iso`); com `medir` e sem `--fixed-fps`, dá quadr
 
 `tools/bench/mapa.gd` dá a volta por 6 lugares do mapa de verdade (foto e FPS) e `arsenal.gd` mostra cada
 arma na mão. Medir na tomada: na bateria este notebook cai a menos da metade.
+
+## Famílias
+- `pessoa.py`: o catador (calça, bota e mãos servem para outros corpos: `pernas`, `maos`).
+- `saqueador.py`: os inimigos das gangues, dois corpos e três cabeças que se combinam. Quem veste cada
+  função é a tabela `STATS` de `enemies/enemy.gd` (`look`), montada por `enemies/raider_look.gd`. Ver em
+  fila no jogo: `tools/bench/saqueadores.gd`.
+- `mochila.py` e `capacete.py`: equipamento do herói. `tools/icones.gd` tira o ícone de cada um.

@@ -117,7 +117,7 @@ do mundo e valem para os amigos online.
 - **Avisos grandes** no alto da tela: NOVA MISSÃO, MISSÃO CONCLUÍDA (com a recompensa) e, depois
   de concluir, o **PRÓXIMO PASSO** da história.
 - **Próximo passo**: missão **principal** que o grupo já pode pegar (sabe os fatos que ela pede) e
-  que começa por NPC, área ou gatilho. Aparece no questLog ("Fale com Dona Alda"), o minimapa e o
+  que começa por NPC, área ou gatilho. Aparece no questLog ("Fale com Alda Quiroga"), o minimapa e o
   mapa apontam para onde começar, e o NPC que tem missão para dar fica com **!** em cima (**?**
   quando tem missão pronta para entregar). Para encadear a história, basta a missão seguinte ser
   principal e pedir o fato que a anterior ensina.
@@ -133,7 +133,7 @@ do mundo e valem para os amigos online.
 | Missão | NPC | Objetivo | Recompensa |
 |---|---|---|---|
 | ★ Quem sou eu (a primeira; começa com o diário da mochila) | — | ler o diário | 25 XP |
-| Ferro de gangue (repetível) | Brando | 6 bandidos de cano | 150 parafusos, 120 XP |
-| Guardas de lata (depois de entrar no Lab 4) | Seu Gouveia | 4 androides de segurança | 300 parafusos, 250 XP, amuleto |
+| Ferro de gangue (repetível) | Brando | 6 saqueadores | 150 parafusos, 120 XP |
+| Guardas de lata (depois de entrar no Lab 4) | Evaristo Montalvo | 4 androides de segurança | 300 parafusos, 250 XP, amuleto |
 
 Testes: `tests/quest_test.gd`, `tests/quest_editor_test.gd` e `tests/diary_test.gd`.

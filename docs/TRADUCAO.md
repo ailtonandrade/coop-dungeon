@@ -6,7 +6,7 @@
 - **Onde ficam as traduções:** `locale/textos.csv`, uma planilha: a coluna `keys` é o texto em
   português (a própria chave) e a coluna `en` é o inglês. Abra no Excel/LibreOffice/Google
   Sheets, edite a coluna e salve como CSV (UTF-8, vírgula). O Godot reimporta sozinho.
-- Texto sem tradução aparece em português. Nomes próprios (Dona Alda, Zé Gato, Ferro-Velho,
+- Texto sem tradução aparece em português. Nomes próprios (Alda Quiroga, Ramiro Salvatierra, Porto Cinzal, Ferro-Velho,
   Sinapse...) ficam iguais de propósito.
 - **Texto novo:** depois de escrever textos novos (código, itens, conversas dos NPCs,
   documentos), rode `godot --headless --path . -s tools/extrair_textos.gd`: ele junta tudo no

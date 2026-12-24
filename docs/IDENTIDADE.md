@@ -6,7 +6,7 @@
 ## Decidido
 
 - **Nome:** *Corrumpted* (grafia estilizada, de propósito; em `GameConfig.GAME_TITLE`).
-- **Sabor brasileiro:** sim (gambiarra, camelô de peças, gato de energia, baile com neon).
+- **Sabor latino:** sim, menos abrasileirado (ver Sulamerica em [`LORE.md`](LORE.md); gambiarra, camelô de peças, gato de energia, baile com neon).
 - **Dinheiro:** parafusos (`ItemDB.CURRENCY`; trocar para "créditos" é uma linha).
 - **Reviravolta:** os Corrompidos ainda têm memória lá dentro; alguns chefes são pessoas
   conhecidas dos assentamentos.
@@ -56,7 +56,7 @@ para descobrir de onde veio o Ruído.
 | Facção | Quem são | Como lutam | Papel no jogo |
 |---|---|---|---|
 | **Assentamentos** (humanos do bem) | Sobreviventes que montaram vilas no ferro-velho | Não lutam: consertam, vendem, guardam | Cidades seguras e serviços |
-| **Gangues** (bandidos) | Saqueadores que vivem de roubar os assentamentos e de vender peça de robô | Facas, canos, armas de prego, emboscadas | Inimigos humanos das primeiras regiões |
+| **Gangues** (saqueadores da estrada) | Couro gasto, pano no rosto contra a poeira, óculos de solda, pneu e chapa por armadura. Vivem de roubar os assentamentos e de vender peça de robô | Facas, canos, armas de prego, emboscadas | Inimigos humanos das primeiras regiões |
 | **Máquinas** (robôs tomados pelo Ruído) | Robôs de fábrica, de limpeza, de segurança, drones, mechs de guerra | Força bruta, tiro, explosão, enxame | A maior parte dos inimigos; chefes gigantes |
 | **Corrompidos** (humanos + máquina que deu errado) | Gente com chip, fundida com sucata pelo Ruído | Rápidos, imprevisíveis, furiosos; alguns explodem, alguns gritam e chamam outros | Os mais perigosos e trágicos; o centro do mistério |
 
@@ -77,8 +77,8 @@ alguns chefes são pessoas conhecidas dos assentamentos.
 | Arco, arco longo, besta | Besta de pregos, rifle de rebites, lança-pregos |
 | Capuz, elmo, gibão, placas | Capuz de lona, capacete de solda, colete de pneu, placas de sucata |
 | Mochila / bolsa | Mochila de lona, bolsa de ferramentas |
-| Brutamontes (corpo a corpo) | Bandido com cano / Corrompido de oficina |
-| Atirador (à distância) | Bandido com arma de prego / drone de segurança |
+| Brutamontes (corpo a corpo) | Saqueador de colete de couro, ombreira de pneu e placa de trânsito no peito / Corrompido de oficina |
+| Atirador (à distância) | Saqueador de casaco comprido, manto rasgado e bandoleira (pistola ou rifle) / drone de segurança |
 
 ## O mapa contando a história
 

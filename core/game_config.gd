@@ -134,7 +134,7 @@ const XP_SHARE_RADIUS := 35.0
 ## Criaturas (id -> nome no editor), para as regras de loot das fichas de item.
 ## O id é o "id" da criatura em Enemy.STATS.
 const CREATURES := {
-	"punk": "Bandido de cano",
+	"punk": "Saqueador",
 	"atirador": "Pistoleiro",
 	"atirador_rifle": "Atirador de rifle",
 	"corrompido": "Corrompido",

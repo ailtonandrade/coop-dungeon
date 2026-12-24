@@ -79,7 +79,7 @@ personagem que ficaria vazando pela roupa.
 
 Um item vendido aparece em todo comerciante cujo nome de loja está em *Sold By*. O nome da loja
 é o campo **Shop Id** do NPC (no Inspector do NPC no mapa) ou, se vazio, o nome dele
-("Dona Alda"). O NPC continua com a lista própria (*Shop Items*); as duas se somam.
+("Alda Quiroga"). O NPC continua com a lista própria (*Shop Items*); as duas se somam.
 
 ## Criaturas
 
@@ -133,7 +133,7 @@ Caixas de munição e granadas são fichas com casa `municao` e o grupo **Muniç
 (**ammo_type** e **ammo_amount**). Ao pegar do chão ou comprar, viram contador do herói
 (não ocupam a mochila; cada tipo tem um máximo em `ItemDB.AMMO_TYPES`). Os inimigos deixam
 caixas pela metade de vez em quando (`Loot.AMMO_CHANCE`) e, mais raro, granadas
-(`Loot.GRENADE_CHANCE`). A Dona Alda vende as caixas cheias (campo "vendido por").
+(`Loot.GRENADE_CHANCE`). Alda Quiroga vende as caixas cheias (campo "vendido por").
 
 Granada: Q no teclado, RB no controle. Explode depois de 1,7 s, fere as criaturas num raio de
 4,5 m (menos nas bordas; parede no meio protege) e empurra peças soltas. Não fere os heróis.

@@ -19,7 +19,7 @@ const KINDS := ["matar", "falar", "interagir", "chegar", "ler", "usar", "pegar"]
 ## Tipos que acontecem no inventário (sem ponto no mapa).
 const INVENTORY_KINDS := ["ler", "usar", "pegar"]
 const REACTIONS := ["nenhuma", "sumir", "aparecer", "abrir"]
-const CREATURE_NAMES := {"punk": "Bandidos de cano", "atirador": "Atiradores",
+const CREATURE_NAMES := {"punk": "Saqueadores", "atirador": "Atiradores",
 	"corrompido": "Corrompidos", "androide": "Androides de segurança"}
 
 @export_enum("matar", "falar", "interagir", "chegar", "ler", "usar", "pegar") var kind := "matar"
