@@ -61,7 +61,7 @@ const AMMO_TYPES := {
 	"escopeta": {"name": "Cartuchos", "color": Color(0.85, 0.25, 0.2), "max": 80},
 	"granada": {"name": "Granadas", "color": Color(0.45, 0.6, 0.35), "max": 10},
 	# Materiais da base (BaseCatalog): mesmo esquema de contador.
-	"metal": {"name": "Metal", "color": Color(0.62, 0.64, 0.68), "max": 999, "material": true},
+	"metal": {"name": "Lata", "color": Color(0.62, 0.64, 0.68), "max": 999, "material": true},
 	"madeira": {"name": "Madeira", "color": Color(0.62, 0.42, 0.24), "max": 999, "material": true},
 	"fibra": {"name": "Fibra de vidro", "color": Color(0.55, 0.78, 0.7), "max": 999, "material": true},
 }

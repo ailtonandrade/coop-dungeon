@@ -71,7 +71,8 @@ func _process(_delta: float) -> bool:
 			_god._catalog = builder.catalog(true)
 			var raw: Array = _god._catalog.filter(func(e: Dictionary) -> bool: return e.get("raw", false) and e.pack == "props")
 			_check(not raw.is_empty() and raw.all(func(e: Dictionary) -> bool: return e.category == "Props"), "subpasta do pack vira categoria com os modelos soltos (%d)" % raw.size())
-			_check(not _god._catalog.any(func(e: Dictionary) -> bool: return e.get("raw", false) and String(e.path).ends_with("TrafficCone_1.glb")), "modelo que já virou peça (o cone) não aparece repetido")
+			var used: Array = _god._catalog.filter(func(e: Dictionary) -> bool: return e.def != null and e.def.model != null).map(func(e: Dictionary) -> String: return e.def.model.resource_path)
+			_check(not used.is_empty() and not raw.any(func(e: Dictionary) -> bool: return used.has(e.path)), "modelo que já virou peça não aparece repetido (%d usados)" % used.size())
 			_god._index = _god._catalog.find(raw[0])
 			_god._rebuild_ghost()
 			_check(_god._ghost.get_child_count() > 0, "fantasma do modelo do pack aparece")
@@ -141,8 +142,20 @@ func _process(_delta: float) -> bool:
 			var lifted: Transform3D = _god.placement(_player().global_position + Vector3(-2, 2.5, 3))
 			_check(absf(lifted.origin.y - dropped.origin.y - 0.1) < 0.005, "PgUp sobe a peça (+%.2f m)" % (lifted.origin.y - dropped.origin.y))
 			_god.change_lift(-_god._lift)
-			for wall: Node3D in [wall_a, wall_b, wall_c]:
-				_god.remove_piece(String(wall.name))
+			_god.remove_piece(String(wall_c.name))
+			_check(_placed().size() == 4, "apagar tira a parede do registro")
+			_god.undo()
+			_check(_placed().size() == 5 and _navigation_has(String(wall_a.name)), "desfazer traz de volta a peça apagada")
+			for i in 3:
+				_god.undo()
+			_check(_placed().size() == 2, "e desfaz as três paredes, uma por uma")
+			_god.undo()
+			var back: Array = _placed().filter(func(e: Dictionary) -> bool: return e.id == _fixed_id)
+			_check(back.size() == 1 and absf(float(back[0].xform[9]) - (from.x - _chunk_origin(from).x)) < 0.05, "desfazer a mudança de lugar devolve a peça ao lugar antigo")
+			_god.redo()
+			back = _placed().filter(func(e: Dictionary) -> bool: return e.id == _fixed_id)
+			_check(back.size() == 1 and absf(float(back[0].xform[9]) - (from.x + 2.0 - _chunk_origin(from).x)) < 0.05, "refazer leva de novo")
+			_god.undo()
 			# Peça do mapa (poste do editor): nos testes nunca mexe nos arquivos do mapa.
 			var lamp: Array = root.find_children("*", "", true, false).filter(func(n: Node) -> bool: return n.scene_file_path.ends_with("poste_de_luz.tscn"))
 			if not lamp.is_empty():
@@ -167,6 +180,24 @@ func _process(_delta: float) -> bool:
 			_check(entry.get("loot", []) == [["sword", 2]] and entry.get("gold", 0) == gold_before + 500, "conteúdo escolhido foi gravado (%s, %s)" % [entry.get("loot"), entry.get("gold")])
 			_check(chest.contents.size() == 1 and chest.contents[0].count == 2 and chest.gold == gold_before + 500, "o baú no mundo já tem o conteúdo novo")
 			_god.remove_piece(String(chest.name))
+			# Catálogo: busca sem acento no catálogo inteiro, e escolher troca a peça.
+			_god.open_catalog()
+			var window: Node = _god._window
+			_check(window.visible and root.get_node("InputService").is_blocked(0), "o catálogo abre e o herói para de andar")
+			window.search("AREA missao")
+			_check(window.shown().size() >= 1 and window.shown().all(func(i: int) -> bool: return String(_god._catalog[i].path).contains("missao")), "busca sem acento e fora de ordem acha (%d)" % window.shown().size())
+			window.search("xyzxyz")
+			_check(window.shown().is_empty(), "busca sem resultado não quebra")
+			window.search("barril")
+			window._pick_selected()
+			_check(not window.visible and not root.get_node("InputService").is_blocked(0) and String(_god.current().name).to_lower().contains("barril"), "escolher fecha e troca a peça (%s)" % _god.current().name)
+			# Conta-gotas.
+			_select("barreira.tscn")
+			var model_piece: Node3D = _god.place_at(_player().global_position + Vector3(-3, 0, 2))
+			_select("cone.tscn")
+			_check(_god.copy_piece(model_piece) and String(_god.current().path).ends_with("/barreira.tscn"), "conta-gotas copia a peça apontada")
+			_god.remove_piece(String(model_piece.name))
+			_test_real_files()
 			# Área de missão: colocar já pede o nome; o nome vira o id e fica gravado.
 			_select("area_de_missao.tscn")
 			var area: Node = _god.place_at(_player().global_position + Vector3(0, 0, -4))
@@ -220,6 +251,83 @@ func _process(_delta: float) -> bool:
 			print("CONSTRUTOR: " + ("FALHOU" if _failed else "OK"))
 			quit(1 if _failed else 0)
 	return false
+
+
+func _navigation_has(id: String) -> bool:
+	return get_first_node_in_group("world_streamer").get_children().any(func(c: Node) -> bool: return c.get_node("Navigation").has_node(NodePath(id)))
+
+
+func _chunk_origin(point: Vector3) -> Vector3:
+	return (get_first_node_in_group("world_streamer").chunk_at(point)[0] as Node3D).global_position
+
+
+## O caminho de verdade do dono (gravar nos arquivos dos blocos), com cópias dos arquivos: mudar um
+## baú de lugar não perde o que tem dentro, e apagar peça do mapa tem volta.
+func _test_real_files() -> void:
+	var streamer := get_first_node_in_group("world_streamer")
+	var key: String = streamer.chunk_at(_player().global_position)[1]
+	var chunk: Node3D = streamer.chunk_at(_player().global_position)[0]
+	var copy := "user://test_god_real.tscn"
+	DirAccess.copy_absolute(ProjectSettings.globalize_path(streamer.scene_path_of(key)), ProjectSettings.globalize_path(copy))
+	for other: String in streamer.loaded_keys():
+		_god.test_scene_paths[other] = "user://test_god_nenhum.tscn" if other != key else copy
+	Engine.remove_meta("world_edits_to_save")
+	_select("bau_de_saque.tscn")
+	var spot: Vector3 = chunk.global_position + Vector3(30, 0, 30)
+	var chest: Node3D = _god.place_at(spot)
+	var id := String(chest.name)
+	# Como se fosse de outro dia: só existe no arquivo.
+	root.get_node("NetService").session_edits.clear()
+	_god.open_loot_editor(chest)
+	_god._loot_lines = [["sword", 3]]
+	_god.close_loot_editor()
+	_check(_saved_loot(copy, id) == [["sword", 3]], "conteúdo de baú de outro dia é gravado no arquivo (%s)" % [_saved_loot(copy, id)])
+	_god.grab_near(chest.global_position)
+	_god.place_at(spot + Vector3(3, 0, 0))
+	_check(_saved_loot(copy, id) == [["sword", 3]], "mudar o baú de lugar não perde o conteúdo (%s)" % [_saved_loot(copy, id)])
+	_god.remove_piece(id)
+	_check(_saved_loot(copy, id) == null, "apagar tira do arquivo")
+	_god.undo()
+	_check(_saved_loot(copy, id) == [["sword", 3]] and _navigation_has(id), "desfazer devolve o baú com o conteúdo")
+	_god.remove_piece(id)
+	# Peça que já veio no mapa.
+	var piece: Node3D = null
+	for node: Node in chunk.find_children("*", "Node3D", true, false):
+		if _god.is_piece(node, chunk) and not String(node.name).begins_with("god_"):
+			piece = node
+			break
+	if piece:
+		var path: NodePath = chunk.get_path_to(piece)
+		var before := _node_lines(copy)
+		var place := piece.transform
+		_check(_god.remove_node(piece) and not chunk.has_node(path) and _node_lines(copy) < before, "apaga peça do mapa (%s)" % path)
+		_god.undo()
+		_check(chunk.has_node(path) and _node_lines(copy) == before and _god.is_piece(chunk.get_node(path), chunk), "e desfazer devolve no mundo e no arquivo")
+		_god.redo()
+		_check(not chunk.has_node(path), "refazer apaga de novo")
+		_god.undo()
+		piece = chunk.get_node(path)
+		_god.grab_node(piece)
+		_check(_god.drop_carried(piece.global_position + Vector3(0.5, 0, 0)) and not piece.transform.is_equal_approx(place), "muda peça do mapa de lugar")
+		_god.undo()
+		_check(piece.transform.is_equal_approx(place), "e desfazer devolve ao lugar")
+	Engine.set_meta("world_edits_to_save", true)
+	_god.test_scene_paths.clear()
+	DirAccess.remove_absolute(ProjectSettings.globalize_path(copy))
+
+
+func _node_lines(path: String) -> int:
+	return FileAccess.get_file_as_string(path).count("[node ")
+
+
+func _saved_loot(path: String, id: String) -> Variant:
+	var scene: Node = (ResourceLoader.load(path, "", ResourceLoader.CACHE_MODE_IGNORE) as PackedScene).instantiate()
+	var chest: Node = scene.get_node("Navigation").get_node_or_null(NodePath(id))
+	var result: Variant = null
+	if chest:
+		result = chest.contents.map(func(line: Resource) -> Array: return [line.item_id, line.count])
+	scene.free()
+	return result
 
 
 ## Gravação direto na cena do bloco (rodando pelo editor), numa cópia da cena.

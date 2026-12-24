@@ -329,9 +329,10 @@ Caixa de pregos,Box of nails
 Calça de lona,Canvas pants
 Cama,Bed
 Caneleiras de lata,Tin greaves
-Capacete de solda,Welding helmet
+Capacete Cordillera,Cordillera helmet
+Capacete Halcón,Halcón helmet
+Capacete Jaguar Negro,Jaguar Negro helmet
 Capricho,
-Capuz de lona,Canvas hood
 Carcaça reforçada,Reinforced shell
 Cartuchos,Shells
 Cartuchos de escopeta,Shotgun shells
@@ -648,14 +649,14 @@ Mari Curto,
 Martelo hidráulico,Hydraulic hammer
 Master,
 Mata dos Cabos,Cable Woods
-"Material de base (metal, madeira, fibra) cai dos inimigos e das pilhas de sucata.","Base materials (metal, wood, fiber) drop from enemies and scrap piles."
+"Material de base (lata, madeira, fibra de vidro) cai dos inimigos e das pilhas de sucata.","Base materials (tin, wood, fiberglass) drop from enemies and scrap piles."
 Material desconhecido.,Unknown material.
 Mecânico (upgrade),Mechanic (upgrade)
 "Mensagem para a sala (Enter manda, Esc fecha)","Message to the room (Enter sends, Esc closes)"
 "Mensagem rápida (cima/baixo, A manda, B fecha):","Quick message (up/down, A sends, B closes):"
 Menu,
 Mesh,
-Metal,Metal
+Lata,Tin
 Meu diário,My diary
 "Meu diário, na mochila","My diary, in the backpack"
 "Meu nome é {nome}. Escrevo porque a cabeça anda esquecendo as coisas, e porque alguém precisa lembrar como foi.
@@ -705,7 +706,9 @@ vira o PRÓXIMO PASSO assim que a anterior termina: aparece no rastreador, o min
 Duas que vêm depois da mesma: as duas aparecem e o jogador escolhe qual rastrear.",
 Mochila,Backpack
 Mochila cheia,Backpack full
+Mochila de contenção,Containment backpack
 Mochila de lona,Canvas backpack
+Mochila tática da Sinapse,Sinapse tactical backpack
 Mochilão de camelô,Street vendor's big pack
 Modelo,Model
 Modelo 3D,3D model
@@ -1006,7 +1009,7 @@ Sortear nome,Random name
 Start,
 Subir,Go up
 Sucata,Scrap
-Sucata de metal,Scrap metal
+Sucata de lata,Scrap tin
 Sucateiro,Scrap dealer
 Surfista do lixão,Dump surfer
 Só aparece se o grupo já sabe (fatos),
@@ -1378,3 +1381,5 @@ Evaristo carimbou por vinte anos os depósitos de energia D-3-M. Eram pessoas. A
 Conversa com Evaristo Montalvo,Talking to Evaristo Montalvo
 Porto Cinzal,Porto Cinzal
 Zona de Contenção,Containment Zone
+Boné Relâmpago,Relâmpago cap
+Gorro Insônia,Insônia beanie

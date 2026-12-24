@@ -119,7 +119,6 @@ func _ready() -> void:
 	# Materiais de construção, ao lado (à esquerda) do minimapa.
 	var materials := MaterialsBadge.new()
 	materials.set_anchors_preset(Control.PRESET_TOP_RIGHT)
-	materials.offset_left = -24 - Minimap.SIZE - 10 - MaterialsBadge.WIDTH
 	materials.offset_right = -24 - Minimap.SIZE - 10
 	materials.offset_top = 24
 	_root.add_child(materials)
@@ -187,7 +186,7 @@ func _physics_process(delta: float) -> void:
 	for slot in InputService.active_slots():
 		if _chat.is_open():
 			continue
-		if InputService.raw_just_pressed(slot, InputService.Action.INVENTORY) and not _services.has(slot):
+		if InputService.raw_just_pressed(slot, InputService.Action.INVENTORY) and not _services.has(slot) and not _editing_on_pad(slot):
 			_toggle_inventory(slot)
 		elif InputService.just_pressed(slot, InputService.Action.PICKUP):
 			_try_open_service(slot)
@@ -270,6 +269,12 @@ var _world_map: WorldMapPanel
 var _map_keys_was := {}
 
 
+## No editor de mapa (/editar), o Back e o ◀ do controle são do catálogo de peças.
+func _editing_on_pad(slot: int) -> bool:
+	var player := _local_player(slot)
+	return player != null and player.building and InputService.device_of(slot) != InputService.KEYBOARD
+
+
 func _check_world_map() -> void:
 	for slot in InputService.active_slots():
 		var device := InputService.device_of(slot)
@@ -278,6 +283,8 @@ func _check_world_map() -> void:
 		var once: bool = down and not _map_keys_was.get(slot, false)
 		_map_keys_was[slot] = down
 		if not once or _pause.visible or _chat.is_open() or is_base_building(slot):
+			continue
+		if _editing_on_pad(slot):
 			continue
 		if _world_map and is_instance_valid(_world_map):
 			_world_map.close()

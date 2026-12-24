@@ -6,7 +6,7 @@
 [resource]
 script = ExtResource("2_def")
 id = "sucata_de_metal"
-display_name = "Sucata de metal"
+display_name = "Sucata de lata"
 slot = "municao"
 look = "material"
 color = Color(0.62, 0.64, 0.68, 1)

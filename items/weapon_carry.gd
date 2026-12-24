@@ -55,6 +55,21 @@ static func holster_of(def: Dictionary) -> Array:
 	return spot
 
 
+## Com mochila, a arma das costas vai em pé, presa no lado dela (por dentro ela atravessaria a
+## mochila): [posição no esqueleto (pose da malha), giro]. Vazio = usa o coldre normal.
+static func beside_pack(def: Dictionary, pack: Dictionary) -> Array:
+	if pack.is_empty() or def.has("holster_adjust"):
+		return []
+	var name: String = def.get("holster", "auto")
+	if name == "auto" or not HOLSTERS.has(name):
+		name = DEFAULT_HOLSTER.get(def.get("look", ""), "costas" if def.get("slot", "") == "melee" else "costas_cruzado")
+	if not name in ["costas", "costas_cruzado"]:
+		return []
+	var side := -1.0 if name == "costas" else 1.0
+	# Arma longa: o punho fica no meio dela; no alto do ombro, a coronha passaria da cabeça.
+	return [(pack.back as Vector3) + Vector3(side * (float(pack.half) + 0.03), 0.0 if def.get("slot", "") == "ranged" else 0.27, -0.12), Vector3(6, 0, side * 176.0)]
+
+
 ## Giro extra do modelo para o padrão "ponta para +Y" (graus), conforme o tipo.
 static func axis_fix(def: Dictionary) -> Vector3:
 	return AXIS_FIX.get(def.get("look", ""), Vector3.ZERO) if not def.has("model") else Vector3.ZERO

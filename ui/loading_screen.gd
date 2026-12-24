@@ -20,7 +20,7 @@ const TIPS := [
 	"Segure LB + RB para abrir o modo de construção perto do terminal da sua base.",
 	"O mapa completo abre no M ou no direcional ◀: mostra missões, bases e quem está por perto.",
 	"Granada é para grupo: espere os bichos se juntarem antes de arremessar.",
-	"Material de base (metal, madeira, fibra) cai dos inimigos e das pilhas de sucata.",
+	"Material de base (lata, madeira, fibra de vidro) cai dos inimigos e das pilhas de sucata.",
 	"O que você constrói fica salvo no mundo. Os amigos que entrarem veem tudo igual.",
 	"Robô da Sinapse não tem medo: tem bateria. Quebre a distância e ataque pelos lados.",
 	"No sofá, cada controle aperta Start para entrar com o próprio personagem.",

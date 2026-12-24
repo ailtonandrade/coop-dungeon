@@ -137,9 +137,7 @@ static func dress(model: Node, visual: Array) -> void:
 		if mesh.name.to_lower().contains("backpack"):
 			mesh.visible = false
 	var ctx := DressContext.new(skeleton, _reference_pose(model, skeleton))
-	for entry: Dictionary in visual:
-		if not ItemDB.has(entry.get("id", "")):
-			continue
+	for entry: Dictionary in _dressing_order(visual):
 		var def := ItemDB.def(entry)
 		for part: String in def.get("hide_body", []):
 			ctx.hidden[part] = true
@@ -156,6 +154,18 @@ static func dress(model: Node, visual: Array) -> void:
 	# Peças presas em osso coladas na pele: dobram junto com o corpo (joelho, tornozelo, cintura).
 	SkinGlue.glue(skeleton, ctx.pose, ctx.glued)
 	WeaponCarry.set_drawn(model, model.get_meta("drawn_weapon", "melee"))
+
+
+## Roupa primeiro, depois a mochila (as alças passam por cima do colete) e por fim as armas (a das
+## costas vai para o lado da mochila).
+static func _dressing_order(visual: Array) -> Array:
+	var stages: Array = [[], [], []]
+	for entry: Dictionary in visual:
+		if not ItemDB.has(entry.get("id", "")):
+			continue
+		var slot: String = ItemDB.def(entry).get("slot", "")
+		(stages[1 if slot == "bag" else (2 if WeaponCarry.WEAPON_SLOTS.has(slot) else 0)] as Array).append(entry)
+	return stages[0] + stages[1] + stages[2]
 
 
 ## Encaixe no corpo [osso, posição, rotação] (MountPoints): o da ficha, se ligado, senão o

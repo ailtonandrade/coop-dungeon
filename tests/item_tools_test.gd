@@ -40,7 +40,7 @@ func _run() -> void:
 	_check(_db().def({"id": "big_backpack"}).get("capacity") == 20, "mochilão: 20 espaços")
 	_check(_db().def({"id": "gold"}).get("look") == "coins", "parafusos continuam existindo")
 	# Munição não entra no sorteio geral (cai à parte, Loot.AMMO_CHANCE).
-	_check(_db().drop_pool().size() == 27 and not _db().drop_pool().has("caixa_de_pregos"), "armas e peças no sorteio geral, munição fora (%d)" % _db().drop_pool().size())
+	_check(_db().drop_pool().size() == 30 and not _db().drop_pool().has("caixa_de_pregos"), "armas e peças no sorteio geral, munição fora (%d)" % _db().drop_pool().size())
 	_check(_db().make("backpack").contents.size() == 12, "mochila nasce com 12 casas")
 
 	# Criaturas: os ids das fichas batem com as criaturas do jogo.

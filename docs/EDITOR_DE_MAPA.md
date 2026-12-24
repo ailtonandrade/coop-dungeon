@@ -182,17 +182,28 @@ liga ou desliga na hora. Chovendo: gotas e respingos em volta dos heróis, som d
 molhado brilhando nas luzes e o céu mais fechado. Dentro de
 casa/caverna a chuva some e o som fica abafado. Amigos conectados veem a mesma chuva.
 
+**Catálogo (Tab, ou Back no controle):** todas as peças com foto, categorias na lateral e busca.
+Digite parte do nome (com ou sem acento, em qualquer categoria), setas andam, clique ou Enter
+escolhe, PgUp/PgDn trocam de categoria. "Usadas agora" junta as últimas que você colocou. As fotos
+são tiradas na primeira vez que a peça aparece e ficam guardadas até ela mudar.
+
+A peça embaixo da mira **acende** e o nome dela aparece em cima da barra: é nela que pegar, copiar
+e apagar valem. **H** mostra todos os atalhos na tela.
+
 O herói continua andando (e correndo), não luta e as criaturas o ignoram. Embaixo aparece o
 seletor de peças e, no mundo, o **fantasma** translúcido da peça onde ela vai cair.
 
 | | Teclado e mouse | Controle |
 |---|---|---|
 | Colocar | clique esquerdo (no cursor) | X (à frente do herói) |
+| Catálogo com fotos e busca | Tab | Back |
+| Copiar a peça apontada (mesma peça, mesmo giro) | T ou botão do meio | RT |
 | Trocar peça (dentro da categoria) | Q / E ou rodinha | direcional ◀ ▶ |
 | Próxima categoria (pasta) | V (Shift+V volta) | direcional ▼ |
-| Girar 45° | R (Shift+R volta) | Y |
+| Girar 45° | R (Shift+R volta); Ctrl + rodinha gira de 15 em 15 | Y |
 | Subir / descer a peça | PgUp / PgDn (5 cm; Shift = 1 cm), Shift + rodinha; Home zera | R3 / L3 |
-| Desfazer a última | Z | B |
+| Desfazer (colocar, mover, apagar, mudar conteúdo) | Z | B |
+| Refazer | Y ou Shift+Z | |
 | Apagar a peça no cursor (do construtor **ou do mapa**) | Delete | LB |
 | Pegar a peça no cursor e mudar de lugar | G (larga com clique; G/Delete desiste) | ▲ (larga com X; ▲/B desiste) |
 | Conteúdo do contêiner no cursor | F | RB |
@@ -202,7 +213,7 @@ seletor de peças e, no mundo, o **fantasma** translúcido da peça onde ela vai
   peça some e vira o fantasma; ela guarda a altura (letreiro na parede continua na parede), o
   tamanho e o que foi ajustado nela (texto e cor do letreiro). R gira antes de largar. Peça do
   mapa muda de lugar dentro do mesmo bloco; as do construtor vão para qualquer bloco.
-  Apagou sem querer? A cena do bloco está no Git: dá para voltar.
+  Apagou sem querer? Z traz de volta, inteira. (Depois de fechar o jogo, só pelo Git.)
 - **Estrutura** (paredes, pisos, telhados, colunas, janelas do pack DownTown): fica exatamente
   onde você larga (não cai), gira de 90 em 90 e **encaixa na estrutura vizinha**: chegue perto
   da ponta de uma parede e a nova cola do lado, sem fresta; mire em cima e vira outro andar;

@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ItemDef" format=3]
+
+[ext_resource type="Script" path="res://items/item_drop.gd" id="1_431yb"]
+[ext_resource type="Script" path="res://items/item_def.gd" id="1_def"]
+[ext_resource type="Texture2D" path="res://items/icons/mochila_tatica.res" id="2_gj22x"]
+[ext_resource type="PackedScene" path="res://assets/proprios/mochila_tatica.tscn" id="2_model"]
+
+[resource]
+script = ExtResource("1_def")
+id = "mochila_tatica"
+display_name = "Mochila tática da Sinapse"
+slot = "bag"
+look = "backpack"
+color = Color(0.16, 0.17, 0.18, 1)
+price = 140
+icon = ExtResource("2_gj22x")
+move_speed_pct = 4.0
+capacity = 16
+sold_by = Array[String](["Alda Quiroga"])
+model = ExtResource("2_model")

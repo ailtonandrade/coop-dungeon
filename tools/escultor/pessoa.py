@@ -14,11 +14,11 @@ def _folds(P, scale, seed):
     return 1 - np.abs(2 * n - 1)
 
 
-def corpo(P, detail):
+def pernas(b, P, detail):
+    """Calça e coturno. Devolve a forma da cintura (para o cinto)."""
     M = mirror(P)
     x, y, z = M.T
     side = P[:, 0]
-    b = Build(P)
     # Calça.
     knee = smooth(0.13, 0.0, np.abs(y - 0.53))
     hem = smooth(0.34, 0.20, y)
@@ -55,6 +55,54 @@ def corpo(P, detail):
     if detail:
         sole = sole + 0.004 * (np.abs((z * 55) % 1 - 0.5) < 0.16) * (y < 0.016)
     b.add(sole.astype(F), SOLE)
+    return waist
+
+
+def maos(b, P, detail):
+    """Antebraço, atadura no braço direito, luva sem dedo e dedos."""
+    M = mirror(P)
+    x, y, z = M.T
+    side = P[:, 0]
+    # Antebraço, atadura e mão.
+    fore = capsule(M, (0.36, 1.4321, 0.058), (0.57, 1.4321, 0.0855), 0.044, 0.0275)
+    fore = smin(fore, ellipsoid(M, (0.415, 1.430, 0.064), (0.075, 0.042, 0.045)), 0.02)
+    b.add(fore.astype(F), SKIN)
+    band = np.maximum(fore - 0.0045, np.abs(x - 0.500) - 0.045)
+    if detail:
+        band = band - 0.0022 * np.abs(((x * 75 + np.arctan2(y - 1.432, z - 0.075) * 0.16) % 1) - 0.5) * 2
+    b.add(np.where(side < 0, band, 1.0).astype(F), WRAP)
+    palm = loft(M, [(0.560, 1.4330, 0.0860, 0.0185, 0.027), (0.600, 1.4335, 0.0875, 0.0175, 0.036), (0.655, 1.4350, 0.0850, 0.0165, 0.045), (0.708, 1.4375, 0.0790, 0.0140, 0.045), (0.724, 1.4385, 0.0790, 0.0110, 0.040)], axis=0, r=0.0140, cap=0.010)
+    palm = smin(palm, capsule(M, (0.592, 1.4260, 0.098), THUMB[1], 0.0185, 0.0140), 0.014)
+    glove = palm - 0.0025
+    fingers = np.full(len(P), 9.0, F)
+    sheath = fingers.copy()
+    for name, pts in FINGERS.items():
+        thick = {'Index': 0.0098, 'Middle': 0.0102, 'Ring': 0.0096, 'Pinky': 0.0084}[name]
+        root = (pts[0][0] - 0.03, pts[0][1] - 0.001, pts[0][2])
+        one = np.minimum(capsule(M, root, pts[1], thick * 1.10, thick), np.minimum(capsule(M, pts[1], pts[2], thick, thick * 0.94), capsule(M, pts[2], (pts[3][0] - 0.006, pts[3][1], pts[3][2]), thick * 0.94, thick * 0.80)))
+        fingers = np.minimum(fingers, one)
+        sheath = np.minimum(sheath, np.maximum(capsule(M, root, pts[1], thick * 1.10, thick) - 0.0026, x - pts[1][0] + 0.012))
+    thumb = np.minimum(capsule(M, THUMB[1], THUMB[2], 0.0130, 0.0115), capsule(M, THUMB[2], (0.689, 1.4012, 0.1768), 0.0112, 0.0092))
+    fingers = smin(fingers, thumb, 0.002)
+    if detail:
+        for pts in list(FINGERS.values()):
+            nail = np.linalg.norm((M - np.array([pts[3][0] - 0.007, pts[3][1] + 0.0078, pts[3][2]], F)) / v(1.0, 0.9, 0.85), axis=1) - 0.0052
+            fingers = fingers + 0.0010 * smooth(0.0012, 0.0002, np.abs(nail))
+        for pts in FINGERS.values():
+            for joint in pts[1:3]:
+                near = np.linalg.norm(M - np.asarray(joint, F), axis=1)
+                fingers = fingers + 0.0007 * smooth(0.0014, 0.0004, np.abs(x - joint[0])) * (near < 0.014)
+    b.add(fingers.astype(F), SKIN)
+    b.add(smin(glove, sheath, 0.004).astype(F), GLOVE)
+    b.add((np.maximum(np.abs(fore - 0.004) - 0.0045, np.abs(x - 0.567) - 0.013)).astype(F), GLOVE, 0.004)
+
+
+def corpo(P, detail):
+    M = mirror(P)
+    x, y, z = M.T
+    side = P[:, 0]
+    b = Build(P)
+    waist = pernas(b, P, detail)
     # Tronco: camiseta por baixo, jaqueta aberta por cima.
     torso = loft(P, [(0.96, 0, 0.038, 0.144, 0.098), (1.06, 0, 0.042, 0.138, 0.096), (1.18, 0, 0.044, 0.150, 0.104), (1.30, 0, 0.046, 0.168, 0.116),
                      (1.39, 0, 0.042, 0.168, 0.108), (1.46, 0, 0.034, 0.120, 0.082), (1.515, 0, 0.030, 0.070, 0.066)], axis=1, r=0.090, cap=0.01)
@@ -110,38 +158,7 @@ def corpo(P, detail):
     across = np.abs((P[:, 0] * 0.74 + (y - 1.24) * 0.67)) - 0.021
     strap = np.maximum(np.maximum(np.abs(jacket - 0.006) - 0.0055, across), np.maximum(np.maximum(0.97 - y, y - 1.475), np.abs(side) - 0.175))
     b.add(strap.astype(F), LEATHER)
-    # Antebraço, atadura e mão.
-    fore = capsule(M, (0.36, 1.4321, 0.058), (0.57, 1.4321, 0.0855), 0.044, 0.0275)
-    fore = smin(fore, ellipsoid(M, (0.415, 1.430, 0.064), (0.075, 0.042, 0.045)), 0.02)
-    b.add(fore.astype(F), SKIN)
-    band = np.maximum(fore - 0.0045, np.abs(x - 0.500) - 0.045)
-    if detail:
-        band = band - 0.0022 * np.abs(((x * 75 + np.arctan2(y - 1.432, z - 0.075) * 0.16) % 1) - 0.5) * 2
-    b.add(np.where(side < 0, band, 1.0).astype(F), WRAP)
-    palm = loft(M, [(0.560, 1.4330, 0.0860, 0.0185, 0.027), (0.600, 1.4335, 0.0875, 0.0175, 0.036), (0.655, 1.4350, 0.0850, 0.0165, 0.045), (0.708, 1.4375, 0.0790, 0.0140, 0.045), (0.724, 1.4385, 0.0790, 0.0110, 0.040)], axis=0, r=0.0140, cap=0.010)
-    palm = smin(palm, capsule(M, (0.592, 1.4260, 0.098), THUMB[1], 0.0185, 0.0140), 0.014)
-    glove = palm - 0.0025
-    fingers = np.full(len(P), 9.0, F)
-    sheath = fingers.copy()
-    for name, pts in FINGERS.items():
-        thick = {'Index': 0.0098, 'Middle': 0.0102, 'Ring': 0.0096, 'Pinky': 0.0084}[name]
-        root = (pts[0][0] - 0.03, pts[0][1] - 0.001, pts[0][2])
-        one = np.minimum(capsule(M, root, pts[1], thick * 1.10, thick), np.minimum(capsule(M, pts[1], pts[2], thick, thick * 0.94), capsule(M, pts[2], (pts[3][0] - 0.006, pts[3][1], pts[3][2]), thick * 0.94, thick * 0.80)))
-        fingers = np.minimum(fingers, one)
-        sheath = np.minimum(sheath, np.maximum(capsule(M, root, pts[1], thick * 1.10, thick) - 0.0026, x - pts[1][0] + 0.012))
-    thumb = np.minimum(capsule(M, THUMB[1], THUMB[2], 0.0130, 0.0115), capsule(M, THUMB[2], (0.689, 1.4012, 0.1768), 0.0112, 0.0092))
-    fingers = smin(fingers, thumb, 0.002)
-    if detail:
-        for pts in list(FINGERS.values()):
-            nail = np.linalg.norm((M - np.array([pts[3][0] - 0.007, pts[3][1] + 0.0078, pts[3][2]], F)) / v(1.0, 0.9, 0.85), axis=1) - 0.0052
-            fingers = fingers + 0.0010 * smooth(0.0012, 0.0002, np.abs(nail))
-        for pts in FINGERS.values():
-            for joint in pts[1:3]:
-                near = np.linalg.norm(M - np.asarray(joint, F), axis=1)
-                fingers = fingers + 0.0007 * smooth(0.0014, 0.0004, np.abs(x - joint[0])) * (near < 0.014)
-    b.add(fingers.astype(F), SKIN)
-    b.add(smin(glove, sheath, 0.004).astype(F), GLOVE)
-    b.add((np.maximum(np.abs(fore - 0.004) - 0.0045, np.abs(x - 0.567) - 0.013)).astype(F), GLOVE, 0.004)
+    maos(b, P, detail)
     return b.done()
 
 

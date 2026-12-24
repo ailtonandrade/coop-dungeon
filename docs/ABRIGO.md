@@ -23,7 +23,7 @@ vermelho não (o painel diz o motivo). O host confere tudo de novo.
 
 | Nível | Receita | Custo |
 |---|---|---|
-| 3 | Terminal de base | 10 metal, 4 fibra |
+| 3 | Terminal de base | 10 lata, 4 fibra de vidro |
 | 3 | Piso / Parede | 4 do material escolhido |
 | 3 | Parede com porta | 3 do material |
 | 3 | Cama | 6 madeira, 2 fibra |

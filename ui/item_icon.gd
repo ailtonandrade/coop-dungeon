@@ -144,10 +144,10 @@ static func draw_glyph(canvas: CanvasItem, look: String, r: Rect2, color: Color,
 			canvas.draw_rect(Rect2(at.call(0.28, 0.52), s * Vector2(0.44, 0.1)), Color(Color(0.18, 0.2, 0.22), alpha))
 			canvas.draw_rect(Rect2(at.call(0.42, 0.16), s * Vector2(0.16, 0.14)), Color(Color(0.45, 0.46, 0.5), alpha))
 			canvas.draw_arc(at.call(0.66, 0.2), s.x * 0.08, 0.0, TAU, 10, Color(Color(0.75, 0.76, 0.8), alpha), 2.0)
-		"hood", "helmet", "riot":
+		"hood", "helmet", "riot", "combat", "tactical", "assault", "beanie":
 			canvas.draw_arc(at.call(0.5, 0.62), s.x * 0.38, PI, TAU, 14, c, 8.0)
 			canvas.draw_rect(Rect2(at.call(0.1, 0.6), s * Vector2(0.8, 0.12)), dark)
-		"hardhat":
+		"hardhat", "cap":
 			canvas.draw_arc(at.call(0.5, 0.62), s.x * 0.32, PI, TAU, 14, c, 10.0)
 			canvas.draw_rect(Rect2(at.call(0.05, 0.6), s * Vector2(0.9, 0.08)), c)
 			canvas.draw_rect(Rect2(at.call(0.46, 0.22), s * Vector2(0.08, 0.38)), dark)

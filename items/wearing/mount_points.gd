@@ -23,6 +23,12 @@ const MOUNTS := {
 	"hardhat": ["Head", Vector3(0.0, 0.17, -0.01), Vector3.ZERO],
 	"gasmask": ["Head", Vector3(0.0, 0.08, 0.06), Vector3.ZERO],
 	"riot": ["Head", Vector3(0.0, 0.17, -0.01), Vector3.ZERO],
+	# Com modelo próprio (origem na altura da sobrancelha); o encaixe certo é o fitted_headgear.gd.
+	"combat": ["Head", Vector3(0.0, 0.14, 0.01), Vector3.ZERO],
+	"tactical": ["Head", Vector3(0.0, 0.14, 0.01), Vector3.ZERO],
+	"assault": ["Head", Vector3(0.0, 0.14, 0.01), Vector3.ZERO],
+	"cap": ["Head", Vector3(0.0, 0.14, 0.01), Vector3.ZERO],
+	"beanie": ["Head", Vector3(0.0, 0.14, 0.01), Vector3.ZERO],
 	"amulet": ["Neck", Vector3(0.0, -0.1, 0.13), Vector3.ZERO],
 	# Chip e dispositivo de pulso têm montador próprio (implant.gd, wrist_device.gd), sob medida;
 	# estes encaixes valem só para fichas com modelo próprio.

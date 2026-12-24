@@ -17,6 +17,8 @@ var _bench: Node
 func _initialize() -> void:
 	if DisplayServer.get_name() != "headless" and not OS.get_cmdline_user_args().has("jogar=1"):
 		DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_NO_FOCUS, true)
+		# O Godot ignora --position fora da tela: quem tira a janela da frente do dono é isto.
+		DisplayServer.window_set_position(Vector2i(-3000, -3000))
 	root.get_node("Settings").set("read_only", true)
 	var body := "Adventurer"
 	for arg in OS.get_cmdline_user_args():

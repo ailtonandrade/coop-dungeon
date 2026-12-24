@@ -11,6 +11,7 @@
 [ext_resource type="PackedScene" path="res://world/prefabs/bau_de_saque.tscn" id="8_fhvwb"]
 [ext_resource type="Script" path="res://world/creature_spawner.gd" id="9_oi70d"]
 [ext_resource type="PackedScene" path="res://world/prefabs/missoes/area_de_missao.tscn" id="10_bwlxw"]
+[ext_resource type="Script" path="res://world/container_item.gd" id="90_cont"]
 
 [sub_resource type="NavigationMesh" id="NavigationMesh_u24dw"]
 geometry_collision_mask = 1
@@ -26,6 +27,16 @@ uv1_scale = Vector3(4, 4, 1)
 
 [sub_resource type="PlaneMesh" id="PlaneMesh_hm6tc"]
 size = Vector2(64, 64)
+
+[sub_resource type="Resource" id="Premio_casco"]
+script = ExtResource("90_cont")
+item_id = "capacete_de_assalto"
+rarity = "rare"
+
+[sub_resource type="Resource" id="Premio_mochila"]
+script = ExtResource("90_cont")
+item_id = "mochila_contencao"
+rarity = "rare"
 
 [node name="Chunk" type="Node3D" unique_id=987268097]
 
@@ -106,6 +117,7 @@ look = "terminal"
 [node name="BauServidor" parent="Lab4_Coisas" unique_id=520809380 instance=ExtResource("8_fhvwb")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 47.399994, 0, 25.599998)
 container_id = "lab4_bau_servidor"
+contents = Array[ExtResource("90_cont")]([SubResource("Premio_casco"), SubResource("Premio_mochila")])
 
 [node name="AndroidesSalao" type="Marker3D" parent="Lab4_Coisas" unique_id=1681927922]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 29, 0, 18.5)

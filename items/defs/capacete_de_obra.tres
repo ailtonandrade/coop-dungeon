@@ -1,13 +1,20 @@
 [gd_resource type="Resource" script_class="ItemDef" format=3]
 
 [ext_resource type="Script" path="res://items/item_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://items/item_drop.gd" id="1_fhl5g"]
+[ext_resource type="Texture2D" path="res://items/icons/capacete_de_obra.res" id="2_d16dj"]
+[ext_resource type="PackedScene" path="res://assets/proprios/bone_chip.tscn" id="2_model"]
 
 [resource]
 script = ExtResource("1_def")
 id = "capacete_de_obra"
-display_name = "Capacete de obra"
+display_name = "Boné Relâmpago"
 slot = "head"
-look = "hardhat"
-color = Color(0.86, 0.66, 0.12, 1)
-price = 25
-armor = 4.0
+look = "cap"
+color = Color(0.2, 0.22, 0.26, 1)
+price = 45
+icon = ExtResource("2_d16dj")
+armor = 2.0
+move_speed_pct = 5.0
+sold_by = Array[String](["Alda Quiroga"])
+model = ExtResource("2_model")

@@ -33,6 +33,20 @@ const SHELLS := {
 	"hardhat": {"margin": 0.02, "thickness": 0.01, "crown": 1.12},
 	"riot": {"margin": 0.02, "thickness": 0.012},
 }
+## Peças com modelo próprio (tools/escultor/capacete.py), esticadas para a cabeça medida: a folga e
+## a coroa são as do modelo, para o cabelo amassar só o que precisa.
+const MODEL_SHELLS := {
+	"combat": {"margin": 0.022, "thickness": 0.008, "crown": 1.02},
+	"tactical": {"margin": 0.022, "thickness": 0.008, "crown": 1.03},
+	"assault": {"margin": 0.027, "thickness": 0.01, "crown": 1.02},
+	"cap": {"margin": 0.013, "thickness": 0.005, "crown": 1.12},
+	"beanie": {"margin": 0.015, "thickness": 0.005, "crown": 1.14},
+}
+## Borda de cada modelo em metros acima da sobrancelha: [frente, lados, nuca].
+const MODEL_RIMS := {"combat": [0.01, -0.05, -0.066], "tactical": [0.012, 0.012, -0.05],
+		"assault": [0.004, -0.088, -0.096], "cap": [0.016, -0.004, -0.03], "beanie": [0.012, -0.04, -0.052]}
+## Raios da cabeça para a qual os modelos foram feitos (RX, RY e RZ de capacete.py).
+const MODEL_RADII := Vector3(0.1124, 0.1137, 0.1272)
 ## Crânio em relação à meia largura do rosto (a pele some embaixo do cabelo em alguns cortes, e o
 ## que falta sai daqui): altura acima dos olhos e fundo a partir da ponta do nariz.
 const SKULL_ABOVE_EYES := 1.26
@@ -187,7 +201,7 @@ static func release_hair(skeleton: Skeleton3D) -> void:
 ## Amassa o cabelo que ficaria fora do casco `look` para dentro dele. Abaixo da borda volta ao
 ## volume normal aos poucos.
 static func tuck_hair(skeleton: Skeleton3D, look: String, fit: Dictionary) -> void:
-	if not SHELLS.has(look):
+	if _shell_of(look).is_empty():
 		return
 	for mesh in _head_meshes(skeleton):
 		var source := _source_mesh(mesh) as ArrayMesh
@@ -200,8 +214,18 @@ static func tuck_hair(skeleton: Skeleton3D, look: String, fit: Dictionary) -> vo
 		mesh.mesh = _tucked[key][1]
 
 
+static func _shell_of(look: String) -> Dictionary:
+	return SHELLS.get(look, MODEL_SHELLS.get(look, {}))
+
+
+## Onde vai um modelo próprio (feito para MODEL_RADII) nesta cabeça.
+static func model_transform(fit: Dictionary) -> Transform3D:
+	var size := Vector3(fit.rx, fit.ry, fit.rz) / MODEL_RADII
+	return Transform3D(Basis.from_scale(size), Vector3(fit.cx, fit.cy, fit.cz))
+
+
 static func _tuck(mesh: MeshInstance3D, source: ArrayMesh, look: String, fit: Dictionary) -> ArrayMesh:
-	var shell: Dictionary = SHELLS[look]
+	var shell := _shell_of(look)
 	var room := Vector3.ONE * (float(shell.margin) - float(shell.thickness) - HAIR_GAP)
 	var radii := Vector3(fit.rx, fit.ry * float(shell.get("crown", 1.0)), fit.rz) + room
 	var rim := _rim(look, fit)
@@ -240,6 +264,12 @@ static func _pressed(at: Vector3, f: Dictionary, radii: Vector3, rim: Callable) 
 
 ## Altura da borda do casco em cada direção (theta: 0 = frente).
 static func _rim(look: String, f: Dictionary) -> Callable:
+	if MODEL_RIMS.has(look):
+		var rim: Array = MODEL_RIMS[look]
+		var tall: float = f.ry / MODEL_RADII.y
+		return func(theta: float) -> float:
+			var side := lerpf(rim[0], rim[1], smoothstep(0.55, 1.15, absf(theta)))
+			return f.brow + tall * lerpf(side, rim[2], smoothstep(1.8, 2.5, absf(theta)))
 	match look:
 		"hood":
 			# Rosto: a borda passa na testa; dos lados desce até o pescoço.

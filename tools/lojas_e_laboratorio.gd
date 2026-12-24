@@ -195,7 +195,15 @@ func _laboratory() -> void:
 	_note("TerminalRafael", LAB + Vector3(-13.4, 0, 7.2), "log_rafael", "terminal", 0.0, group)
 	_note("FichaTanques", LAB + Vector3(-5.0, 0, -0.2), "ficha_tanques", "terminal", 0.0, group)
 	_note("RegistroServidor", LAB + Vector3(11.4, 0, -10.2), "registro_lab4", "terminal", 0.0, group)
-	_put("res://world/prefabs/bau_de_saque.tscn", group, "BauServidor", LAB + Vector3(15.4, 0, -0.4), -PI * 0.5, {"container_id": "lab4_bau_servidor"})
+	# O prêmio da missão: equipamento que só existe aqui (e raro nas criaturas).
+	var prizes: Array[ContainerItem] = []
+	for id: String in ["capacete_de_assalto", "mochila_contencao"]:
+		var prize := ContainerItem.new()
+		prize.item_id = id
+		prize.rarity = "rare"
+		prizes.append(prize)
+	_put("res://world/prefabs/bau_de_saque.tscn", group, "BauServidor", LAB + Vector3(15.4, 0, -0.4), -PI * 0.5,
+			{"container_id": "lab4_bau_servidor", "contents": prizes})
 	var guard := {"respawn_time": 240.0, "spread": 2.0, "aggro_radius": 9.0, "leash_radius": 14.0}
 	_spawn(group, "AndroidesSalao", LAB + Vector3(-3.0, 0, -7.5), [3, 3], 3, 8, guard)
 	_spawn(group, "AndroidesFundo", LAB + Vector3(-12.5, 0, -7.5), [3, 2], 2, 8, guard)

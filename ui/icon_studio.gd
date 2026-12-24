@@ -97,7 +97,9 @@ func _shoot() -> void:
 		_holder.add_child(piece)
 		var def := ItemDB.def({"id": item_id})
 		# Armas na diagonal; o resto meio de lado (igual ao editor de itens).
-		piece.rotation_degrees = Vector3(0, 90, -45) if def.get("slot", "") in ["melee", "ranged"] else Vector3(15, -30, 0)
+		# A mochila mostra as costas dela, que é o lado que se vê no jogo.
+		piece.rotation_degrees = Vector3(0, 90, -45) if def.get("slot", "") in ["melee", "ranged"] \
+				else (Vector3(12, 150, 0) if def.get("look", "") == "backpack" else Vector3(15, -30, 0))
 		var box := _bounds(_holder)
 		_camera.size = maxf(box.size.x, box.size.y) * 1.15 + 0.01
 		_camera.position = box.get_center() + Vector3(0, 0, box.size.z + 2.0)

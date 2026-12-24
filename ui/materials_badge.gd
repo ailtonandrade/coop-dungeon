@@ -1,15 +1,33 @@
 class_name MaterialsBadge
 extends Control
-## Materiais de construção do herói desta tela (metal, madeira, fibra de vidro), ao lado do
+## Materiais de construção do herói desta tela (lata, madeira, fibra de vidro), ao lado do
 ## minimapa: ícone, nome e quantidade. Com mais de um herói no sofá, mostra os do primeiro.
 
 const ROW := 26.0
-const WIDTH := 170.0
+const TEXT_SIZE := 15
+const TEXT_X := 34.0
+## Espaço da quantidade (até 999) e as folgas em volta.
+const AMOUNT := 56.0
 
 
 func _ready() -> void:
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
-	custom_minimum_size = Vector2(WIDTH, ROW * BaseCatalog.MATERIALS.size() + 12)
+	_fit()
+
+
+func _notification(what: int) -> void:
+	if what == NOTIFICATION_TRANSLATION_CHANGED and is_node_ready():
+		_fit()
+
+
+## Largura pelo nome mais comprido no idioma atual. O quadro cresce para a esquerda (do lado
+## direito fica o minimapa).
+func _fit() -> void:
+	var widest := 0.0
+	for material: String in BaseCatalog.MATERIALS:
+		widest = maxf(widest, UiSkin.font("SemiBold").get_string_size(ItemDB.ammo_name(material), HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE).x)
+	custom_minimum_size = Vector2(ceilf(TEXT_X + widest + AMOUNT), ROW * BaseCatalog.MATERIALS.size() + 12)
+	offset_left = offset_right - custom_minimum_size.x
 
 
 func _process(_delta: float) -> void:
@@ -31,11 +49,11 @@ func _draw() -> void:
 		var color: Color = ItemDB.AMMO_TYPES[material].color
 		ItemIcon.draw_glyph(self, "material", Rect2(8, y + 2, 20, 20), color, 1.0)
 		var name := ItemDB.ammo_name(material)
-		draw_string_outline(font, Vector2(34, y + 18), name, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 80, 15, 4, UiSkin.INK)
-		draw_string(font, Vector2(34, y + 18), name, HORIZONTAL_ALIGNMENT_LEFT, WIDTH - 80, 15, UiSkin.TEXT)
+		draw_string_outline(font, Vector2(TEXT_X, y + 18), name, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, 4, UiSkin.INK)
+		draw_string(font, Vector2(TEXT_X, y + 18), name, HORIZONTAL_ALIGNMENT_LEFT, -1, TEXT_SIZE, UiSkin.TEXT)
 		var amount := str(player.inventory.ammo_of(material))
-		draw_string_outline(bold, Vector2(0, y + 18), amount, HORIZONTAL_ALIGNMENT_RIGHT, WIDTH - 10, 17, 4, UiSkin.INK)
-		draw_string(bold, Vector2(0, y + 18), amount, HORIZONTAL_ALIGNMENT_RIGHT, WIDTH - 10, 17, UiSkin.AMBER)
+		draw_string_outline(bold, Vector2(0, y + 18), amount, HORIZONTAL_ALIGNMENT_RIGHT, custom_minimum_size.x - 10, 17, 4, UiSkin.INK)
+		draw_string(bold, Vector2(0, y + 18), amount, HORIZONTAL_ALIGNMENT_RIGHT, custom_minimum_size.x - 10, 17, UiSkin.AMBER)
 		y += ROW
 
 

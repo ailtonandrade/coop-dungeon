@@ -258,10 +258,13 @@ func toggle_vsync() -> void:
 
 ## Aplica modo de tela, resolução da janela e VSync (sem tela, nos testes, não faz nada).
 func apply_display() -> void:
-	if DisplayServer.get_name() == "headless":
+	# read_only: bancos de teste, que ficam com a janela fora da tela.
+	if DisplayServer.get_name() == "headless" or read_only:
 		return
 	DisplayServer.window_set_vsync_mode(DisplayServer.VSYNC_ENABLED if vsync else DisplayServer.VSYNC_DISABLED)
 	match window_mode:
+		"":  # Nunca escolheu: maximizada.
+			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_MAXIMIZED)
 		"sem_bordas":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_FULLSCREEN)
 		"tela_cheia":
@@ -269,12 +272,27 @@ func apply_display() -> void:
 		"janela":
 			DisplayServer.window_set_mode(DisplayServer.WINDOW_MODE_WINDOWED)
 			DisplayServer.window_set_flag(DisplayServer.WINDOW_FLAG_BORDERLESS, false)
+			var size := DisplayServer.window_get_size()
 			if window_resolution in available_resolutions():
 				var parts := window_resolution.split("x")
-				var size := Vector2i(int(parts[0]), int(parts[1]))
+				size = Vector2i(int(parts[0]), int(parts[1]))
 				DisplayServer.window_set_size(size)
-				var screen := DisplayServer.screen_get_usable_rect()
-				DisplayServer.window_set_position(screen.position + (screen.size - size) / 2)
+			# Moldura do Windows em volta do jogo (barra de título em cima, bordas).
+			var frame_start := DisplayServer.window_get_position() - DisplayServer.window_get_position_with_decorations()
+			var frame_total := DisplayServer.window_get_size_with_decorations() - DisplayServer.window_get_size()
+			var place := fit_window(size, DisplayServer.screen_get_usable_rect(), frame_start, frame_total)
+			DisplayServer.window_set_size(place.size)
+			DisplayServer.window_set_position(place.position)
+
+
+## Área do jogo centralizada na tela livre (sem a barra do Windows), com a moldura inteira à vista:
+## a barra de título, com minimizar/restaurar/fechar, nunca sai da tela. Não coube: encolhe mantendo
+## a proporção.
+static func fit_window(size: Vector2i, usable: Rect2i, frame_start: Vector2i, frame_total: Vector2i) -> Rect2i:
+	var room := usable.size - frame_total
+	var shrink := minf(1.0, minf(float(room.x) / size.x, float(room.y) / size.y))
+	var fitted := Vector2i(floori(size.x * shrink), floori(size.y * shrink))
+	return Rect2i(usable.position + (room - fitted) / 2 + frame_start, fitted)
 
 
 ## Passa para a próxima qualidade gráfica (baixa → média → alta → baixa) e aplica na hora.

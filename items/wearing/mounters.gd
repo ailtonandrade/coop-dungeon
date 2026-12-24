@@ -14,6 +14,7 @@ const ORDER := [
 	preload("res://items/wearing/armor_from_skin.gd"),
 	preload("res://items/wearing/fitted_headgear.gd"),
 	preload("res://items/wearing/skinned_model.gd"),
+	preload("res://items/wearing/backpack.gd"),
 	preload("res://items/wearing/weapon.gd"),
 	preload("res://items/wearing/implant.gd"),
 	preload("res://items/wearing/wrist_device.gd"),

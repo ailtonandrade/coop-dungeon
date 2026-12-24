@@ -1,13 +1,19 @@
 [gd_resource type="Resource" script_class="ItemDef" format=3]
 
 [ext_resource type="Script" path="res://items/item_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://items/item_drop.gd" id="1_q00s7"]
+[ext_resource type="Texture2D" path="res://items/icons/capacete_de_choque.res" id="2_212fn"]
+[ext_resource type="PackedScene" path="res://assets/proprios/capacete_tatico.tscn" id="2_model"]
 
 [resource]
 script = ExtResource("1_def")
 id = "capacete_de_choque"
-display_name = "Capacete de choque"
+display_name = "Capacete Halcón"
 slot = "head"
-look = "riot"
-color = Color(0.18, 0.2, 0.23, 1)
+look = "tactical"
+color = Color(0.4, 0.38, 0.28, 1)
 price = 90
+icon = ExtResource("2_212fn")
 armor = 9.0
+sold_by = Array[String](["Alda Quiroga"])
+model = ExtResource("2_model")

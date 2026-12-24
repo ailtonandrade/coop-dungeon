@@ -1,14 +1,18 @@
-[gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://dj4b5craa63yr"]
+[gd_resource type="Resource" script_class="ItemDef" format=3]
 
-[ext_resource type="Script" uid="uid://bv0w0jhfsaesx" path="res://items/item_drop.gd" id="1_d7wnu"]
-[ext_resource type="Script" uid="uid://clkdhnjmog72" path="res://items/item_def.gd" id="2_4ohws"]
+[ext_resource type="Script" path="res://items/item_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://items/item_drop.gd" id="1_t8rpn"]
+[ext_resource type="PackedScene" path="res://assets/proprios/capacete_militar.tscn" id="2_model"]
+[ext_resource type="Texture2D" path="res://items/icons/iron_helmet.res" id="2_vortk"]
 
 [resource]
-script = ExtResource("2_4ohws")
+script = ExtResource("1_def")
 id = "iron_helmet"
-display_name = "Capacete de solda"
+display_name = "Capacete Cordillera"
 slot = "head"
-look = "helmet"
-color = Color(0.68, 0.7, 0.74, 1)
+look = "combat"
+color = Color(0.36, 0.37, 0.24, 1)
 price = 40
+icon = ExtResource("2_vortk")
 armor = 6.0
+model = ExtResource("2_model")
