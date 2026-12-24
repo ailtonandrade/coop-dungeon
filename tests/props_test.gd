@@ -23,7 +23,7 @@ func _initialize() -> void:
 	var cat_def: Resource = load("res://props/prop_def.gd").new()
 	cat_def.id = "teste_pneu_categoria"
 	cat_def.display_name = "Pneu de teste"
-	cat_def.model = load("res://assets/props/Wheels_Stack.glb")
+	cat_def.model = load("res://assets/proprios/pilha_de_pneus.tscn")
 	var cat_path: String = builder.save(cat_def, "Teste categoria")
 	_check(cat_path == "res://world/prefabs/teste_categoria/teste_pneu_categoria.tscn", "peça nova vai para a pasta da categoria (%s)" % cat_path)
 	var with_cat: Array = builder.catalog()
@@ -39,7 +39,7 @@ func _initialize() -> void:
 	var def: Resource = load("res://props/prop_def.gd").new()
 	def.id = "teste_barril"
 	def.display_name = "Barril de teste"
-	def.model = load("res://assets/props/Barrel.glb")
+	def.model = load("res://assets/proprios/barril.tscn")
 	for kind in ["fixo", "conteiner", "fisico", "atravessavel"]:
 		def.kind = kind
 		var node: Node3D = builder.build(def)
@@ -61,7 +61,7 @@ func _initialize() -> void:
 	# Peça fixa alta (placa de rua): colisão no formato do modelo, dá para passar por baixo da placa.
 	var sign: Resource = load("res://props/prop_def.gd").new()
 	sign.id = "teste_placa"
-	sign.model = load("res://assets/props/packs/Zombie/Environment/glTF/TownSign.gltf")
+	sign.model = load("res://assets/proprios/placa_cidade_baixa.tscn")
 	sign.kind = "fixo"
 	var sign_node: Node3D = builder.build(sign)
 	var shape: Shape3D = (sign_node.get_node("Collision") as CollisionShape3D).shape

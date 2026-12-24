@@ -43,7 +43,7 @@ func _process(_delta: float) -> bool:
 			var cat_def: Resource = load("res://props/prop_def.gd").new()
 			cat_def.id = "teste_god_categoria"
 			cat_def.display_name = "Caixa de teste"
-			cat_def.model = load("res://assets/props/Barrel.glb")
+			cat_def.model = load("res://assets/proprios/barril.tscn")
 			load("res://props/prop_builder.gd").save(cat_def, "zz teste")
 			_god._catalog = load("res://props/prop_builder.gd").catalog()
 			_select("cone.tscn")
