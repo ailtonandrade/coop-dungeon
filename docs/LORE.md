@@ -17,7 +17,7 @@
 ## Onde se passa: Sulamerica
 
 Um continente só, cercado por um mar que apodreceu. São quatro cidades, cada uma do tamanho do mapa de
-hoje. O nome nunca entrega o país que inspirou cada uma. **(proposta: nomes a confirmar com o dono)**
+hoje. O nome nunca entrega o país que inspirou cada uma. Nomes confirmados pelo dono em 24/12/2026.
 
 | Cidade | Inspiração (só para quem faz o jogo) | Estado |
 |---|---|---|
