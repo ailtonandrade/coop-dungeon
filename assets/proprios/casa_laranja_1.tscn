@@ -2,7 +2,7 @@
 
 [ext_resource type="ArrayMesh" path="res://assets/proprios/casa_laranja_1.res" id="1_vrjph"]
 
-[node name="CasaLaranja1" type="Node3D" unique_id=109902485]
+[node name="CasaLaranja1" type="Node3D" unique_id=1338539945]
 
-[node name="Malha" type="MeshInstance3D" parent="." unique_id=1323939289]
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=184056942]
 mesh = ExtResource("1_vrjph")

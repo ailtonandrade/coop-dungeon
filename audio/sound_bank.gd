@@ -13,17 +13,23 @@ const MUSIC_DIR := "res://audio/music/"
 
 const EVENTS := {
 	# Combate
-	"swing": {"files": ["swing_1", "swing_2", "swing_3"], "db": -5.0, "pitch": 0.1},
-	"swing_heavy": {"files": ["swing_heavy"], "db": -2.0, "pitch": 0.05},
-	"hit": {"files": ["hit_1", "hit_2", "hit_3"], "db": -3.0, "pitch": 0.12, "gap": 0.03},
-	"hit_heavy": {"files": ["hit_heavy", "metal_1"], "db": -1.0, "pitch": 0.06},
+	"swing": {"files": ["swing_1", "swing_2", "swing_3", "swing_4"], "db": -5.0, "pitch": 0.1},
+	"swing_heavy": {"files": ["swing_heavy_1", "swing_heavy_2"], "db": -2.0, "pitch": 0.05},
+	"hit": {"files": ["hit_1", "hit_2", "hit_3", "hit_4"], "db": -3.0, "pitch": 0.12, "gap": 0.03},
+	"hit_heavy": {"files": ["hit_heavy_1", "hit_heavy_2"], "db": -1.0, "pitch": 0.06},
+	# Em corpo de lata (androide).
+	"hit_metal": {"files": ["hit_metal_1", "hit_metal_2", "hit_metal_3", "hit_metal_4"], "db": -3.0, "pitch": 0.1, "gap": 0.03},
+	"hit_metal_heavy": {"files": ["hit_metal_heavy_1", "hit_metal_heavy_2"], "db": -1.0, "pitch": 0.06},
+	# Bala entrando em alguém e batendo em parede/chão.
+	"bullet_body": {"files": ["bullet_body_1", "bullet_body_2", "bullet_body_3"], "db": -3.0, "pitch": 0.1, "gap": 0.03},
+	"bullet_wall": {"files": ["bullet_wall_1", "bullet_wall_2", "bullet_wall_3"], "db": -4.0, "pitch": 0.1, "gap": 0.03},
 	"enemy_hurt": {"files": ["kenney_enemy_hurt"], "db": -10.0, "pitch": 0.15, "gap": 0.05},
 	"shot": {"files": ["nail_shot_1", "nail_shot_2", "nail_shot_3"], "db": 1.0, "pitch": 0.05},
 	"enemy_shot": {"files": ["enemy_shot"], "db": -5.0, "pitch": 0.1},
 	# Armas de fogo e granada: estalo, estouro grave e eco curto de rua, abafados.
-	"shot_9mm": {"files": ["shot_9mm_1", "shot_9mm_2"], "db": 0.0, "pitch": 0.05},
-	"shot_rifle": {"files": ["shot_rifle_1", "shot_rifle_2"], "db": 2.0, "pitch": 0.04},
-	"shot_shotgun": {"files": ["shot_shotgun_1", "shot_shotgun_2"], "db": 2.0, "pitch": 0.04},
+	"shot_9mm": {"files": ["shot_9mm_1", "shot_9mm_2", "shot_9mm_3"], "db": 0.0, "pitch": 0.05},
+	"shot_rifle": {"files": ["shot_rifle_1", "shot_rifle_2", "shot_rifle_3"], "db": 2.0, "pitch": 0.04},
+	"shot_shotgun": {"files": ["shot_shotgun_1", "shot_shotgun_2", "shot_shotgun_3"], "db": 2.0, "pitch": 0.04},
 	"explosion": {"files": ["explosion_1", "explosion_2"], "db": 3.0, "pitch": 0.06},
 	"grenade_bounce": {"files": ["grenade_bounce_1", "grenade_bounce_2"], "db": -6.0, "pitch": 0.1, "gap": 0.05},
 	"dry_fire": {"files": ["dry_fire"], "db": -6.0, "pitch": 0.05, "gap": 0.1},
@@ -33,7 +39,6 @@ const EVENTS := {
 	"build_remove": {"files": ["build_remove"], "db": -5.0, "pitch": 0.06, "gap": 0.1},
 	# Prego batendo em parede/chão e entrando em alguém: abafados, sem anel.
 	"projectile_hit": {"files": ["nail_impact_1", "nail_impact_2", "nail_impact_3"], "db": -4.0, "pitch": 0.1, "gap": 0.03},
-	"nail_hit": {"files": ["nail_body_1", "nail_body_2", "nail_body_3"], "db": -3.0, "pitch": 0.1, "gap": 0.03},
 	"player_hurt": {"files": ["player_hurt_1", "player_hurt_2"], "db": -2.0, "pitch": 0.08, "gap": 0.08},
 	"player_down": {"files": ["player_down"], "db": -1.0},
 	"revive": {"files": ["revive"], "db": -3.0},

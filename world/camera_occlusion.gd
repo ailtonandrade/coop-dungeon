@@ -9,7 +9,9 @@ extends Node
 ## do lado de dentro de paredes e telhados.
 
 ## Quantas coisas o raio atravessa procurando o que tapa (paredes em sequência, árvore + telhado).
-const MAX_HITS := 4
+const MAX_HITS := 8
+## Alturas (m) do corpo que precisam aparecer: canela e cabeça.
+const BODY_POINTS := [0.5, 1.6]
 const TILES_DIR := "res://world/tiles"
 
 var _wall_materials: Array[ShaderMaterial] = []
@@ -36,8 +38,10 @@ func _process(_delta: float) -> void:
 	_update_wall_cutout(local_players)
 	var blocking := {}
 	for player in local_players:
-		for occluder in _occluders_between(_camera.global_position, player.global_position + Vector3.UP * 1.0):
-			blocking[occluder] = true
+		# Do herói para a câmera: ela às vezes fica dentro de um prédio alto, e de dentro o raio não bate nele.
+		for height: float in BODY_POINTS:
+			for occluder in _occluders_between(player.global_position + Vector3.UP * height, _camera.global_position):
+				blocking[occluder] = true
 
 	for occluder: FadeOccluder in get_tree().get_nodes_in_group("fade_occluders"):
 		var inside := false

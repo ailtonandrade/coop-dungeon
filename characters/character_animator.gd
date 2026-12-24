@@ -61,13 +61,26 @@ func enable_feel(collision_mask: int) -> void:
 	skeleton.move_child(_arm_steady, _feel.get_index())
 
 
+## O pé pisou num degrau (host e clientes): `call` recebe o ponto no mundo.
+func on_stair_step(call: Callable) -> void:
+	if _feel:
+		_feel.stepped = call
+
+
+## Com os pés numa escada agora?
+func on_stairs() -> bool:
+	return _feel != null and _feel.on_stairs()
+
+
 ## Arma comprida na mão: no ar, as duas mãos continuam nela.
 func set_two_handed(on: bool) -> void:
 	if _arm_steady:
 		_arm_steady.two_handed = on
 
 
-func _init(model: Node, anim_set: Dictionary) -> void:
+## `only`: começo do nome das ações que este corpo usa (vazio = todas). O tocador indexa todos os clipes
+## que recebe, um por um, no primeiro quadro: com as centenas do herói, cada inimigo travava ~50 ms ao nascer.
+func _init(model: Node, anim_set: Dictionary, only: Array = []) -> void:
 	_actions = anim_set.get("actions", {})
 	_anim = model.find_child("AnimationPlayer", true, false)
 	if _anim == null:
@@ -88,10 +101,34 @@ func _init(model: Node, anim_set: Dictionary) -> void:
 	for library_name: String in libraries:
 		if not _anim.has_animation_library(library_name) and ResourceLoader.exists(libraries[library_name]):
 			_anim.add_animation_library(library_name, load(libraries[library_name]))
+	if not only.is_empty():
+		_keep_only(only)
 	for action: String in anim_set.get("loop", []):
 		var looped := _clip_for(action)
 		if looped:
 			_anim.get_animation(looped).loop_mode = Animation.LOOP_LINEAR
+
+
+## Bibliotecas enxutas já montadas: biblioteca inteira + ações -> só os clipes delas.
+static var _slim := {}
+
+
+func _keep_only(only: Array) -> void:
+	var wanted := {}
+	for action: String in _actions:
+		if only.any(func(start: String) -> bool: return action.begins_with(start)):
+			wanted[_clip_for(action)] = true
+	for library_name: StringName in _anim.get_animation_library_list():
+		var whole := _anim.get_animation_library(library_name)
+		var key := [whole, wanted.keys()]
+		if not _slim.has(key):
+			var slim := AnimationLibrary.new()
+			for clip_name: StringName in whole.get_animation_list():
+				if wanted.has(String(clip_name) if library_name.is_empty() else "%s/%s" % [library_name, clip_name]):
+					slim.add_animation(clip_name, whole.get_animation(clip_name))
+			_slim[key] = slim
+		_anim.remove_animation_library(library_name)
+		_anim.add_animation_library(library_name, _slim[key])
 
 
 const MatcherScript := preload("res://characters/motion_matcher.gd")

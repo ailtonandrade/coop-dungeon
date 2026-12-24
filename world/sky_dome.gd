@@ -31,11 +31,10 @@ func _ready() -> void:
 	remove_meta(Graphics.RANGE_META)
 
 
-func paint(top: Color, horizon: Color, sun: DirectionalLight3D, night: float, rain: float) -> void:
+func paint(top: Color, horizon: Color, sun: DirectionalLight3D, _night: float, rain: float) -> void:
 	_material.set_shader_parameter("alto", top)
 	_material.set_shader_parameter("horizonte", horizon)
 	_material.set_shader_parameter("sol_cor", sun.light_color)
 	_material.set_shader_parameter("sol_forca", sun.light_energy)
 	_material.set_shader_parameter("sol_direcao", sun.basis.z)
-	_material.set_shader_parameter("noite", night)
 	_material.set_shader_parameter("chuva", rain)

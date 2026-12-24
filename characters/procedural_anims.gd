@@ -96,6 +96,12 @@ static func straighten_stance_feet(anim: AnimationPlayer, skeleton: Skeleton3D) 
 	if not anim.has_animation(LEGS_FROM):
 		return
 	var source := anim.get_animation(LEGS_FROM)
+	# As animações são as mesmas para todos: quase sempre já está tudo pronto, e medir o sapato (ler a
+	# malha inteira de volta da placa de vídeo) é o que mais demorava no nascimento de cada inimigo.
+	if Array(anim.get_animation_list()).all(func(clip_name: StringName) -> bool:
+			var known := anim.get_animation(clip_name)
+			return known == null or known == source or known.has_meta(STRAIGHT_META) or String(clip_name).contains("/")):
+		return
 	var skeleton_path := _skeleton_path_in(anim, skeleton)
 	var fits := {}
 	for side: String in ["L", "R"]:

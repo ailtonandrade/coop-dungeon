@@ -99,17 +99,7 @@ func shop_item(index: int) -> Dictionary:
 func _ready() -> void:
 	add_to_group("npcs")
 	if model:
-		var body := model.instantiate()
-		_pivot = Node3D.new()
-		_pivot.rotation.y = PI  # modelos olham para +Z; a frente do jogo é -Z
-		add_child(_pivot)
-		_pivot.add_child(body)
-		ItemVisuals.hide_model_weapons(body)
-		_animator = CharacterAnimator.new(body, AnimSets.get_set("humanoid"))
-		_anim_player = body.find_child("AnimationPlayer", true, false)
-		_idle(true)
-		_setup_look(body)
-		_fidget_timer = randf_range(5.0, 14.0)
+		_dress_in_turn()
 	_title = _title_text()
 	_label = WorldText.make(_title, 20, Color(0.75, 1.0, 0.75))
 	_label.position.y = 1.3 if has_meta("base_chest") else 2.5
@@ -119,6 +109,34 @@ func _ready() -> void:
 		_quest_mark.position.y = 2.95
 		add_child(_quest_mark)
 		Lore.facts_changed.connect(func() -> void: _title = _title_text())
+
+
+## Quadro em que o último corpo foi montado, no mundo todo.
+static var _last_body := -1
+
+
+## Corpo, roupa e animação: um NPC por quadro (a vila tem vários no mesmo bloco, e cada um pesa).
+func _dress_in_turn() -> void:
+	while DisplayServer.get_name() != "headless" and _last_body == Engine.get_process_frames():
+		await get_tree().process_frame
+		if not is_inside_tree():
+			return
+	_last_body = Engine.get_process_frames()
+	_build_body()
+
+
+func _build_body() -> void:
+	var body := model.instantiate()
+	_pivot = Node3D.new()
+	_pivot.rotation.y = PI  # modelos olham para +Z; a frente do jogo é -Z
+	add_child(_pivot)
+	_pivot.add_child(body)
+	ItemVisuals.hide_model_weapons(body)
+	_animator = CharacterAnimator.new(body, AnimSets.get_set("humanoid"), ["idle", "fidget", "wave", "talk"])
+	_anim_player = body.find_child("AnimationPlayer", true, false)
+	_idle(true)
+	_setup_look(body)
+	_fidget_timer = randf_range(5.0, 14.0)
 
 
 ## Fato de "o grupo já conversou com este NPC" (o ofício dele só aparece depois).

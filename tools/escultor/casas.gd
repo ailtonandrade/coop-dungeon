@@ -59,6 +59,7 @@ func _house(id: String, kind: int) -> void:
 	var base := Vector2([8.0, 6.0, 7.0][kind - 1], [6.0, 7.0, 6.0][kind - 1])
 	var at := -base * 0.5
 	var size := base
+	var second_wall := 0.0
 	for floor in stories:
 		var low := Vector3(at.x, floor * STORY, at.y)
 		_solid(low, Vector3(size.x, STORY, size.y), ["fachada_terreo" if floor == 0 and kind != 2 else "fachada_laranja", "fachada_laranja_cega" if floor % 2 == 0 else "fachada_laranja", "piso_cimento"], floor * 0.5)
@@ -67,6 +68,8 @@ func _house(id: String, kind: int) -> void:
 		if floor + 1 < stories:
 			size = base * Vector2(_rng.randf_range(0.80, 1.06), _rng.randf_range(0.84, 1.04))
 			at = -base * 0.5 + Vector2(_rng.randf_range(-0.3, 0.5), _rng.randf_range(-0.2, 0.3))
+		if floor == 0:
+			second_wall = at.x + size.x
 	var top := stories * STORY + 0.04
 	# Meia parede do próximo andar, que ficou na metade.
 	_solid(Vector3(at.x, top, at.y), Vector3(size.x * 0.62, 1.25, 0.16), ["fachada_laranja_cega", "piso_cimento", "piso_cimento"])
@@ -74,9 +77,18 @@ func _house(id: String, kind: int) -> void:
 	for corner: Vector2 in [Vector2(0, 0), Vector2(1, 0), Vector2(0, 1), Vector2(1, 1)]:
 		var spot := at + corner * (size - Vector2.ONE * 0.24)
 		_cement(Vector3(spot.x, top, spot.y), Vector3(0.24, 1.5 + _rng.randf() * 0.5, 0.24))
-	# Escada de fora, no lado.
+	# Escada de fora, no lado: para lá da beirada da laje e do segundo andar, que senão batem na cabeça.
+	var side := maxf(base.x * 0.5 + 0.25, second_wall) + 0.03
 	for i in 12:
-		_cement(Vector3(base.x * 0.5 + 0.02, 0.0, base.y * 0.5 - 0.3 - i * 0.29), Vector3(0.95, (i + 1) * 0.25, 0.29))
+		_cement(Vector3(side, 0.0, base.y * 0.5 - 0.3 - i * 0.29), Vector3(0.95, (i + 1) * 0.25, 0.29))
+	# Patamar no alto, com a porta de zinco do segundo andar.
+	var landing := Vector3(maxf(base.x * 0.5 + 0.2, second_wall), STORY - 0.14, base.y * 0.5 - 0.3 - 11 * 0.29 - 1.3)
+	_cement(landing, Vector3(side + 0.95 - landing.x, 0.18, 1.3))
+	_cement(Vector3(side + 0.7, 0.0, landing.z + 0.05), Vector3(0.2, STORY - 0.14, 0.2))
+	_solid(Vector3(second_wall, STORY + 0.04, landing.z + 0.15), Vector3(0.05, 2.05, 0.95), ["piso_cimento", "fachada_zinco", "piso_cimento"])
+	for edge: float in [0.05, 1.10]:
+		_cement(Vector3(second_wall, STORY + 0.04, landing.z + edge), Vector3(0.10, 2.15, 0.10))
+	_cement(Vector3(second_wall, STORY + 2.09, landing.z + 0.05), Vector3(0.10, 0.12, 1.15))
 	_tank(Vector3(at.x + size.x * 0.70, top, at.y + size.y * 0.32))
 	_finish(id, [Color.WHITE, Color(1.0, 0.94, 0.88), Color(0.94, 0.96, 1.0)][kind - 1])
 
@@ -106,7 +118,10 @@ func _skeleton() -> void:
 		var y := floor * 3.2
 		var reach := wide if floor < 4 else ([10.5, 6.0][floor - 4] as float)
 		if floor > 0:
-			_cement(Vector3(-wide * 0.5, y - 0.22, -deep * 0.5), Vector3(reach, 0.22, deep))
+			if floor <= 3:
+				_slab_with_hole(Vector3(-wide * 0.5, y - 0.22, -deep * 0.5), Vector3(reach, 0.22, deep), _flight(floor - 1))
+			else:
+				_cement(Vector3(-wide * 0.5, y - 0.22, -deep * 0.5), Vector3(reach, 0.22, deep))
 		else:
 			_cement(Vector3(-wide * 0.5 - 0.3, 0.0, -deep * 0.5 - 0.3), Vector3(wide + 0.6, 0.12, deep + 0.6))
 		if floor == stories:
@@ -135,6 +150,19 @@ func _skeleton() -> void:
 			for k in 11:
 				_cement(Vector3(-1.2 + (0.0 if floor % 2 == 0 else 1.3), y + k * 0.27 + (0.0 if floor > 0 else 0.0), 3.6 - k * 0.34), Vector3(1.2, 0.29, 0.36))
 	_finish("predio_esqueleto", Color.WHITE)
+
+
+## Vão da laje por onde passa a escada que sai do andar `floor` (x, z): cabe quem sobe de pé.
+func _flight(floor: int) -> Rect2:
+	return Rect2(-1.25 + (0.0 if floor % 2 == 0 else 1.3), 0.2, 1.3, 3.2)
+
+
+func _slab_with_hole(low: Vector3, size: Vector3, hole: Rect2) -> void:
+	var end := low + size
+	_cement(low, Vector3(hole.position.x - low.x, size.y, size.z))
+	_cement(Vector3(hole.end.x, low.y, low.z), Vector3(end.x - hole.end.x, size.y, size.z))
+	_cement(Vector3(hole.position.x, low.y, low.z), Vector3(hole.size.x, size.y, hole.position.y - low.z))
+	_cement(Vector3(hole.position.x, low.y, hole.end.y), Vector3(hole.size.x, size.y, end.z - hole.end.y))
 
 
 ## Prédio rasgado: um quarto da frente caiu, e dá para ver os andares por dentro.

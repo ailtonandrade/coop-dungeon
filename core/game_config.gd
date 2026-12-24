@@ -21,6 +21,9 @@ const CREATURE_SLEEP_AT := 60.0
 ## Segundos sem chegar mais perto de casa até a criatura se acomodar onde está.
 const CREATURE_HOME_PATIENCE := 2.0
 const CREATURE_WAKE_AT := 52.0
+## O ponto de criaturas só as cria quando algum jogador chega a isto (m): o mapa carregado tem dezenas
+## que ninguém vê.
+const CREATURE_SPAWN_AT := 78.0
 const PLAYER_RADIUS := 0.35
 const PLAYER_SPEED := 4.5
 const PLAYER_ACCEL := 40.0
@@ -46,6 +49,9 @@ const PUSH_HEIGHT := 0.15
 const SPRINT_FACTOR := 1.6
 ## Andando (Ctrl alterna; no controle, analógico pouco inclinado). Trote = PLAYER_SPEED, corrida = × SPRINT_FACTOR.
 const PLAYER_WALK_SPEED := 2.0
+## Na escada: parte da velocidade que sobra subindo e descendo.
+const STAIRS_UP_FACTOR := 0.42
+const STAIRS_DOWN_FACTOR := 0.48
 const DODGE_TIME := 0.4
 const DODGE_COOLDOWN := 1.0
 
@@ -102,6 +108,8 @@ const LAYER_OCCLUDER := 8
 const LAYER_ROOF := 16
 ## Tudo em que se esbarra: mundo + telhados.
 const LAYER_SOLID := LAYER_WORLD | LAYER_ROOF
+## Rampa invisível por cima dos degraus de uma escada (world/stairs.gd): só o corpo de quem anda encosta.
+const LAYER_STAIRS := 32
 
 # Combate do herói
 const PLAYER_MAX_HP := 100.0

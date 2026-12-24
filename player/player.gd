@@ -10,6 +10,8 @@ signal revived
 ## O inventário mudou (no dono, para a tela de inventário se atualizar).
 signal inventory_updated
 
+const Stairs := preload("res://world/stairs.gd")
+
 ## Modelo provisório por jogador da sala (P1 a P4) (Quaternius, CC0). Para trocar, basta outro .glb na mesma
 ## escala (1 unidade = 1 m, pé na origem) com animações Idle, Run, Roll, Sword_Slash e Death.
 ## As animações são pedidas por ação (ficha characters/anims/humanoid.tres); pulo, queda e escalada vêm do
@@ -68,7 +70,6 @@ const STEP_STRIDE := 2.4
 var _step_last := Vector3.ZERO
 var _step_distance := 0.0
 
-static var _arc_mesh: ArrayMesh
 
 ## Máquina dona do jogador (id de rede) e o slot do controle nela.
 var owner_peer := 1
@@ -225,7 +226,7 @@ func _ready() -> void:
 		else:
 			_input = NetService.remote_input(owner_peer, slot)
 	collision_layer = GameConfig.LAYER_PLAYERS
-	collision_mask = GameConfig.LAYER_SOLID | GameConfig.LAYER_ENEMIES
+	collision_mask = GameConfig.LAYER_SOLID | GameConfig.LAYER_STAIRS | GameConfig.LAYER_ENEMIES
 	# Descendo um degrau (meio-fio, piso) o herói continua grudado no chão, andando, em vez de
 	# "cair" 20 cm. Pulando (subindo) o encaixe não vale.
 	floor_snap_length = STEP_HEIGHT + 0.06
@@ -251,6 +252,7 @@ func _ready() -> void:
 	$Model.add_child(_model)
 	_animator = CharacterAnimator.new(_model, AnimSets.get_set("humanoid"))
 	_animator.enable_feel(GameConfig.LAYER_SOLID)
+	_animator.on_stair_step(func(at: Vector3) -> void: Sound.play("step", at))
 	_animator.enable_matching()
 	_setup_aim_arm()
 	ItemVisuals.dress(_model, _visual)
@@ -412,6 +414,10 @@ func _footsteps() -> void:
 	var now := global_position
 	var moved := now - _step_last
 	_step_last = now
+	# Na escada o som sai de cada pé pisando no degrau (LocomotionFeel).
+	if _animator.on_stairs():
+		_step_distance = 0.0
+		return
 	var flat_moved := Vector2(moved.x, moved.z).length()
 	var on_ground := absf(moved.y) < 0.03 and state in [State.NORMAL, State.ATTACKING]
 	if not on_ground or flat_moved > 1.0 or flat_moved < 0.001:
@@ -485,6 +491,8 @@ func _physics_process(delta: float) -> void:
 		_turning = false
 		_facing_trail.clear()
 	_traversal.settle(delta)
+	if state == State.NORMAL:
+		_traversal.unbury(delta)
 	match state:
 		State.NORMAL:
 			desired = _update_normal(delta, dir)
@@ -501,7 +509,7 @@ func _physics_process(delta: float) -> void:
 		State.DOWNED:
 			_update_downed(delta)
 
-	desired = _apply_leash(desired)
+	desired = _apply_leash(_stairs_pace(desired))
 	_knockback = _knockback.move_toward(Vector3.ZERO, 30.0 * delta)
 	velocity.x = desired.x + _knockback.x
 	velocity.z = desired.z + _knockback.z
@@ -511,7 +519,10 @@ func _physics_process(delta: float) -> void:
 		velocity.y -= GameConfig.GRAVITY * delta
 	var was_on_floor := is_on_floor()
 	var wanted_flat := Vector3(velocity.x, 0.0, velocity.z)
+	# Na rampa da escada a velocidade é a do passo, subindo ou descendo.
+	floor_constant_speed = _stairs != null
 	move_and_slide()
+	_stairs = _stairs_below()
 	if was_on_floor and wanted_flat.length() > 0.5:
 		_step_up(wanted_flat, delta)
 	_push_props(wanted_flat)
@@ -525,6 +536,29 @@ func _physics_process(delta: float) -> void:
 ## Degrau: andando contra uma bordinha baixa (piso, calçada, laje de até STEP_HEIGHT), o herói
 ## sobe nela em vez de travar. Confere se cabe lá em cima antes.
 const STEP_HEIGHT := 0.36
+## Caindo há mais que isto (s), agarra a borda que alcançar.
+const GRAB_FALL_TIME := 0.25
+
+
+## Escada em que ele está andando agora (host).
+var _stairs: Stairs
+
+
+func _stairs_below() -> Stairs:
+	if is_on_floor():
+		var query := PhysicsRayQueryParameters3D.create(global_position + Vector3.UP * 0.4, global_position + Vector3.DOWN * 0.4, GameConfig.LAYER_STAIRS)
+		return get_world_3d().direct_space_state.intersect_ray(query).get("collider") as Stairs
+	return null
+
+
+## Passo de escada: devagar o bastante para cada pé achar o degrau dele. As pernas continuam no ritmo
+## da velocidade pedida, por isso `_move` não muda.
+func _stairs_pace(desired: Vector3) -> Vector3:
+	if _stairs == null or state == State.DODGING or desired.length_squared() < 0.01:
+		return desired
+	var along := desired.normalized().dot(_stairs.uphill())
+	return desired * lerpf(1.0, GameConfig.STAIRS_UP_FACTOR if along > 0.0 else GameConfig.STAIRS_DOWN_FACTOR, absf(along)) \
+			* lerpf(1.0, sqrt(1.0 + pow(_stairs.rise / _stairs.run, 2.0)), absf(along))
 
 
 func _step_up(wanted: Vector3, delta: float) -> void:
@@ -651,7 +685,8 @@ func _update_normal(delta: float, dir: Vector3) -> Vector3:
 	_was_airborne = not grounded
 	_animator.set_airborne(not grounded and state != State.CLIMBING)
 	# No ar, empurrando contra uma borda alcançável: escala.
-	if not grounded and moving and _try_mantle():
+	# (Pulou ou está caindo de verdade: o tropeço de um degrau ao lado de uma grade não agarra nela.)
+	if not grounded and moving and (velocity.y > 0.0 or _air_time > GRAB_FALL_TIME) and _try_mantle():
 		return Vector3.ZERO
 	if building or base_building:
 		var walk := dir * move_speed() * _gait()
@@ -729,7 +764,9 @@ const WALL_HEAD_ON := 0.82
 ## em vez de correr no lugar. Degrau, rampa, peça que se empurra e gente não contam.
 func _speed_before_wall(dir: Vector3) -> float:
 	var hit := KinematicCollision3D.new()
-	if not test_move(global_transform.translated(Vector3.UP * (STEP_HEIGHT + 0.02)), dir * WALL_AHEAD, hit):
+	# Na escada não ergue o corpo: descendo, a cabeça acharia a laje de cima.
+	var lift := 0.05 if _stairs else STEP_HEIGHT + 0.02
+	if not test_move(global_transform.translated(Vector3.UP * lift), dir * WALL_AHEAD, hit):
 		return INF
 	var normal := hit.get_normal()
 	if hit.get_collider() is RigidBody3D or hit.get_collider() is CharacterBody3D or normal.dot(dir) > -WALL_HEAD_ON:
@@ -1112,7 +1149,7 @@ func _melee_hit(hit: Dictionary) -> void:
 		var stolen := dealt * inventory.total("lifesteal_pct") / 100.0
 		health.heal(stolen)
 		train("vigor", stolen / 8.0)
-	_fx("fx_slash", [finisher, _facing])
+	_fx("fx_slash", [finisher])
 	if not targets.is_empty():
 		_hitstop = GameConfig.HITSTOP_TIME
 		_fx("fx_shake", [0.35 if finisher else 0.12])
@@ -1155,40 +1192,8 @@ func fx_heal(amount: float) -> void:
 	Sound.play("potion", global_position + Vector3.UP * 1.0)
 
 
-func fx_slash(finisher: bool, facing: Vector3) -> void:
+func fx_slash(finisher: bool) -> void:
 	Sound.play("swing_heavy" if finisher else "swing", global_position + Vector3.UP * 1.1)
-	var material := Combat.overlay_material(Color(1.0, 0.97, 0.85, 0.85 if finisher else 0.6))
-	material.cull_mode = BaseMaterial3D.CULL_DISABLED
-	var fx := MeshInstance3D.new()
-	fx.mesh = _get_arc_mesh()
-	fx.material_override = material
-	get_parent().add_child(fx)
-	fx.global_transform = Transform3D(Basis.looking_at(facing), global_position + Vector3.UP * 0.9)
-	fx.scale = Vector3.ONE * (1.3 if finisher else 1.0)
-	var tween := fx.create_tween()
-	tween.tween_property(fx, "rotation:y", fx.rotation.y + 0.35, 0.22)
-	tween.parallel().tween_property(material, "albedo_color:a", 0.0, 0.22)
-	tween.tween_callback(fx.queue_free)
-
-
-static func _get_arc_mesh() -> ArrayMesh:
-	if _arc_mesh:
-		return _arc_mesh
-	var st := SurfaceTool.new()
-	st.begin(Mesh.PRIMITIVE_TRIANGLES)
-	var segments := 12
-	var half := deg_to_rad(GameConfig.MELEE_ARC_DEG / 2.0)
-	var inner := GameConfig.MELEE_RADIUS * 0.55
-	var outer := GameConfig.MELEE_RADIUS
-	for i in segments:
-		var a0 := lerpf(-half, half, float(i) / segments)
-		var a1 := lerpf(-half, half, float(i + 1) / segments)
-		var d0 := Vector3(sin(a0), 0.0, -cos(a0))
-		var d1 := Vector3(sin(a1), 0.0, -cos(a1))
-		for v in [d0 * inner, d0 * outer, d1 * outer, d0 * inner, d1 * outer, d1 * inner]:
-			st.add_vertex(v)
-	_arc_mesh = st.commit()
-	return _arc_mesh
 
 
 ## À distância, poção, cair

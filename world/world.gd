@@ -32,6 +32,8 @@ func _ready() -> void:
 	# Abrigos dos jogadores (terminal, área segura e o que construíram).
 	add_child(BaseManager.new())
 	Quests.attach(_streamer)
+	if DisplayServer.get_name() != "headless":
+		Enemy.EnemyLook.warm(Enemy.STATS.values())
 	_players.spawn_position = _debug_spawn_point(_saved_spot(world_map.spawn_point))
 	_streamer.load_now(_players.spawn_position)
 	# Mundo pronto: libera entrar no jogo e avisa o host (se for cliente).

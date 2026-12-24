@@ -80,6 +80,11 @@ var _lip := Vector3.ZERO
 ## Onde o corpo de pé cabe no fim (up, over).
 var _stand := Vector3.ZERO
 var done := false
+## Primeira metade de um movimento em dois tempos (ficha com `pull`): para neste instante do clipe, com
+## as mãos ainda na quina, e a segunda metade continua daqui.
+var stop_at := INF
+## Diferença (m, no mundo) entre onde a primeira metade parou e onde esta começa: some com a mistura.
+var _carry := Vector3.ZERO
 ## No fim, quanto o corpo andou ao passar os pés para baixo da pose (no mundo): o modelo volta
 ## essa distância para nada pular na tela, e a folga some enquanto a pose se mistura com a
 ## locomoção (Traversal.settle).
@@ -130,6 +135,11 @@ func start(player: Player, move_def: TraversalMove, clip: MoveClip, facing: Vect
 		_surface_y = _stand.y
 		_support = "L" if _clip.at(_clip.palm_l, contact).y < _clip.at(_clip.palm_r, contact).y else "R"
 		_hands = {_support: targets.hands[_support]}
+		if move.pull:
+			# Já vem agarrado na quina; ao soltar, cai no tempo de uma queda de verdade.
+			_carry = _origin - (_origin + _basis * _around_hand(contact))
+			var fall := _around_hand(move.hands_off_at).y - (_local(_stand).y + ankle - _clip.low_foot(land).y)
+			_fall_rate = (land - move.hands_off_at) / maxf(sqrt(2.0 * maxf(fall, 0.0) / GameConfig.GRAVITY), MIN_FALL)
 	elif move.kind == "hang":
 		_start_path.y = 0.0
 		_hands = targets.hands
@@ -168,11 +178,13 @@ func update(delta: float) -> bool:
 	var rate := _rate_at(_time)
 	_time = minf(_time + delta * rate, _clip.length)
 	p._animator.set_rate(_rate_at(_time))
-	p.global_position = _origin + _basis * _track(_time)
+	p.global_position = _origin + _basis * _track(_time) + _carry * (1.0 - smoothstep(0.0, 1.0, _played / maxf(move.blend_in, 0.01)))
 	if move.kind == "hang":
 		p._facing = _basis.z.rotated(Vector3.UP, _yaw(_time))
 		p.basis = Basis.looking_at(p._facing)
 	_ik(delta)
+	if _time >= stop_at:
+		return true
 	if _time >= move.release_at or _time >= _clip.length:
 		_release()
 		return true
@@ -181,6 +193,8 @@ func update(delta: float) -> bool:
 
 ## Ritmo da captura no instante `time`: o da ficha; caindo, o que dura a queda de verdade.
 func _rate_at(time: float) -> float:
+	if move.pull and time >= move.hands_off_at and time < move.land_at:
+		return _fall_rate
 	return _fall_rate if move.kind == "down" and time >= move.contact_at and time < move.land_at else move.rate
 
 
@@ -326,7 +340,9 @@ func _ik(delta: float) -> void:
 		# A mão vai para a quina junto com a mistura da pose (ou chegando no contato) e solta
 		# devagar: braço sem estalo.
 		var grip := smoothstep(0.0, 1.0, _played / maxf(move.blend_in, HAND_EASE))
-		if move.contact_at - move.start_at > 0.05:
+		if move.pull:
+			grip = 1.0
+		elif move.contact_at - move.start_at > 0.05:
 			grip = smoothstep(move.contact_at - HAND_EASE * move.rate, move.contact_at, _time)
 		grip *= 1.0 - smoothstep(move.hands_off_at - HAND_EASE * move.rate, move.hands_off_at, _time)
 		var targets := {}

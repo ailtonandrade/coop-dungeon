@@ -36,8 +36,9 @@
 [ext_resource type="PackedScene" path="res://world/prefabs/cidade/orelhao.tscn" id="34_r5ttg"]
 [ext_resource type="PackedScene" path="res://world/prefabs/cidade/maquina_racao.tscn" id="35_w1po8"]
 [ext_resource type="PackedScene" path="res://world/prefabs/cidade/sacos_areia.tscn" id="36_f6h77"]
+[ext_resource type="PackedScene" path="res://world/prefabs/pallet.tscn" id="36_lpmyw"]
 
-[sub_resource type="NavigationMesh" id="NavigationMesh_derdv"]
+[sub_resource type="NavigationMesh" id="NavigationMesh_lpmyw"]
 geometry_collision_mask = 1
 agent_height = 2.0
 filter_baking_aabb = AABB(0, -5, 0, 64, 30, 64)
@@ -193,7 +194,7 @@ _surfaces = [{
 [node name="Chunk" type="Node3D" unique_id=1811600027]
 
 [node name="Navigation" type="NavigationRegion3D" parent="." unique_id=1968070813]
-navigation_mesh = SubResource("NavigationMesh_derdv")
+navigation_mesh = SubResource("NavigationMesh_lpmyw")
 
 [node name="Ground" type="StaticBody3D" parent="Navigation" unique_id=1923478150]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, -0.5, 32)
@@ -724,6 +725,21 @@ transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 57.1
 
 [node name="Barrel_1431" parent="Navigation/Cidade" unique_id=1287755895 instance=ExtResource("11_uujwh")]
 transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 63.550003, 0.13, 53)
+
+[node name="god_1798124126_5184" parent="Navigation" unique_id=2006070596 instance=ExtResource("36_lpmyw")]
+transform = Transform3D(0.9998997, 0.014096527, -0.0014204946, -0.013843444, 0.99341154, 0.11376245, 0.0030147913, -0.11373136, 0.993507, 4.2856064, -1.6080191, 38.38491)
+
+[node name="god_1798124128_7934" parent="Navigation" unique_id=1019883364 instance=ExtResource("36_lpmyw")]
+transform = Transform3D(0.99989855, 0.013740498, 0.0037585818, -0.014064203, 0.9941425, 0.1071587, -0.0022641518, -0.10720069, 0.99423486, 4.0022583, -1.431457, 38.734894)
+
+[node name="god_1798124129_8411" parent="Navigation" unique_id=351077365 instance=ExtResource("36_lpmyw")]
+transform = Transform3D(0.97174007, -0.23520876, -0.019954026, 0.23599902, 0.96621954, 0.10355837, -0.005077866, -0.10534094, 0.9944232, 3.2032394, -1.4171032, 38.90145)
+
+[node name="god_1798124132_3385" parent="Navigation" unique_id=385563726 instance=ExtResource("36_lpmyw")]
+transform = Transform3D(0.9979857, -0.006528552, -0.063102394, 0.023405593, 0.9624082, 0.27059695, 0.058963653, -0.27152884, 0.96062243, 4.084839, -2.0703158, 36.223145)
+
+[node name="god_1798124159_4645" parent="Navigation" unique_id=1578100816 instance=ExtResource("21_c1r5h")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 25.10611, -1.2924542, 52.846542)
 
 [node name="Spawner_0" type="Marker3D" parent="." unique_id=1004690286]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 22.919329, 0, 51.808537)

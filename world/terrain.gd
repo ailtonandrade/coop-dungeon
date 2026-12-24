@@ -20,6 +20,8 @@ const CHUNK := 64.0
 const GROUPS := ["Cenario", "Escombros", "Cidade", "Lojas", "Laboratorio", "LabDemolido", "Placas", "Bloqueio", "Achados"]
 
 static var _noise: FastNoiseLite
+## Chão adiantado por `prepare` (canto do bloco -> {data}).
+static var _ready_ground := {}
 
 
 static func height(x: float, z: float) -> float:
@@ -84,35 +86,21 @@ static func _drop(piece: Node3D, origin: Vector3) -> void:
 		piece.basis = Basis(tilt) * piece.basis
 
 
-static func _shape_ground(ground: StaticBody3D, origin: Vector3) -> void:
+## Alturas e malha do chão do bloco com canto em `base`, só conta (roda em outra thread enquanto o
+## arquivo do bloco carrega). {} = plano.
+static func ground_data(base: Vector3) -> Dictionary:
 	var cells := int(CHUNK / STEP)
 	var count := cells + 1
-	var base := origin + ground.position - Vector3(CHUNK * 0.5, 0, CHUNK * 0.5)   # canto do bloco
 	var heights := PackedFloat32Array()
 	heights.resize(count * count)
+	var flat := true
 	for j in count:
 		for i in count:
-			heights[j * count + i] = height(base.x + i * STEP, base.z + j * STEP)
-	var flat := true
-	for value in heights:
-		if value != 0.0:
-			flat = false
-			break
+			var h := height(base.x + i * STEP, base.z + j * STEP)
+			heights[j * count + i] = h
+			flat = flat and h == 0.0
 	if flat:
-		return
-	# Colisão: mapa de altura (o corpo do chão está em y = -0.5; a malha em +0.5 dele).
-	var collision := ground.get_node_or_null("Collision") as CollisionShape3D
-	if collision:
-		var shape := HeightMapShape3D.new()
-		shape.map_width = count
-		shape.map_depth = count
-		shape.map_data = heights
-		collision.shape = shape
-		collision.position = Vector3(0, 0.5, 0)
-		collision.scale = Vector3(STEP, 1, STEP)
-	var mesh_node := ground.get_node_or_null("Mesh") as MeshInstance3D
-	if mesh_node == null:
-		return
+		return {}
 	var tool := SurfaceTool.new()
 	tool.begin(Mesh.PRIMITIVE_TRIANGLES)
 	var half := CHUNK * 0.5
@@ -132,6 +120,41 @@ static func _shape_ground(ground: StaticBody3D, origin: Vector3) -> void:
 			tool.add_index(a + count + 1)
 			tool.add_index(a + count)
 	tool.generate_tangents()
-	var mesh := tool.commit()
+	return {"heights": heights, "arrays": tool.commit_to_arrays()}
+
+
+## Adianta o chão do bloco na origem `origin` em outra thread. Devolve a tarefa (quem pediu espera).
+static func prepare(origin: Vector3) -> int:
+	height(0.0, 0.0)   # o ruído nasce aqui, fora da thread
+	var base := origin
+	var slot := {}
+	_ready_ground[Vector2i(roundi(base.x), roundi(base.z))] = slot
+	return WorkerThreadPool.add_task(func() -> void: slot["data"] = ground_data(base))
+
+
+static func _shape_ground(ground: StaticBody3D, origin: Vector3) -> void:
+	var count := int(CHUNK / STEP) + 1
+	var base := origin + ground.position - Vector3(CHUNK * 0.5, 0, CHUNK * 0.5)   # canto do bloco
+	var spot := Vector2i(roundi(base.x), roundi(base.z))
+	var slot: Dictionary = _ready_ground.get(spot, {})
+	_ready_ground.erase(spot)
+	var data: Dictionary = slot.data if slot.has("data") else ground_data(base)
+	if data.is_empty():
+		return
+	# Colisão: mapa de altura (o corpo do chão está em y = -0.5; a malha em +0.5 dele).
+	var collision := ground.get_node_or_null("Collision") as CollisionShape3D
+	if collision:
+		var shape := HeightMapShape3D.new()
+		shape.map_width = count
+		shape.map_depth = count
+		shape.map_data = data.heights
+		collision.shape = shape
+		collision.position = Vector3(0, 0.5, 0)
+		collision.scale = Vector3(STEP, 1, STEP)
+	var mesh_node := ground.get_node_or_null("Mesh") as MeshInstance3D
+	if mesh_node == null:
+		return
+	var mesh := ArrayMesh.new()
+	mesh.add_surface_from_arrays(Mesh.PRIMITIVE_TRIANGLES, data.arrays)
 	mesh_node.set_meta("terrain_plane", mesh_node.mesh)
 	mesh_node.mesh = mesh

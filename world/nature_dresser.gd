@@ -27,24 +27,32 @@ const RUBBLE_PER_CHUNK := {"minima": 8, "baixa": 24, "media": 60, "alta": 120, "
 static var _scenes := {}
 static var _ground_material: ShaderMaterial
 static var _heights := {}
+static var _rubble := {}
+static var _shape_boxes := {}
 
 
 ## Veste o bloco (já na árvore de cena). Retorna quantas peças trocou.
 static func dress(chunk: Node3D) -> int:
 	var count := 0
 	for node: Node in chunk.find_children("*", "Node3D", true, false):
-		if node.has_meta(META) or not node.is_inside_tree():
-			continue
-		var node_name := String(node.name)
-		if (node_name.begins_with("Tree_") or node_name.begins_with("Arvore")) and node.has_node("Trunk") and node.has_node("Crown"):
-			count += int(_dress_tree(node as Node3D))
-		elif (node_name.begins_with("Rock_") or node_name.begins_with("Rocha")):
-			count += int(_dress_rock(node as Node3D))
-		elif node_name.begins_with("Arbusto"):
-			count += int(_dress_bush(node as Node3D))
-		elif node is MeshInstance3D and ((node as MeshInstance3D).mesh is PlaneMesh or node.has_meta("terrain_plane")):
-			count += int(_dress_ground(node as MeshInstance3D))
+		count += int(dress_node(node))
 	return count
+
+
+## Uma peça só (o carregador de blocos faz aos poucos, um pedaço por quadro).
+static func dress_node(node: Node) -> bool:
+	if node.has_meta(META) or not node.is_inside_tree():
+		return false
+	var node_name := String(node.name)
+	if (node_name.begins_with("Tree_") or node_name.begins_with("Arvore")) and node.has_node("Trunk") and node.has_node("Crown"):
+		return _dress_tree(node as Node3D)
+	if node_name.begins_with("Rock_") or node_name.begins_with("Rocha"):
+		return _dress_rock(node as Node3D)
+	if node_name.begins_with("Arbusto"):
+		return _dress_bush(node as Node3D)
+	if node is MeshInstance3D and ((node as MeshInstance3D).mesh is PlaneMesh or node.has_meta("terrain_plane")):
+		return _dress_ground(node as MeshInstance3D)
+	return false
 
 
 ## Chão do bloco: o material liso vira o do shader (terra, laje e as ruas do plano da cidade), que
@@ -83,22 +91,11 @@ static func _scatter_rubble(ground: MeshInstance3D) -> void:
 	rng.seed = absi(hash(Vector2i(roundi(ground.global_position.x), roundi(ground.global_position.z))))
 	var blocked := _blocked_areas(ground)
 	for kind: Array in RUBBLE:
-		var scene := load(String(kind[0])) as PackedScene
-		if scene == null:
+		var piece := _rubble_piece(String(kind[0]))
+		if piece.is_empty():
 			continue
-		var sample := scene.instantiate() as Node3D
-		var meshes := sample.find_children("*", "MeshInstance3D", true, false)
-		if meshes.is_empty():
-			sample.free()
-			continue
-		var source := meshes[0] as MeshInstance3D
-		var source_mesh := source.mesh
-		var base := source.transform
-		var node := source.get_parent()
-		while node != sample and node is Node3D:
-			base = (node as Node3D).transform * base
-			node = node.get_parent()
-		sample.free()
+		var source_mesh: Mesh = piece[0]
+		var base: Transform3D = piece[1]
 		var multimesh := MultiMesh.new()
 		multimesh.transform_format = MultiMesh.TRANSFORM_3D
 		multimesh.mesh = source_mesh
@@ -123,6 +120,49 @@ static func _scatter_rubble(ground: MeshInstance3D) -> void:
 		ground.add_child(field)
 
 
+## Malha e posição dela dentro da cena de um entulho ([] se não tem), lidas uma vez só.
+static func _rubble_piece(path: String) -> Array:
+	if _rubble.has(path):
+		return _rubble[path]
+	var found := []
+	var scene := load(path) as PackedScene
+	if scene:
+		var sample := scene.instantiate() as Node3D
+		var meshes := sample.find_children("*", "MeshInstance3D", true, false)
+		if not meshes.is_empty():
+			var source := meshes[0] as MeshInstance3D
+			var base := source.transform
+			var node := source.get_parent()
+			while node != sample and node is Node3D:
+				base = (node as Node3D).transform * base
+				node = node.get_parent()
+			found = [source.mesh, base]
+		sample.free()
+	_rubble[path] = found
+	return found
+
+
+## Caixa em volta de uma forma de colisão (sem montar a malha de depuração, que é cara).
+static func _shape_box(shape: Shape3D) -> AABB:
+	if shape is BoxShape3D:
+		var size := (shape as BoxShape3D).size
+		return AABB(-size * 0.5, size)
+	if _shape_boxes.has(shape):
+		return _shape_boxes[shape]
+	var box := AABB()
+	if shape is ConcavePolygonShape3D or shape is ConvexPolygonShape3D:
+		var points: PackedVector3Array = (shape as ConcavePolygonShape3D).get_faces() if shape is ConcavePolygonShape3D else (shape as ConvexPolygonShape3D).points
+		if not points.is_empty():
+			box = AABB(points[0], Vector3.ZERO)
+			for point in points:
+				box = box.expand(point)
+	else:
+		box = shape.get_debug_mesh().get_aabb()
+	if not shape.resource_path.is_empty():
+		_shape_boxes[shape] = box
+	return box
+
+
 ## Áreas (no chão, em x/z) ocupadas por peças com colisão do bloco: casas, muros, carros,
 ## calçadas, ruas. O entulho não nasce dentro delas.
 static func _blocked_areas(ground: MeshInstance3D) -> Array[Rect2]:
@@ -132,7 +172,7 @@ static func _blocked_areas(ground: MeshInstance3D) -> Array[Rect2]:
 		var collision := shape_node as CollisionShape3D
 		if collision.shape == null or collision.get_parent() == ground.get_parent():
 			continue
-		var box := collision.global_transform * collision.shape.get_debug_mesh().get_aabb()
+		var box := collision.global_transform * _shape_box(collision.shape)
 		if box.end.y < 0.05:
 			continue
 		areas.append(Rect2(box.position.x - 0.6, box.position.z - 0.6, box.size.x + 1.2, box.size.z + 1.2))

@@ -51,6 +51,15 @@ const KINDS := ["up", "over", "down", "hang"]
 ## Antes do contato, tempo mínimo (s, de jogo) para o corpo se alinhar com a borda.
 @export var align_time := 0.15
 
+@export_group("Antes (obstáculo alto)")
+## over: captura de subida (ficha "up") que puxa o corpo até a mão ficar na altura de apoio; daí entra
+## a desta ficha, já com a mão na quina. Vazio = vai direto (obstáculo baixo).
+@export var pull: Resource
+## Trecho (s) da captura da subida: do puxão até o corpo chegar em cima dos braços.
+@export var pull_from := 0.0
+@export var pull_to := 0.0
+@export var pull_rate := 1.5
+
 @export_multiline var notes := ""
 
 

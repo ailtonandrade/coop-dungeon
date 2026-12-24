@@ -140,6 +140,10 @@ var _strafe_side := 1.0
 var _last_push := Vector3.ZERO
 
 
+## Ações que uma criatura usa (começo do nome; o golpe da ficha tem que estar aqui).
+const ANIM_ACTIONS := ["idle", "walk", "move", "sprint", "death", "shoot", "punch"]
+
+
 ## Sorteia o tipo de verdade de um ponto de criaturas: parte dos atiradores vem de rifle.
 static func roll_kind(wanted: int) -> int:
 	return Kind.RIFLEMAN if wanted == Kind.RANGED and randf() < RIFLE_SHARE else wanted
@@ -160,7 +164,7 @@ func _ready() -> void:
 	_stats = STATS[kind]
 	add_to_group("enemies")
 	collision_layer = GameConfig.LAYER_ENEMIES
-	collision_mask = GameConfig.LAYER_SOLID | GameConfig.LAYER_PLAYERS | GameConfig.LAYER_ENEMIES
+	collision_mask = GameConfig.LAYER_SOLID | GameConfig.LAYER_STAIRS | GameConfig.LAYER_PLAYERS | GameConfig.LAYER_ENEMIES
 
 	var capsule := CapsuleShape3D.new()
 	capsule.radius = 0.4
@@ -189,7 +193,7 @@ func _ready() -> void:
 		ItemVisuals.dress(_model, [ItemDB.make(_stats.gun)])
 	_add_name(pivot)
 	# Conjunto de animação pela ficha (characters/anims/<id>.tres).
-	_animator = CharacterAnimator.new(_model, AnimSets.get_set(_stats.anims))
+	_animator = CharacterAnimator.new(_model, AnimSets.get_set(_stats.anims), ANIM_ACTIONS)
 	# Motion matching também nos inimigos (o banco é compartilhado por tipo de corpo).
 	_animator.enable_matching()
 
@@ -256,8 +260,11 @@ func fx_hit(amount: float, heavy: bool, ranged := false, push := Vector3.ZERO) -
 	elif kind == Kind.ANDROID:
 		spark = Color(0.6, 0.85, 1.0)
 	HitFx.sparks(self, chest, spark, 18 if heavy else 10)
+	var metal := kind == Kind.ANDROID
 	if ranged:
-		Sound.play("nail_hit", chest)
+		Sound.play("hit_metal" if metal else "bullet_body", chest)
+	elif metal:
+		Sound.play("hit_metal_heavy" if heavy else "hit_metal", chest)
 	else:
 		Sound.play("hit_heavy" if heavy else "hit", chest)
 	Sound.play("enemy_hurt", chest)
@@ -288,9 +295,34 @@ func _process(delta: float) -> void:
 	rotation.y = lerp_angle(rotation.y, _net_yaw, 1.0 - exp(-NET_SMOOTHING * delta))
 
 
+## Longe do alvo (m) ou voltando para casa, a criatura decide e anda a cada 2 passos da física; parada
+## sem ninguém por perto, a cada 4. De longe não se vê diferença, e o quadro com dezenas delas respira.
+const FULL_PACE_RANGE := 16.0
+var _pace := 1
+var _waited := 0
+var _waited_time := 0.0
+
+
+func _next_pace() -> int:
+	if state != State.CHASE or not is_on_floor() or _knockback != Vector3.ZERO:
+		return 1
+	if _target == null or not is_instance_valid(_target):
+		return 4 if velocity == Vector3.ZERO else 2
+	return 2 if global_position.distance_squared_to(_target.global_position) > FULL_PACE_RANGE * FULL_PACE_RANGE else 1
+
+
 func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
+	_waited += 1
+	_waited_time += delta
+	if _waited < _pace and state == State.CHASE and _knockback == Vector3.ZERO:
+		return
+	# Um passo que vale pelos que ela pulou.
+	var steps := _waited
+	delta = _waited_time
+	_waited = 0
+	_waited_time = 0.0
 	_knockback = _knockback.move_toward(Vector3.ZERO, 25.0 * delta)
 	_provoked = maxf(_provoked - delta, 0.0)
 	var desired := Vector3.ZERO
@@ -341,13 +373,16 @@ func _physics_process(delta: float) -> void:
 	if not resting:
 		var was_on_floor := is_on_floor()
 		var wanted_flat := Vector3(velocity.x, 0.0, velocity.z)
+		velocity *= steps
 		move_and_slide()
+		velocity /= steps
 		# Degrau baixo (piso, calçada, laje): sobe em vez de travar, como o herói.
 		if was_on_floor and wanted_flat.length() > 0.5:
 			Player.step_up(self, wanted_flat, delta)
 		# Zona segura de um abrigo: criatura não entra (volta para a borda).
 		if BaseManager.safe_at(global_position):
 			global_position = BaseManager.push_out(global_position)
+	_pace = _next_pace()
 
 	if state == State.DEAD:
 		return

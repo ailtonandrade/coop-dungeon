@@ -56,6 +56,7 @@ godot --headless --editor --quit --path .   (reimporta; gera os .uid dos scripts
   - Pernas juntas no ar e mãos na quina (escalada).
 - `characters/rig_profile.gd`: renomeia os ossos de qualquer humanoide (Mixamo, Unreal, genérico) para os nomes do jogo e acha a parte do corpo pelos pesos da pele.
 - Travessia (`player/traversal.gd`): o `LedgeFinder` lê o formato do obstáculo e a ficha em `player/traversal/moves/` diz a captura. Fino e com piso do outro lado = `passar_por_cima` (mão apoiada, pernas de lado); largo = `subir_*`; beira = `descer_*`. Os bancos em `tools/bench/` medem cada um; `captura` imprime os tempos de um clipe para escrever ficha nova.
+- Escada de degraus: `world/stairs.gd` (rampa invisível para o corpo, numa camada só dela) e `characters/locomotion_feel.gd` (cada pé num degrau). Escada nova no mapa = um nó desses com número de degraus, altura, fundo e largura; as das casas saem de `tools/escultor/miolo.gd`, que também enche os prédios por dentro. Bancos: `escada`, `dentro`, `enterrado`.
 - `player/player.gd`: movimento, combate e inventário. `player/traversal.gd` cuida de escalada e escada de alçapão.
 - Roupa:
   - `items/outfit_shell.gd`: roupa feita da pele do corpo; os limites são medidos pelos ossos.

@@ -87,7 +87,7 @@ func place(id: String, x: float) -> Node3D:
 		node = Node3D.new()
 		node.add_child(box)
 	else:
-		node = (load("res://world/prefabs/zombie/%s.tscn" % id) as PackedScene).instantiate()
+		node = (load("res://world/prefabs/%s.tscn" % (id if "/" in id else "zombie/" + id)) as PackedScene).instantiate()
 	get_tree().current_scene.add_child(node)
 	node.global_position = PLACE + Vector3(x, 0, -6)
 	return node

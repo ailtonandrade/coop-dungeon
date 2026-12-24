@@ -27,11 +27,64 @@ var _materials: Array[BaseMaterial3D] = []
 var _by_surface := {}
 
 
+## Peça a partir deste tamanho (m, altura e largura) esconde uma pessoa: ganha a transparência sozinha.
+const HIDES_HEIGHT := 2.3
+const HIDES_WIDTH := 2.0
+## Prédio tem andar atrás de andar, e as camadas somam: some quase todo.
+const BUILDING_SEE_THROUGH := 0.93
+## Arquivo da peça -> esconde alguém?
+static var _hides := {}
+
+
+## Dá a transparência às peças grandes do bloco que ainda não têm (prédio, ônibus, muro). Antes de o
+## bloco entrar na cena.
+static func equip(chunk: Node3D) -> void:
+	for body: StaticBody3D in chunk.find_children("*", "StaticBody3D", true, false):
+		if body.collision_layer & (GameConfig.LAYER_WORLD | GameConfig.LAYER_OCCLUDER) == 0:
+			continue
+		var piece: Node3D = null
+		var node: Node = body
+		while node and node != chunk:
+			if node is FadeOccluder:
+				piece = null
+				break
+			if node is Node3D and not node.scene_file_path.is_empty():
+				piece = node
+			node = node.get_parent()
+		if piece and piece.get_script() == null and _hides_someone(piece):
+			piece.set_script(load("res://world/fade_occluder.gd"))
+			(piece as FadeOccluder).see_through = BUILDING_SEE_THROUGH
+
+
+static func _hides_someone(piece: Node3D) -> bool:
+	var path := piece.scene_file_path
+	if not _hides.has(path):
+		# Pela colisão, não pela malha: o poste tem braço comprido e não esconde ninguém.
+		var size := Vector3.ZERO
+		for shape: CollisionShape3D in piece.find_children("*", "CollisionShape3D", true, false):
+			if shape.shape:
+				size = size.max((shape.shape.get_debug_mesh().get_aabb().size * shape.scale).abs())
+		# Grade de tela já deixa ver do outro lado.
+		for mesh: MeshInstance3D in piece.find_children("*", "MeshInstance3D", true, false):
+			for surface in mesh.mesh.get_surface_count() if mesh.mesh else 0:
+				var material := mesh.get_active_material(surface) as BaseMaterial3D
+				if material and material.transparency != BaseMaterial3D.TRANSPARENCY_DISABLED:
+					size = Vector3.ZERO
+		_hides[path] = size.y >= HIDES_HEIGHT and maxf(size.x, size.z) >= HIDES_WIDTH
+	return _hides[path]
+
+
 func _ready() -> void:
 	add_to_group("fade_occluders")
 	for node in find_children("*", "GeometryInstance3D", true, false):
-		var mesh := node as GeometryInstance3D
-		_meshes.append(mesh)
+		_meshes.append(node as GeometryInstance3D)
+
+
+## Cópia própria dos materiais, só quando a peça some pela primeira vez (a maioria nunca some).
+func _own_materials() -> void:
+	for mesh in _meshes:
+		if not is_instance_valid(mesh) or mesh.material_override in _materials or _by_surface.has(mesh):
+			continue
 		if mesh.material_override is BaseMaterial3D:
 			var material := (mesh.material_override as BaseMaterial3D).duplicate() as BaseMaterial3D
 			mesh.material_override = material
@@ -68,6 +121,8 @@ func zone_contains(world_position: Vector3) -> bool:
 func _process(delta: float) -> void:
 	if is_equal_approx(_current, target):
 		return
+	if _current == 0.0:
+		_own_materials()
 	_current = move_toward(_current, target, delta * 4.0)
 	var faded := _current > 0.001
 	for material in _materials:

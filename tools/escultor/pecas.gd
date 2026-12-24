@@ -2,7 +2,7 @@ extends SceneTree
 ## Põe os modelos da cidade no catálogo de peças (/editar): ficha em world/props e peça pronta em
 ## world/prefabs/cidade. Rodar de novo refaz as fichas. Colisão: "caixa", "malha" (a própria, para
 ## prédio de poucas faces) ou "enxuta" (<modelo>_colisao.res, de colisao.gd).
-## Uso: godot --headless --path . -s tools/escultor/pecas.gd
+## Uso: godot --headless --path . -s tools/escultor/pecas.gd [-- <peça>...]
 
 const MODELS := "res://assets/proprios/"
 const PIECES := {
@@ -35,7 +35,10 @@ const PIECES := {
 
 
 func _initialize() -> void:
+	var only := OS.get_cmdline_user_args()
 	for id: String in PIECES:
+		if not only.is_empty() and not only.has(id):
+			continue
 		_piece(id, PIECES[id][0], PIECES[id][1], PIECES[id][2] if (PIECES[id] as Array).size() > 2 else "cidade")
 	quit()
 
@@ -77,4 +80,6 @@ func _piece(id: String, title: String, collision: String, category: String) -> v
 		scene.pack(root)
 		root.free()
 		ResourceSaver.save(scene, path)
+	if id.begins_with("casa_laranja") or id == "predio_esqueleto":
+		(load("res://tools/escultor/miolo.gd") as GDScript).fill(path)
 	print("PEÇA %s" % path)

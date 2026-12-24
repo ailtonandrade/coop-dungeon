@@ -93,7 +93,10 @@ static func body_part(mesh: MeshInstance3D, skeleton: Skeleton3D) -> String:
 	if mesh.has_meta("body_part"):
 		return mesh.get_meta("body_part")
 	var part := "body"
-	if mesh.mesh and mesh.skin:
+	# Na malha também: a mesma serve a muitos corpos, e lê-la de volta da placa de vídeo é caro.
+	if mesh.mesh and mesh.skin and mesh.mesh.has_meta("body_part"):
+		part = mesh.mesh.get_meta("body_part")
+	elif mesh.mesh and mesh.skin:
 		var totals := {"feet": 0.0, "legs": 0.0, "head": 0.0, "body": 0.0}
 		var bind_part := []
 		for bind in mesh.skin.get_bind_count():
@@ -119,6 +122,7 @@ static func body_part(mesh: MeshInstance3D, skeleton: Skeleton3D) -> String:
 			if totals[key] > best:
 				best = totals[key]
 				part = key
+		mesh.mesh.set_meta("body_part", part)
 	# Nome da malha ainda vale como dica quando os pesos empatam com o corpo (modelos simples).
 	var lower := String(mesh.name).to_lower()
 	for key: String in ["feet", "legs", "head"]:

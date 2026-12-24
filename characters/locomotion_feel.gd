@@ -10,8 +10,13 @@ extends SkeletonModifier3D
 ## 3. Pé cravado: o pé que pisou fica no mesmo ponto do chão até a passada tirar ele de lá (o corpo
 ##    gira e freia por cima dele), em vez de escorregar.
 ##
+## 4. Escada (world/stairs.gd): o corpo sobe liso pela rampa e cada pé pisa num degrau e fica nele até
+##    a passada tirar; no ar, passa por cima da quina e cai no meio do degrau seguinte.
+##
 ## Lê só o movimento do próprio esqueleto no mundo: funciona no host, nos clientes e em qualquer
 ## boneco com o mesmo esqueleto. Carregado por caminho (preload), sem class_name.
+
+const Stairs := preload("res://world/stairs.gd")
 
 const LEGS := {"L": ["UpperLeg.L", "LowerLeg.L", "Foot.L"], "R": ["UpperLeg.R", "LowerLeg.R", "Foot.R"]}
 ## Tronco que inclina (osso: parte da inclinação).
@@ -39,6 +44,33 @@ const LOCK_REACH := 0.22
 const LOCK_RETURN := 14.0
 ## Corpo mais devagar que isto (m/s): os pés assentam na pose de parado.
 const LOCK_MIN_SPEED := 0.3
+
+## Escada: atravessada, o pé sai do degrau quando fica longe isto (m) do lugar dele na captura.
+const TREAD_REACH := 0.44
+## Parado, os pés se ajeitam embaixo do corpo a partir desta distância (m).
+const TREAD_REST := 0.24
+## Passada no degrau: quanto o pé sobe além dos dois degraus (m) e folga (m) entre a sola e a quina.
+const TREAD_ARC := 0.07
+const TREAD_CLEAR := 0.04
+## Passada mais rápida possível e a de quem parou ou está atravessado (s); velocidade (m/s, no plano) a
+## partir da qual sobe de dois em dois degraus.
+const STRIDE_MIN_TIME := 0.14
+const STRIDE_REST_TIME := 0.26
+const TWO_TREADS_SPEED := 1.25
+## Altura do quadril: quanto da perna esticada ele pode usar até o pé de baixo, e descida máxima (m).
+const LEG_SHARE := 0.975
+const STAIR_HIP_DROP := 0.62
+## Tronco para a frente ao subir (rad).
+const STAIR_LEAN := 0.13
+
+## Chamado (com o ponto no mundo) quando um pé pisa num degrau.
+var stepped := Callable()
+var _stairs: Stairs
+## Lado -> passada na escada: {down (pisando), at, from, goal, share (0..1)}.
+var _treads := {}
+## Lado -> último lugar do tornozelo (mundo) e o que falta para ele chegar na pose ao sair da escada.
+var _ankles := {}
+var _handoff := {}
 
 var mask := 1
 var _legs := {}  # lado -> [coxa, canela, pé]
@@ -109,10 +141,15 @@ func setup(skeleton: Skeleton3D, collision_mask: int) -> void:
 
 func _process_modification_with_delta(delta: float) -> void:
 	var skeleton := get_skeleton()
-	if skeleton == null or not skeleton.is_inside_tree() or delta <= 0.0:
+	if skeleton == null or not skeleton.is_inside_tree():
 		return
-	delta = minf(delta, 0.05)
-	_track_motion(skeleton, delta)
+	# Trocar de clipe refaz a pose sem o tempo andar: a correção entra igual, senão a pose crua pisca um
+	# quadro na tela.
+	if delta > 0.0:
+		delta = minf(delta, 0.05)
+		_track_motion(skeleton, delta)
+	else:
+		delta = 0.00001
 	if scripted:
 		# Ao voltar, a correção dos pés recomeça do zero (sem tranco do que ficou de antes).
 		_plant = 0.0
@@ -120,10 +157,18 @@ func _process_modification_with_delta(delta: float) -> void:
 		_lean = Vector2.ZERO
 		_lean_speed = Vector2.ZERO
 		_locks.clear()
+		_treads.clear()
+		_handoff.clear()
+		_stairs = null
 	else:
+		_stairs = _stairs_under(skeleton)
 		_apply_lean(skeleton, delta)
-		_apply_feet(skeleton, delta)
-		_apply_locks(skeleton, delta)
+		if _stairs:
+			_apply_stairs(skeleton, delta)
+		else:
+			_apply_feet(skeleton, delta)
+			_apply_locks(skeleton, delta)
+			_leave_stairs(skeleton, delta)
 		_apply_air_tuck(skeleton)
 	_apply_hands(skeleton)
 	_apply_foot_targets(skeleton)
@@ -175,6 +220,8 @@ func _apply_lean(skeleton: Skeleton3D, delta: float) -> void:
 	var local := body.inverse() * _accel
 	var target := Vector2(clampf(local.z * LEAN_PER_ACCEL, -MAX_LEAN, MAX_LEAN),
 			clampf(-local.x * LEAN_PER_ACCEL, -MAX_LEAN, MAX_LEAN))
+	if _stairs and _velocity.length() > LOCK_MIN_SPEED:
+		target.x += STAIR_LEAN * maxf(_velocity.normalized().dot(_stairs.uphill()), 0.0)
 	_lean_speed += (LEAN_STIFFNESS * (target - _lean) - LEAN_DAMPING * _lean_speed) * delta
 	_lean += _lean_speed * delta
 	if _lean.length_squared() < 0.00001:
@@ -258,6 +305,166 @@ func _apply_feet(skeleton: Skeleton3D, delta: float) -> void:
 		var foot_now := skeleton.get_bone_global_pose(bones[2])
 		foot_now.basis = Basis(tilt) * foot_now.basis
 		_set_global(skeleton, bones[2], foot_now)
+
+
+func on_stairs() -> bool:
+	return _stairs != null
+
+
+## Escada embaixo do corpo (null = não está numa).
+func _stairs_under(skeleton: Skeleton3D) -> Stairs:
+	if airborne or _legs.size() < 2 or _hips == -1:
+		return null
+	var at := skeleton.global_position
+	var query := PhysicsRayQueryParameters3D.create(at + Vector3.UP * 0.6, at - Vector3.UP * 0.5, GameConfig.LAYER_STAIRS)
+	return skeleton.get_world_3d().direct_space_state.intersect_ray(query).get("collider") as Stairs
+
+
+## Pés na escada: um de cada vez. O pé de trás sai do degrau dele e vai para o seguinte ao do outro pé
+## (um ou dois adiante, conforme a pressa) no tanto que o corpo avança por cima do pé que está pisando.
+## Quem manda é o avanço do corpo, então nenhum pé desliza, atrasa ou pisa duas vezes no mesmo lugar.
+func _apply_stairs(skeleton: Skeleton3D, delta: float) -> void:
+	var to_world := skeleton.global_transform
+	var to_skeleton := to_world.affine_inverse()
+	var origin := to_world.origin
+	var moving := _velocity.length() > LOCK_MIN_SPEED
+	var way := _velocity.normalized() if moving else Vector3.ZERO
+	var uphill := _stairs.uphill()
+	# 1 subindo, -1 descendo, 0 parado ou atravessado.
+	var course := signf(way.dot(uphill)) if absf(way.dot(uphill)) > 0.5 else 0.0
+	_plant = 1.0
+	_locks.clear()
+	_handoff.clear()
+	var standing := {}
+	var poses := {}
+	for side: String in _legs:
+		var bones: Array = _legs[side]
+		poses[side] = to_world * skeleton.get_bone_global_pose(bones[2]).origin
+		standing[side] = (to_world.basis * skeleton.get_bone_global_rest(bones[2]).origin).y
+		if not _treads.has(side):
+			var at: Vector3 = _ankles.get(side, poses[side])
+			_treads[side] = {"down": false, "at": at, "from": at, "goal": _tread(skeleton, at, way, standing[side]), "share": 0.5}
+	# Só um pé no ar: o que está mais atrás no caminho (parado, o que ficou mais longe do corpo).
+	var body_along := origin.dot(uphill)
+	if _treads.L.down and _treads.R.down:
+		var next := ""
+		if course != 0.0:
+			next = "L" if (_treads.L.at as Vector3).dot(uphill) * course < (_treads.R.at as Vector3).dot(uphill) * course else "R"
+			if _stride_share(next, course, body_along, uphill) <= 0.0:
+				next = ""
+		else:
+			var far := TREAD_REACH if moving else TREAD_REST
+			for side: String in _treads:
+				var away := Combat.flat((_treads[side].at as Vector3) - (poses[side] as Vector3)).length()
+				if away > far:
+					far = away
+					next = side
+		if next:
+			var step: Dictionary = _treads[next]
+			step.down = false
+			step.from = step.at
+			step.goal = step.at
+			step.share = 0.0
+	var spots := {}
+	for side: String in _treads:
+		var step: Dictionary = _treads[side]
+		var other: Dictionary = _treads["R" if side == "L" else "L"]
+		if not step.down:
+			var before: float = step.share
+			var goal: Vector3
+			if course != 0.0 and other.down:
+				step.share = clampf(maxf(before, _stride_share(side, course, body_along, uphill)), before, before + delta / STRIDE_MIN_TIME)
+				# O degrau seguinte ao do outro pé, do lado em que a captura põe este.
+				var other_at: Vector3 = other.at
+				var ahead: Vector3 = poses[side]
+				ahead += uphill * (other_at.dot(uphill) + course * _treads_per_step() * _stairs.run - ahead.dot(uphill))
+				goal = _tread(skeleton, ahead, way, standing[side])
+			else:
+				step.share = minf(before + delta / STRIDE_REST_TIME, 1.0)
+				goal = _tread(skeleton, (poses[side] as Vector3) + _velocity * STRIDE_REST_TIME * 0.5, way, standing[side])
+			var share: float = step.share
+			# O destino pode mudar no caminho (freou, virou): vai até ele sem pular.
+			step.goal = goal if before == 0.0 else (step.goal as Vector3).lerp(goal, 1.0 - exp(-22.0 * delta))
+			var start: Vector3 = step.from
+			var end: Vector3 = step.goal
+			var at := start.lerp(end, smoothstep(0.0, 1.0, share))
+			# Subindo, primeiro levanta e depois avança; descendo, primeiro avança e depois baixa.
+			var rise := smoothstep(0.0, 0.62, share) if end.y > start.y else smoothstep(0.38, 1.0, share)
+			at.y = lerpf(start.y, end.y, rise) + TREAD_ARC * sin(PI * share)
+			var under := _ground(skeleton.get_world_3d().direct_space_state, at + way * 0.08, 0.5, 0.6)
+			if under and share < 0.95:
+				at.y = maxf(at.y, (under.position as Vector3).y + float(standing[side]) + TREAD_CLEAR * sin(PI * share))
+			step.at = at
+			if share >= 1.0:
+				step.at = end
+				step.down = true
+				if moving and stepped.is_valid():
+					stepped.call(end - Vector3.UP * float(standing[side]))
+		spots[side] = step.at
+	# Quadril: a altura da rampa fica nas quinas; os pés, um pouco abaixo. Desce até a perna do pé de
+	# baixo alcançar o degrau.
+	var up := to_skeleton.basis * Vector3.UP
+	var drop := -_stairs.rise * 0.5
+	for side: String in spots:
+		var bones: Array = _legs[side]
+		var joint := to_world * skeleton.get_bone_global_pose(bones[0]).origin
+		var leg := (float(bones[3]) + float(bones[4])) * to_world.basis.y.length() * LEG_SHARE
+		var spot: Vector3 = spots[side]
+		var tall := sqrt(maxf(leg * leg - Combat.flat(spot - joint).length_squared(), 0.01))
+		# O pé que está saindo ou chegando também segura o quadril, para a perna alcançar o degrau dele.
+		var share: float = _treads[side].share
+		var weight := 1.0 if _treads[side].down else maxf(smoothstep(0.3, 0.9, share), 1.0 - smoothstep(0.05, 0.45, share))
+		drop = minf(drop, lerpf(-_stairs.rise * 0.5, spot.y + tall - joint.y, weight))
+	_hip_drop = lerpf(_hip_drop, maxf(drop, -STAIR_HIP_DROP), 1.0 - exp(-24.0 * delta))
+	var hips := skeleton.get_bone_global_pose(_hips)
+	hips.origin += up * _hip_drop
+	_set_global(skeleton, _hips, hips)
+	for side: String in spots:
+		var bones: Array = _legs[side]
+		_two_bone(skeleton, bones[0], bones[1], bones[2], to_skeleton * (spots[side] as Vector3), bones[3], bones[4])
+		_ankles[side] = to_world * skeleton.get_bone_global_pose(bones[2]).origin
+
+
+## Degraus por passada: um andando, dois com pressa.
+func _treads_per_step() -> int:
+	return 1 if _velocity.length() < TWO_TREADS_SPEED else 2
+
+
+## Quanto (0..1) da passada do pé `side` o corpo já pede: começa quando ele chega perto do pé que está
+## pisando e acaba quando passou o mesmo tanto dele.
+func _stride_share(side: String, course: float, body_along: float, uphill: Vector3) -> float:
+	var support: Vector3 = _treads["R" if side == "L" else "L"].at
+	var passed := (body_along - support.dot(uphill)) * course / (_treads_per_step() * _stairs.run) + 0.5
+	return clampf(remap(passed, 0.08, 0.94, 0.0, 1.0), 0.0, 1.0)
+
+
+## Tornozelo pisando no degrau (ou no chão, nas pontas da escada) que está embaixo de `at`.
+func _tread(skeleton: Skeleton3D, at: Vector3, way: Vector3, standing: float) -> Vector3:
+	var spot := _stairs.tread(at, way)
+	if spot == Vector3.INF:
+		var hit := _ground(skeleton.get_world_3d().direct_space_state, at, 0.7, 1.2)
+		# Passando da ponta de cima sem piso adiante: fica no último degrau.
+		spot = hit.position if hit else _stairs.tread(at, way, true)
+	return spot + Vector3.UP * standing
+
+
+## Fora da escada: o que faltava para o pé chegar na pose normal some aos poucos.
+func _leave_stairs(skeleton: Skeleton3D, delta: float) -> void:
+	var to_world := skeleton.global_transform
+	for side: String in _legs:
+		var bones: Array = _legs[side]
+		var foot := to_world * skeleton.get_bone_global_pose(bones[2]).origin
+		if _treads.has(side):
+			_handoff[side] = (_ankles[side] as Vector3) - foot
+			_treads.erase(side)
+		if _handoff.has(side):
+			_handoff[side] = (_handoff[side] as Vector3) * exp(-9.0 * delta)
+			foot += _handoff[side]
+			if (_handoff[side] as Vector3).length() < 0.01:
+				_handoff.erase(side)
+			else:
+				_two_bone(skeleton, bones[0], bones[1], bones[2], to_world.affine_inverse() * foot, bones[3], bones[4])
+		_ankles[side] = foot
 
 
 func _apply_locks(skeleton: Skeleton3D, delta: float) -> void:

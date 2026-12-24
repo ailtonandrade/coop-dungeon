@@ -2,7 +2,7 @@
 
 [ext_resource type="ArrayMesh" path="res://assets/proprios/barraca_feira.res" id="1_m4td0"]
 
-[node name="BarracaFeira" type="Node3D" unique_id=1306367076]
+[node name="BarracaFeira" type="Node3D" unique_id=514588534]
 
-[node name="Malha" type="MeshInstance3D" parent="." unique_id=825120566]
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=1454554610]
 mesh = ExtResource("1_m4td0")

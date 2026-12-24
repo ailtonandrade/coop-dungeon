@@ -224,7 +224,7 @@ func _building_world() -> void:
 	var loaded: int = streamer.loaded_keys().size()
 	var pending: int = streamer._loading.size()
 	_target = 0.52 + 0.38 * float(loaded) / maxf(loaded + pending, 1.0)
-	if loaded == 0 or pending > 0:
+	if loaded == 0 or streamer.is_busy():
 		return
 	var tree := get_tree()
 	if tree.get_nodes_in_group("players").is_empty() and _world_time < PLAYER_WAIT:

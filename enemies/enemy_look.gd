@@ -28,13 +28,32 @@ const LIGHTS := {
 }
 
 static var _glow_material: StandardMaterial3D
+## Esqueleto e malhas ficam na memória: soltos e lidos de novo do disco, cada nascimento engasgava.
+static var _rig: PackedScene
+static var _parts := {}
 ## Malhas de luz já montadas: modelo -> {osso: malha}.
 static var _glow_meshes := {}
 
 
+## Lê tudo antes de o jogo começar (atrás da tela de carregamento).
+static func warm(stats: Array) -> void:
+	for entry: Dictionary in stats:
+		build(entry.look, "aquecer").free()
+		for id: String in entry.look.heads:
+			_part(id)
+
+
+static func _part(id: String) -> Mesh:
+	if not _parts.has(id):
+		_parts[id] = load(OWN % id)
+	return _parts[id]
+
+
 ## `look`: {"body": id do corpo, "heads": [ids das cabeças]}.
 static func build(look: Dictionary, seed_name: String) -> Node3D:
-	var model := (load(RIG) as PackedScene).instantiate() as Node3D
+	if _rig == null:
+		_rig = load(RIG)
+	var model := _rig.instantiate() as Node3D
 	var skeleton := model.find_children("*", "Skeleton3D", true, false)[0] as Skeleton3D
 	var skin: Skin
 	for mesh: MeshInstance3D in model.find_children("*", "MeshInstance3D", true, false):
@@ -46,7 +65,7 @@ static func build(look: Dictionary, seed_name: String) -> Node3D:
 	for id: String in [look.body, heads[absi(seed_name.hash()) % heads.size()]]:
 		var part := MeshInstance3D.new()
 		part.name = id.to_pascal_case()
-		part.mesh = load(OWN % id)
+		part.mesh = _part(id)
 		part.skin = skin
 		skeleton.add_child(part)
 		part.skeleton = NodePath("..")

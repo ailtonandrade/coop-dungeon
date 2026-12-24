@@ -6,7 +6,7 @@ extends Resource
 
 @export_group("Quando escala")
 ## Borda mais alta que isto acima dos pés (m) não é alcançável.
-@export var reach := 2.15
+@export var reach := 2.3
 ## Borda mais baixa que isto acima do chão (m): o pulo passa por cima, não escala (cone, caixote).
 @export var min_height := 0.9
 ## Topo mínimo depois da quina (m) para ter onde pisar (poste, grade fina e ponta de cone não contam).
@@ -25,7 +25,7 @@ extends Resource
 ## O topo acaba onde a superfície cai mais que isto (m).
 @export var thin_drop := 0.3
 ## O piso do outro lado pode estar até isto abaixo da quina (m).
-@export var far_drop := 1.9
+@export var far_drop := 2.6
 ## Onde pousar: folgas (m) entre o corpo e o obstáculo, da mais perto para a mais longe.
 @export var far_gaps: PackedFloat32Array = PackedFloat32Array([0.08, 0.18, 0.3, 0.45])
 

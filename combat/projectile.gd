@@ -247,7 +247,7 @@ func _on_body_entered(body: Node3D) -> void:
 	# Bateu em parede/chão (não em alguém): "tok" abafado, em cada máquina. Quem leva o tiro toca
 	# o próprio som de acerto (avisado pelo host).
 	if not body.has_method("take_hit"):
-		Sound.play("projectile_hit", global_position)
+		Sound.play("bullet_wall" if _style == "bullet" else "projectile_hit", global_position)
 	if not multiplayer.is_server():
 		visible = false
 		return

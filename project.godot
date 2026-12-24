@@ -17,8 +17,8 @@ compatibility/default_parent_skeleton_in_mesh_instance_3d=true
 config/name="Corrumpted"
 config/version="0.1.1"
 run/main_scene="res://ui/main_menu.tscn"
-config/features=PackedStringArray("4.7", "Forward Plus")
 config/project_settings_override="user://renderer.cfg"
+config/features=PackedStringArray("4.7", "Forward Plus")
 
 [audio]
 
@@ -65,11 +65,13 @@ locale/fallback="pt_BR"
 3d_physics/layer_2="players"
 3d_physics/layer_3="enemies"
 3d_physics/layer_4="camera_occluder"
+3d_physics/layer_5="roof"
+3d_physics/layer_6="stairs"
 
 [physics]
 
-common/physics_interpolation=true
 common/max_physics_steps_per_frame=4
+common/physics_interpolation=true
 
 [rendering]
 

@@ -116,6 +116,10 @@ func _create(id: int, type: String, data: Dictionary) -> Node:
 	node.set_meta("net_data", data)
 	_entities[id] = node
 	node.tree_exiting.connect(_on_entity_exiting.bind(id))
+	# Já entra na cena no lugar certo: nascendo no zero do mapa e indo depois, a física entende um movimento
+	# de centenas de metros e testa tudo o que está no caminho (até 0,2 s travado por criatura).
+	if data.has("pos") and node is Node3D:
+		(node as Node3D).position = data.pos
 	parent.add_child(node)
 	if data.has("pos"):
 		node.global_position = data.pos

@@ -40,11 +40,12 @@
 [ext_resource type="PackedScene" path="res://world/prefabs/cidade/maquina_racao.tscn" id="39_ys0ay"]
 [ext_resource type="PackedScene" path="res://world/prefabs/cidade/sacos_areia.tscn" id="41_6h244"]
 [ext_resource type="PackedScene" path="res://world/prefabs/construcoes/loja_sucata.tscn" id="41_xbn5w"]
+[ext_resource type="PackedScene" path="res://world/prefabs/cidade/predio_esqueleto.tscn" id="41_ys0ay"]
 [ext_resource type="PackedScene" path="res://world/prefabs/placa_estrada.tscn" id="42_6h244"]
 [ext_resource type="Script" path="res://world/world_npc.gd" id="44_7c6e2"]
 [ext_resource type="PackedScene" path="res://assets/characters/Beach.glb" id="45_2bvfm"]
 
-[sub_resource type="NavigationMesh" id="NavigationMesh_kmg32"]
+[sub_resource type="NavigationMesh" id="NavigationMesh_xbn5w"]
 geometry_collision_mask = 1
 agent_height = 2.0
 filter_baking_aabb = AABB(0, -5, 0, 64, 30, 64)
@@ -107,7 +108,7 @@ _surfaces = [{
 [node name="Chunk" type="Node3D" unique_id=1529274820]
 
 [node name="Navigation" type="NavigationRegion3D" parent="." unique_id=65084398]
-navigation_mesh = SubResource("NavigationMesh_kmg32")
+navigation_mesh = SubResource("NavigationMesh_xbn5w")
 
 [node name="Ground" type="StaticBody3D" parent="Navigation" unique_id=2118480023]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, -0.5, 32)
@@ -624,6 +625,9 @@ transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 12.4
 
 [node name="Trafficbarrier2_1426" parent="Navigation/Cidade" unique_id=37065497 instance=ExtResource("13_rkt62")]
 transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 60.449997, 0.13, 47.5)
+
+[node name="god_1798124231_5260" parent="Navigation" unique_id=1974794429 instance=ExtResource("41_ys0ay")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 12.168022, -0.3661284, 0.12739372)
 
 [node name="Spawner_0" type="Marker3D" parent="." unique_id=547219917]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 56.519077, 0, 8.847985)

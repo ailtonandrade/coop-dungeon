@@ -20,6 +20,8 @@ const ClimbProfile := preload("res://player/climb/climb_profile.gd")
 const SIDES := {"L": 1.0, "R": -1.0}
 ## Por que a última busca não achou borda (para teste e depuração; vazio = achou).
 static var last_reason := ""
+## Só o banco de medida desliga (tools/bench/dentro.gd), para contar o que a checagem evita.
+static var check_path := true
 
 
 ## `feet` = pé do corpo (base da cápsula); `facing` = direção horizontal (normalizada).
@@ -108,6 +110,8 @@ static func _check_top(space: PhysicsDirectSpaceState3D, lip: Vector3, facing: V
 		return "sem onde pisar"
 	if not room(space, stand_hit.position, radius, body_height, profile.room_lift, mask, exclude):
 		return "não cabe em cima"
+	if check_path and not _path_clear(space, feet, lip, stand_hit.position, radius, body_height, mask, exclude):
+		return "tem parede no caminho"
 	return stand_hit.position
 
 
@@ -171,6 +175,18 @@ static func _scan_lips(space: PhysicsDirectSpaceState3D, face: Vector3, facing: 
 static func _fail(reason: String) -> Dictionary:
 	last_reason = reason
 	return {}
+
+
+## Dá para ir de onde o corpo está até `stand` por cima da quina sem atravessar nada? Caber lá não basta:
+## prédio oco tem espaço do lado de dentro da parede.
+static func _path_clear(space: PhysicsDirectSpaceState3D, feet: Vector3, lip: Vector3, stand: Vector3,
+		radius: float, body_height: float, mask: int, exclude: Array[RID]) -> bool:
+	var low := maxf(lip.y, stand.y) + 0.12
+	for y: float in [low, low + radius, stand.y + body_height * 0.7]:
+		if not _ray(space, Vector3(feet.x, y, feet.z), Vector3(stand.x, y, stand.z), mask, exclude).is_empty():
+			return false
+	# Para cima, rente à face: laje ou marquise entre o corpo e a quina.
+	return _ray(space, feet + Vector3.UP * (body_height * 0.5), Vector3(feet.x, low + radius, feet.z), mask, exclude).is_empty()
 
 
 ## O corpo de pé cabe em `stand`?

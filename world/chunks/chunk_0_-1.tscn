@@ -37,7 +37,7 @@
 [ext_resource type="PackedScene" path="res://world/prefabs/cidade/orelhao.tscn" id="33_fd7ko"]
 [ext_resource type="PackedScene" path="res://world/prefabs/zombie/firehydrant.tscn" id="34_wwgcw"]
 
-[sub_resource type="NavigationMesh" id="NavigationMesh_clovp"]
+[sub_resource type="NavigationMesh" id="NavigationMesh_if8ts"]
 geometry_collision_mask = 1
 agent_height = 2.0
 filter_baking_aabb = AABB(0, -5, 0, 64, 30, 64)
@@ -313,7 +313,7 @@ _surfaces = [{
 [node name="Chunk" type="Node3D" unique_id=474162887]
 
 [node name="Navigation" type="NavigationRegion3D" parent="." unique_id=1781699422]
-navigation_mesh = SubResource("NavigationMesh_clovp")
+navigation_mesh = SubResource("NavigationMesh_if8ts")
 
 [node name="Ground" type="StaticBody3D" parent="Navigation" unique_id=1599533783]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, -0.5, 32)
@@ -909,9 +909,6 @@ transform = Transform3D(0.98236954, 0, 0.18694937, 0, 1, 0, -0.18694937, 0, 0.98
 
 [node name="Trashbag2_759" parent="Navigation/Cidade" unique_id=31060206 instance=ExtResource("10_l046q")]
 transform = Transform3D(0.97535217, 0, 0.2206539, 0, 1, 0, -0.2206539, 0, 0.97535217, 45.549965, 0.13, 37.3)
-
-[node name="CasaLaranja3_760" parent="Navigation/Cidade" unique_id=198442917 instance=ExtResource("24_if8ts")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.701454, -0.4488245, 32.85)
 
 [node name="Pipes_761" parent="Navigation/Cidade" unique_id=274087923 instance=ExtResource("9_nbk1e")]
 transform = Transform3D(0.97480345, 0, 0.22306563, 0, 1, 0, -0.22306563, 0, 0.97480345, 52.28869, 0.13, 37.3)

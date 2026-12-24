@@ -10,6 +10,7 @@ var p: Player
 ## frente; aqui só se escolhe a ficha que cabe na altura e o MoveRunner toca, dobrando a captura
 ## até a quina e o piso reais. Movimento novo = ficha nova + captura, sem código.
 const LedgeFinder := preload("res://player/climb/ledge_finder.gd")
+const TerrainShape := preload("res://world/terrain.gd")
 const ClimbProfile := preload("res://player/climb/climb_profile.gd")
 const MoveClip := preload("res://player/traversal/move_clip.gd")
 const MoveRunner := preload("res://player/traversal/move_runner.gd")
@@ -47,6 +48,64 @@ func _init(player: Player) -> void:
 			if file.ends_with(".tres"):
 				_moves.append(load(MOVES_DIR + file))
 		_moves.sort_custom(func(a: TraversalMove, b: TraversalMove) -> bool: return a.priority > b.priority)
+
+
+## De quanto em quanto tempo (s) confere se o herói está enterrado, e até onde (m) procura saída.
+const BURIED_CHECK := 0.5
+const BURIED_REACH := 14.0
+var _buried_timer := 0.0
+var _buried_count := 0
+
+
+## Rede de segurança: com o meio do corpo dentro de algo maciço por duas checagens seguidas (save antigo
+## dentro de prédio, peça que nasceu em cima dele), vai para o lugar livre mais perto.
+func unbury(delta: float) -> void:
+	_buried_timer -= delta
+	if _buried_timer > 0.0:
+		return
+	_buried_timer = BURIED_CHECK
+	_buried_count = _buried_count + 1 if _under_ground() or _inside_solid() else 0
+	if _buried_count < 2:
+		return
+	_buried_count = 0
+	var spot := _free_spot()
+	if spot != Vector3.INF:
+		p.teleport_to(spot)
+
+
+## Embaixo do relevo do mapa de fora (algo grande empurrou o corpo para baixo)?
+func _under_ground() -> bool:
+	var streamer := WorldStreamer.of(p)
+	var at := p.global_position
+	return streamer != null and streamer.world_map.interior_at(at).is_empty() and at.y < TerrainShape.height(at.x, at.z) - 0.8
+
+
+func _inside_solid() -> bool:
+	var space := p.get_world_3d().direct_space_state
+	var query := PhysicsPointQueryParameters3D.new()
+	query.collision_mask = GameConfig.LAYER_SOLID
+	query.exclude = [p.get_rid()]
+	for height: float in [0.7, 1.3]:
+		query.position = p.global_position + Vector3.UP * height
+		if space.intersect_point(query, 1).is_empty():
+			return false
+	return true
+
+
+func _free_spot() -> Vector3:
+	var space := p.get_world_3d().direct_space_state
+	var feet := p.global_position
+	if _under_ground():
+		feet.y = TerrainShape.height(feet.x, feet.z)
+	var reach := 0.5
+	while reach <= BURIED_REACH:
+		for i in 16:
+			var at := feet + Vector3.FORWARD.rotated(Vector3.UP, i * TAU / 16.0) * reach
+			var ground := LedgeFinder.surface_below(space, at, feet.y + 3.0, feet.y - 15.0, GameConfig.LAYER_SOLID, [p.get_rid()])
+			if ground != Vector3.INF and LedgeFinder.room(space, ground, GameConfig.PLAYER_RADIUS, GameConfig.PLAYER_HEIGHT, _profile.room_lift, GameConfig.LAYER_SOLID, [p.get_rid()]):
+				return ground + Vector3.UP * 0.05
+		reach += 0.5
+	return Vector3.INF
 
 
 ## Movimento em andamento (para testes e para a rede saber o que toca).
@@ -94,6 +153,10 @@ func try_descend(dir: Vector3) -> bool:
 	# Piso ainda no mesmo nível logo à frente: não é beira (um raio só, quase todo quadro).
 	if _floor_at(space, feet + forward * reach, feet.y) != Vector3.INF:
 		return false
+	# Escada: desce pisando nos degraus.
+	var steps := PhysicsRayQueryParameters3D.create(feet + forward * reach + Vector3.UP * 0.3, feet + forward * reach + Vector3.DOWN * 1.5, GameConfig.LAYER_STAIRS)
+	if not space.intersect_ray(steps).is_empty():
+		return false
 	# A beira: o último ponto antes de o piso sumir (descer mais que um degrau).
 	var edge := feet
 	var at := EDGE_STEP
@@ -131,7 +194,7 @@ func _hang(space: PhysicsDirectSpaceState3D, move: TraversalMove, lip: Vector3, 
 
 ## Piso na altura dos pés (até um degrau de diferença) em `at`, ou Vector3.INF.
 func _floor_at(space: PhysicsDirectSpaceState3D, at: Vector3, feet_y: float) -> Vector3:
-	return LedgeFinder.surface_below(space, at, feet_y + 0.3, feet_y - Player.STEP_HEIGHT, GameConfig.LAYER_SOLID, [p.get_rid()])
+	return LedgeFinder.surface_below(space, at, feet_y + 0.3, feet_y - Player.STEP_HEIGHT, GameConfig.LAYER_SOLID | GameConfig.LAYER_STAIRS, [p.get_rid()])
 
 
 ## Chão embaixo de `over` (na altura dos pés) se o corpo inteiro chega até lá: sai na horizontal
@@ -179,7 +242,27 @@ func _clip_of(move: TraversalMove) -> MoveClip:
 	return MoveClip.of(p._animator.animation(move.action), skeleton, hero.affine_inverse() * body)
 
 
+## Segunda metade do movimento em andamento: [ficha, para onde olha, alvos] (vazio = não tem).
+var _next: Array = []
+
+
 func _begin(move: TraversalMove, facing: Vector3, targets: Dictionary) -> bool:
+	_next = []
+	if move.pull:
+		# Dois tempos: puxa o corpo até em cima dos braços e, sem soltar a quina, passa por cima.
+		var pull := move.pull.duplicate() as TraversalMove
+		pull.start_at = move.pull_from
+		pull.rate = move.pull_rate
+		_next = [move, facing, targets]
+		var above := targets.duplicate()
+		above.stand = (targets.lip as Vector3) + facing * 0.35
+		_run(pull, facing, above)
+		_runner.stop_at = move.pull_to
+		return true
+	return _run(move, facing, targets)
+
+
+func _run(move: TraversalMove, facing: Vector3, targets: Dictionary) -> bool:
 	var clip := _clip_of(move)
 	_end_settle()
 	_runner = MoveRunner.new()
@@ -194,6 +277,11 @@ func _begin(move: TraversalMove, facing: Vector3, targets: Dictionary) -> bool:
 func update_climb(delta: float) -> void:
 	p._state_timer += delta
 	if _runner == null or _runner.update(delta):
+		if _runner and not _next.is_empty():
+			var second := _next
+			_next = []
+			_run(second[0], second[1], second[2])
+			return
 		p.state = Player.State.NORMAL
 		p.velocity = Vector3.ZERO
 		if _runner and _runner.move.kind == "hang":

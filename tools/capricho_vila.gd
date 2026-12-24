@@ -16,7 +16,7 @@ const PACK_MODELS := {
 }
 ## [nome, peça (arquivo em world/prefabs ou id de modelo do pack), posição, giro (graus), campos]
 const PIECES := [
-	["Toldo_Bar", "toldo", Vector3(50, 2.3, 17.67), 0.0, {"color_a": Color(0.32, 0.14, 0.13), "color_b": Color(0.55, 0.52, 0.45)}],
+	["Toldo_Bar", "toldo", Vector3(50, 2.85, 17.67), 0.0, {"color_a": Color(0.32, 0.14, 0.13), "color_b": Color(0.55, 0.52, 0.45)}],
 	["Mesa_Bar_1", "mesa_de_bar", Vector3(47.0, 0, 21.8), 17.0, {}],
 	["Mesa_Bar_2", "mesa_de_bar", Vector3(53.2, 0, 22.4), -23.0, {}],
 	["Caixotes_Bar", "caixotes", Vector3(54.0, 0, 18.05), 0.0, {}],

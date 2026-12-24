@@ -28,7 +28,12 @@ const LOOK_FROM := 3.2
 
 var _alive: Array[Enemy] = []
 var _respawns: Array[float] = []
-var _started := false
+## De quantos em quantos quadros nasce uma, no mundo todo (várias de uma vez engasgam o jogo).
+const BIRTH_GAP := 3
+## Quantas ainda faltam nascer.
+var _owed := -1
+var _born := false
+static var _last_birth := -BIRTH_GAP
 var _nap_check := randf() * NAP_CHECK_TIME
 
 
@@ -36,10 +41,17 @@ func _physics_process(delta: float) -> void:
 	if not multiplayer.is_server():
 		return
 	_alive = _alive.filter(func(e: Enemy) -> bool: return is_instance_valid(e) and e.is_targetable())
-	if not _started:
-		_started = true
-		for i in count:
-			_spawn()
+	if _owed < 0:
+		_owed = count
+	if _owed > 0:
+		if not _born and not _player_near(GameConfig.CREATURE_SPAWN_AT):
+			return
+		_born = true
+		if DisplayServer.get_name() != "headless" and Engine.get_process_frames() < _last_birth + BIRTH_GAP:
+			return
+		_last_birth = Engine.get_process_frames()
+		_owed -= 1
+		_spawn()
 		return
 	_nap_check -= delta
 	if _nap_check <= 0.0:
@@ -50,6 +62,11 @@ func _physics_process(delta: float) -> void:
 		if _respawns[i] <= 0.0:
 			_respawns.remove_at(i)
 			_spawn()
+
+
+func _player_near(reach: float) -> bool:
+	return get_tree().get_nodes_in_group("players").any(func(player: Node3D) -> bool:
+		return player.global_position.distance_to(global_position) < reach)
 
 
 ## Longe de todo jogador, a criatura quieta dorme: com dezenas no mapa, é o maior custo do quadro.
@@ -85,6 +102,8 @@ func _spawn() -> void:
 	})
 	enemy.died.connect(func(_e: Enemy) -> void: _respawns.append(respawn_time))
 	_alive.append(enemy)
+	if not _player_near(GameConfig.CREATURE_WAKE_AT):
+		enemy.set_asleep(true)
 
 
 ## Lugar em volta do ponto que não fica dentro de carro, parede ou entulho. Se nada servir, abre

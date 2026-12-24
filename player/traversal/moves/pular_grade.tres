@@ -1,0 +1,25 @@
+[gd_resource type="Resource" format=3]
+
+[ext_resource type="Script" path="res://player/traversal/traversal_move.gd" id="1_mv"]
+[ext_resource type="Resource" path="res://player/traversal/moves/subir_alto.tres" id="2_up"]
+
+[resource]
+script = ExtResource("1_mv")
+id = "pular_grade"
+kind = "over"
+action = "vault"
+min_height = 1.5
+max_height = 2.35
+start_at = 0.18
+contact_at = 0.18
+hands_off_at = 0.45
+land_at = 0.62
+release_at = 0.68
+rate = 0.7
+blend_in = 0.22
+blend_out = 0.25
+pull = ExtResource("2_up")
+pull_from = 0.3
+pull_to = 2.0
+pull_rate = 1.8
+notes = "Grade e muro fino de até 2,3 m: agarra o topo e se puxa (Pulling Up To Ledge, 0,3 a 2,0 s), depois as pernas passam de lado por cima (SafetyVault) e o corpo cai do outro lado."

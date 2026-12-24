@@ -1402,7 +1402,7 @@ shop_items = PackedStringArray("sword", "axe", "bow", "longbow", "leather_hood",
 [node name="Neon" type="Node3D" parent="." unique_id=614537992]
 
 [node name="Letreiro_Bar" parent="Neon" unique_id=1232716209 instance=ExtResource("22_1j7j7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 2.75, 17.85)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 3.4, 17.85)
 icon = "copo"
 flicker = true
 
@@ -1439,7 +1439,7 @@ transform = Transform3D(0.42, 0, 0, 0, 0.42, 0, 0, 0, 0.42, 11.8, 0, 18.6)
 transform = Transform3D(0.42, 0, 0, 0, 0.42, 0, 0, 0, 0.42, 16.2, 0, 18.6)
 
 [node name="Toldo_Bar" parent="Capricho" unique_id=1130112639 instance=ExtResource("24_cnhu1")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 2.3, 17.67)
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 50, 2.85, 17.67)
 color_a = Color(0.32, 0.14, 0.13, 1)
 
 [node name="Caminho_Lab4" type="Node3D" parent="." unique_id=90250124]

@@ -1,6 +1,7 @@
 extends SceneTree
 ## Travessia e criaturas longe: passa por cima da caçamba e da mureta e fica do outro lado (sem ser
-## empurrado de volta), sobe no que é largo, e criatura distante dorme e acorda.
+## empurrado de volta), sobe no que é largo, pula a grade alta, sobe e desce escada com um pé por degrau,
+## sai de dentro de prédio, e criatura distante dorme e acorda.
 ## godot --headless --fixed-fps 60 --path . -s tests/movement_test.gd
 
 const PLACE := Vector3(30, 0, 40)
@@ -11,6 +12,7 @@ const CASES := [
 	["pickup", Vector3(-1.75, 0, -1.5), "passar_por_cima"],
 	["mureta", Vector3(0, 0, 0.7), "passar_por_cima"],
 	["muro", Vector3(0, 0, 2.6), "subir_baixo"],
+	["grade", Vector3(0, 0, 0.7), "subir_alto"],
 ]
 
 var _failed := false
@@ -45,16 +47,17 @@ func _run() -> void:
 		var began: bool = traversal.call("try_mantle")
 		var move: Resource = traversal.call("current_move")
 		_check(began and move and move.get("id") == case[2], "%s: %s (veio %s)" % [label, case[2], move.get("id") if move else "nada"])
-		await _frames(110)
+		await _frames(150 if case[0] == "grade" else 110)
 		var at := hero.global_position - PLACE
 		if case[0] == "pickup":
 			_check(absf(at.y - ground - 0.72) < 0.08 and absf(at.x) < 0.9 and at.z > -2.45 and at.z < -0.6, "%s: fica dentro da caçamba %s" % [label, at])
-		elif case[0] == "mureta":
+		elif case[0] in ["mureta", "grade"]:
 			_check(absf(at.y - ground) < 0.1 and at.z < -0.4, "%s: chega do outro lado %s" % [label, at])
 		else:
 			_check(absf(at.y - ground - 1.2) < 0.1, "%s: fica em cima %s" % [label, at])
 		piece.queue_free()
 		await _frames(3)
+	await _house(hero, ground)
 	await _naps(hero)
 	print("MOVIMENTO: %s" % ("FALHOU" if _failed else "OK"))
 	quit(1 if _failed else 0)
@@ -81,6 +84,67 @@ func _naps(hero: Node3D) -> void:
 	_check(is_instance_valid(one) and one.get("asleep") == false and one.can_process(), "criatura acorda quando o herói chega a 30 m")
 
 
+## Casa de tijolo: escada de fora (sobe e desce andando) e o miolo maciço (ninguém fica lá dentro).
+func _house(hero: Node3D, ground: float) -> void:
+	var house := (load("res://world/prefabs/cidade/casa_laranja_1.tscn") as PackedScene).instantiate() as Node3D
+	current_scene.add_child(house)
+	var place := PLACE + Vector3(0, ground, -6)
+	house.global_position = place
+	var foot := (house.get_node("Escada1") as Node3D).global_position
+	hero.call("teleport_to", foot + Vector3(0, 0.1, 1.2))
+	hero.set("_facing", Vector3.FORWARD)
+	await _frames(20)
+	var slip := await _walk(hero, Vector3.FORWARD, func() -> bool: return hero.global_position.z < foot.z - 3.6)
+	_check(absf(hero.global_position.y - foot.y - 3.04) < 0.1, "escada: chega no patamar (y %.2f)" % (hero.global_position.y - foot.y))
+	_check(slip.x >= 5.0 and slip.y < 0.12, "subindo: %d passos, pé escorrega %.0f cm" % [slip.x, slip.y * 100.0])
+	slip = await _walk(hero, Vector3.BACK, func() -> bool: return hero.global_position.z > foot.z + 0.9)
+	_check(absf(hero.global_position.y - foot.y) < 0.1, "escada: volta ao chão (y %.2f)" % (hero.global_position.y - foot.y))
+	_check(slip.x >= 5.0 and slip.y < 0.12, "descendo: %d passos, pé escorrega %.0f cm" % [slip.x, slip.y * 100.0])
+	hero.call("teleport_to", place + Vector3.UP * 0.2)
+	await _frames(120)
+	_check(not hero.get("_traversal").call("_inside_solid"), "herói posto dentro da casa sai sozinho (%s)" % (hero.global_position - place))
+	house.queue_free()
+
+
+## Anda para `way` até `arrived`. Devolve (passos dados na escada, maior escorregão de um pé pisando).
+func _walk(hero: Node3D, way: Vector3, arrived: Callable) -> Vector2:
+	var feel: Node = hero.get("_animator").get("_feel")
+	var last := {}
+	var result := Vector2.ZERO
+	for i in 420:
+		if arrived.call():
+			break
+		var camera := root.get_camera_3d()
+		var ahead := Combat.flat(-camera.global_basis.z).normalized()
+		var side := Combat.flat(camera.global_basis.x).normalized()
+		_key(KEY_W, way.dot(ahead) > 0.38)
+		_key(KEY_S, way.dot(ahead) < -0.38)
+		_key(KEY_D, way.dot(side) > 0.38)
+		_key(KEY_A, way.dot(side) < -0.38)
+		await process_frame
+		var treads: Dictionary = feel.get("_treads")
+		for foot: String in treads:
+			var at: Vector3 = feel.get("_ankles")[foot]
+			var down: bool = treads[foot].down
+			if down and last.get(foot, [false])[0]:
+				result.y = maxf(result.y, at.distance_to(last[foot][1]))
+			elif down:
+				result.x += 1.0
+			last[foot] = [down, at]
+	for code: Key in [KEY_W, KEY_A, KEY_S, KEY_D]:
+		_key(code, false)
+	await _frames(20)
+	return result
+
+
+func _key(code: Key, down: bool) -> void:
+	var event := InputEventKey.new()
+	event.physical_keycode = code
+	event.keycode = code
+	event.pressed = down
+	Input.parse_input_event(event)
+
+
 func _place(what: String, ground: float) -> Node3D:
 	var node: Node3D
 	if what == "pickup":
@@ -90,9 +154,10 @@ func _place(what: String, ground: float) -> Node3D:
 		(node as StaticBody3D).collision_layer = GameConfig.LAYER_SOLID
 		var shape := CollisionShape3D.new()
 		var box := BoxShape3D.new()
-		box.size = Vector3(4, 1.2, 0.2 if what == "mureta" else 4.0)
+		var tall := 2.05 if what == "grade" else 1.2
+		box.size = Vector3(4, tall, {"mureta": 0.2, "grade": 0.08}.get(what, 4.0))
 		shape.shape = box
-		shape.position.y = 0.6
+		shape.position.y = tall * 0.5
 		node.add_child(shape)
 	current_scene.add_child(node)
 	node.global_position = PLACE + Vector3.UP * ground

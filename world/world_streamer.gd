@@ -33,6 +33,26 @@ const EDGE_WALL_HEIGHT := 6.0
 var _threaded := DisplayServer.get_name() != "headless"
 var _loaded := {}   # chave -> Node3D
 var _loading := {}  # chave -> caminho sendo carregado em segundo plano
+var _ground_tasks := {}  # chave -> conta do relevo rodando em outra thread
+## Bloco sendo montado aos poucos: {key, chunk, stage, nodes, next, job}. Um por vez; os outros já
+## postos no mundo esperam em `_queue`.
+var _build := {}
+var _queue: Array[Dictionary] = []
+## Blocos saindo: as peças vão embora aos poucos.
+var _dying: Array[Node3D] = []
+var _last_frame := -1
+
+## Tempo (ms) por quadro para montar bloco: jogando, e com a tela de carregamento na frente.
+const BUILD_MS := 3.5
+const BUILD_MS_LOADING := 40.0
+## Peças apagadas por quadro num bloco que sai.
+const FREE_PER_FRAME := 10
+## Jogador a menos disto (m) da borda de um bloco já lido: ele entra no mundo antes de enfeitar os outros.
+const HURRY_AT := 24.0
+const LoadingScreen := preload("res://ui/loading_screen.gd")
+
+## O que cada etapa levou (ms), para o banco de medida (tools/bench/travada.gd); null = desligado.
+var work_log: Variant = null
 
 
 static func of(node: Node) -> WorldStreamer:
@@ -41,6 +61,11 @@ static func of(node: Node) -> WorldStreamer:
 
 ## Saindo do mundo: espera as malhas simplificadas que ainda estão sendo feitas na thread.
 func _exit_tree() -> void:
+	if _build.has("job"):
+		_build.job.cancelled = true
+	for task: int in _ground_tasks.values():
+		WorkerThreadPool.wait_for_task_completion(task)
+	_ground_tasks.clear()
 	StaticBatcher.wait_lods()
 
 
@@ -158,23 +183,78 @@ func _request(key: String) -> void:
 		return
 	if _threaded:
 		ResourceLoader.load_threaded_request(path)
+		if not key.begins_with("i:"):
+			_ground_tasks[key] = TerrainShape.prepare(_path_and_origin(key)[1])
 	_loading[key] = path
 
 
+## Ainda tem bloco chegando ou sendo montado (a tela de carregamento espera).
+func is_busy() -> bool:
+	return not _loading.is_empty() or not _build.is_empty() or not _queue.is_empty()
+
+
+## A conta do relevo deste bloco já terminou? `wait` = espera por ela.
+func _ground_ready(key: String, wait: bool) -> bool:
+	if not _ground_tasks.has(key):
+		return true
+	if not wait and not WorkerThreadPool.is_task_completed(_ground_tasks[key]):
+		return false
+	WorkerThreadPool.wait_for_task_completion(_ground_tasks[key])
+	_ground_tasks.erase(key)
+	return true
+
+
 func _finish_loads() -> void:
-	for key: String in _loading.keys():
-		if not _threaded:
+	if not _threaded:
+		for key: String in _loading.keys():
 			_load_sync(key)
 			return
+		return
+	# Uma fatia por quadro desenhado (com o jogo lento, a física roda várias vezes no mesmo quadro).
+	if Engine.get_process_frames() == _last_frame:
+		return
+	_last_frame = Engine.get_process_frames()
+	_next_build()
+	var ready_key := _nearest_ready()
+	# Alguém chegando na borda de um bloco que ainda não está no mundo: ele passa na frente.
+	if not _build.is_empty() and (ready_key.is_empty() or _edge_distance(ready_key) > HURRY_AT):
+		_advance(Time.get_ticks_usec() + int((BUILD_MS_LOADING if LoadingScreen.is_active() else BUILD_MS) * 1000.0))
+		return
+	if not ready_key.is_empty():
+		_place(ready_key, ResourceLoader.load_threaded_get(_loading[ready_key]))
+		_loading.erase(ready_key)
+		return
+	# Sem bloco para montar agora: aproveita para apagar os que saíram.
+	if not _dying.is_empty():
+		_free_some()
+
+
+## O bloco já lido do disco que está mais perto de um jogador ("" = nenhum pronto).
+func _nearest_ready() -> String:
+	var best := ""
+	for key: String in _loading.keys():
 		var status := ResourceLoader.load_threaded_get_status(_loading[key])
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
-			_spawn(key, ResourceLoader.load_threaded_get(_loading[key]))
-			_loading.erase(key)
+			if _ground_ready(key, false) and (best.is_empty() or _edge_distance(key) < _edge_distance(best)):
+				best = key
 		elif status == ResourceLoader.THREAD_LOAD_FAILED or status == ResourceLoader.THREAD_LOAD_INVALID_RESOURCE:
 			push_error("Bloco do mundo não carregou: %s" % _loading[key])
 			_loading.erase(key)
+	return best
 
 
+## Distância (m) do jogador mais próximo até a borda do bloco.
+func _edge_distance(key: String) -> float:
+	var origin: Vector3 = _path_and_origin(key)[1]
+	var area := Rect2(origin.x, origin.z, world_map.chunk_size, world_map.chunk_size)
+	var nearest := INF
+	for anchor in _anchors():
+		var at := Vector2(anchor.x, anchor.z)
+		nearest = minf(nearest, at.distance_to(at.clamp(area.position, area.end)))
+	return nearest
+
+
+## Bloco na hora: o primeiro, o destino de um teleporte e tudo quando não há tela.
 func _load_sync(key: String) -> void:
 	if _loaded.has(key):
 		return
@@ -183,6 +263,7 @@ func _load_sync(key: String) -> void:
 		return
 	if _loading.has(key) and _threaded:
 		# Já pedido em segundo plano: espera terminar (load_threaded_get bloqueia até ficar pronto).
+		_ground_ready(key, true)
 		_spawn(key, ResourceLoader.load_threaded_get(_loading[key]))
 		_loading.erase(key)
 	else:
@@ -191,25 +272,104 @@ func _load_sync(key: String) -> void:
 
 
 func _spawn(key: String, scene: PackedScene) -> void:
+	_place(key, scene)
+	# Jogando, só o que precisa para pisar nele; o enfeite e a junção vêm nas fatias, como nos outros.
+	if not _threaded or LoadingScreen.is_active():
+		_finish_build()
+
+
+## Termina já o bloco que está sendo montado.
+func _finish_build() -> void:
+	_next_build()
+	while not _build.is_empty():
+		if _build.stage == 3 and _build.has("job"):
+			_build.job.run_now()
+		_advance(9223372036854775807)
+		_next_build()
+
+
+## Põe o bloco no mundo (chão, paredes e gente): daqui já dá para pisar nele. O resto (enfeite e
+## junção das malhas) vem nas fatias de `_advance`.
+func _place(key: String, scene: PackedScene) -> void:
 	if scene == null or _loaded.has(key):
 		return
+	# Voltou antes de acabar de sair: o antigo vai embora agora (não pode haver dois do mesmo baú).
+	for old: Node3D in _dying.duplicate():
+		if old.position.is_equal_approx(_path_and_origin(key)[1]):
+			_dying.erase(old)
+			old.queue_free()
+	var start := Time.get_ticks_usec()
 	var chunk := scene.instantiate() as Node3D
 	chunk.name = "Chunk_" + key.replace(",", "_").replace(":", "_")
 	# Posição antes de entrar na cena: o que nasce no bloco já nasce no lugar certo.
 	chunk.position = _path_and_origin(key)[1]
 	# Relevo do chão e peças descidas até ele (antes das edições do mundo, que já vêm na altura certa).
+	FadeOccluder.equip(chunk)
+	_log("instanciar", start)
+	start = Time.get_ticks_usec()
 	TerrainShape.shape_chunk(chunk)
+	_log("relevo", start)
+	start = Time.get_ticks_usec()
 	if not key.begins_with("i:"):
 		_add_edge_walls(chunk, key)
 	add_child(chunk)
 	_loaded[key] = chunk
+	_log("entrar na cena", start)
 	for entry: Dictionary in NetService.edits_for(key):
 		WorldEdits.spawn(chunk, entry)
-	bake_navigation(chunk)
-	Dresser.dress(chunk)
-	if batch_static:
-		StaticBatcher.batch(chunk, reaction_targets())
-	chunk_loaded.emit(key)
+	_queue.append({"key": key, "chunk": chunk, "stage": 0, "nodes": [], "next": 0})
+	_next_build()
+
+
+func _next_build() -> void:
+	while _build.is_empty() and not _queue.is_empty():
+		var waiting: Dictionary = _queue.pop_front()
+		if is_instance_valid(waiting.chunk) and _loaded.get(waiting.key) == waiting.chunk:
+			_build = waiting
+
+
+## Continua a montagem do bloco até o relógio `until`: navegação, enfeite e junção das malhas.
+func _advance(until: int) -> void:
+	var chunk := _build.chunk as Node3D
+	while not _build.is_empty():
+		var start := Time.get_ticks_usec()
+		var stage: int = _build.stage
+		match stage:
+			0:
+				bake_navigation(chunk)
+				_build.stage = 1
+			1:
+				_build.nodes = chunk.find_children("*", "Node3D", true, false)
+				_build.stage = 2
+			2:
+				while _build.next < _build.nodes.size() and Time.get_ticks_usec() < until:
+					var node: Variant = _build.nodes[_build.next]
+					_build.next += 1
+					if is_instance_valid(node):
+						Dresser.dress_node(node)
+				if _build.next >= _build.nodes.size():
+					_build.nodes = []
+					_build.stage = 3
+			3:
+				if batch_static and not _build.has("job"):
+					_build.job = StaticBatcher.job(chunk, reaction_targets())
+				if not batch_static or chunk.has_meta(StaticBatcher.META) or _build.job.work(until):
+					var key: String = _build.key
+					_build = {}
+					chunk_loaded.emit(key)
+				elif until != 9223372036854775807:
+					_log("etapa 3", start)
+					return
+				else:
+					_build.job.run_now()
+		_log("etapa %d" % stage, start)
+		if Time.get_ticks_usec() >= until:
+			return
+
+
+func _log(title: String, start: int) -> void:
+	if work_log is Array:
+		(work_log as Array).append([Engine.get_process_frames(), title, (Time.get_ticks_usec() - start) / 1000.0])
 
 
 ## Junta a decoração parada dos blocos em poucas malhas (StaticBatcher). O editor de mapa do
@@ -219,6 +379,7 @@ var batch_static := true
 
 func set_batching(enabled: bool) -> void:
 	batch_static = enabled
+	_finish_build()
 	for chunk in _loaded.values():
 		if not is_instance_valid(chunk):
 			continue
@@ -366,6 +527,40 @@ func scene_path_of(key: String) -> String:
 
 func _unload(key: String) -> void:
 	var chunk: Node3D = _loaded[key]
+	if _build.get("key", "") == key:
+		if _build.has("job"):
+			_build.job.cancelled = true
+		_build = {}
 	_loaded.erase(key)
-	chunk.queue_free()
+	if _threaded:
+		chunk.name = "Saindo_" + chunk.name
+		chunk.visible = false
+		chunk.process_mode = Node.PROCESS_MODE_DISABLED
+		_dying.append(chunk)
+	else:
+		chunk.queue_free()
 	chunk_unloaded.emit(key)
+
+
+## Apaga umas peças do bloco que está saindo (o bloco inteiro de uma vez engasga).
+func _free_some() -> void:
+	var start := Time.get_ticks_usec()
+	var chunk: Node3D = _dying[0]
+	var left := FREE_PER_FRAME
+	var parents: Array[Node] = [chunk]
+	for child in chunk.get_children():
+		parents.append(child)
+		if child.name == "Navigation":
+			parents.append_array(child.get_children())
+	for i in range(parents.size() - 1, -1, -1):
+		for piece in parents[i].get_children():
+			if left <= 0:
+				_log("apagar", start)
+				return
+			if parents.has(piece):
+				continue
+			piece.queue_free()
+			left -= 1
+	_dying.pop_front()
+	chunk.queue_free()
+	_log("apagar", start)
