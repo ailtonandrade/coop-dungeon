@@ -4,7 +4,9 @@ extends Node3D
 ## - Com `zone` (casas): enquanto um jogador desta tela está dentro da zona, some até
 ##   `inside_fade` (telhado some de vez; paredes da frente ficam translúcidas para a porta
 ##   continuar à vista).
-## - Sempre: se fica entre a câmera e um jogador desta tela, fica transparente.
+## - Construção (com `zone`, ou peça grande do mapa): de fora continua inteira, para ninguém ver o que tem
+##   dentro. Quem mostra o herói atrás dela é o CameraOcclusion.
+## - O resto (árvore, parede da base): entre a câmera e um jogador desta tela, fica transparente.
 ## Quem decide é o CameraOcclusion (da câmera); aqui só fica a transição suave.
 ## Para a câmera "ver" o que tapa, as peças precisam de colisão (ou na camada LAYER_OCCLUDER).
 ##
@@ -26,6 +28,11 @@ var _meshes: Array[GeometryInstance3D] = []
 var _materials: Array[BaseMaterial3D] = []
 var _by_surface := {}
 
+
+## Peça grande do mapa que ganhou a transparência sozinha (`equip`), e se é oca (dá para entrar).
+var _building := false
+var _hollow := false
+var _bounds := AABB()
 
 ## Peça a partir deste tamanho (m, altura e largura) esconde uma pessoa: ganha a transparência sozinha.
 const HIDES_HEIGHT := 2.3
@@ -53,7 +60,7 @@ static func equip(chunk: Node3D) -> void:
 			node = node.get_parent()
 		if piece and piece.get_script() == null and _hides_someone(piece):
 			piece.set_script(load("res://world/fade_occluder.gd"))
-			(piece as FadeOccluder).see_through = BUILDING_SEE_THROUGH
+			(piece as FadeOccluder)._be_building()
 
 
 static func _hides_someone(piece: Node3D) -> bool:
@@ -108,6 +115,41 @@ func replace_meshes(old: Array, new_root: Node) -> void:
 		_meshes.erase(mesh)
 	for node in new_root.find_children("*", "GeometryInstance3D", true, false):
 		_meshes.append(node as GeometryInstance3D)
+
+
+func _be_building() -> void:
+	_building = true
+	inside_fade = BUILDING_SEE_THROUGH
+	# Oca: a colisão é a própria malha e ninguém encheu por dentro (tools/escultor/miolo.gd).
+	var shapes := find_children("*", "CollisionShape3D", true, false)
+	_hollow = shapes.size() > 0 and shapes.all(func(node: CollisionShape3D) -> bool: return node.shape is ConcavePolygonShape3D)
+	if _hollow:
+		for node: CollisionShape3D in shapes:
+			var box := node.transform * node.shape.get_debug_mesh().get_aabb()
+			_bounds = box if _bounds.size == Vector3.ZERO else _bounds.merge(box)
+		_bounds = _bounds.grow(-0.3)
+
+
+## Alguém neste ponto está dentro dela?
+func encloses(world_position: Vector3) -> bool:
+	if has_zone():
+		return zone_contains(world_position)
+	return _hollow and _bounds.has_point(global_transform.affine_inverse() * (world_position + Vector3.UP * 0.5))
+
+
+## A câmera entrou nela (prédio alto e oco)? Aí a laje de perto encheria a tela.
+func swallows(camera_position: Vector3) -> bool:
+	return _hollow and _bounds.grow(0.6).has_point(global_transform.affine_inverse() * camera_position)
+
+
+## Quanto está sumida agora (0 = inteira).
+func faded() -> float:
+	return _current
+
+
+## De fora, continua inteira na frente de quem está atrás?
+func stays_solid() -> bool:
+	return _building or has_zone()
 
 
 func has_zone() -> bool:

@@ -60,9 +60,17 @@ func _process(_delta: float) -> bool:
 			_teleport_group(Vector3(32, 0, 38))
 		SECOND + 60:
 			_check(_house("LojaCofre").target == 0.0, "saiu da casa: telhado volta")
+			_teleport_group(Vector3(13, 0, 9.3))
+		SECOND + 70:
+			# Atrás da casa: ela continua inteira (não se vê o que tem dentro) e só o corpo aparece através.
+			var shop := current_scene.find_child("LojaCofre", true, false)
+			_check(_house("LojaCofre").target == 0.0 and shop.get_node("Frente").target == 0.0, "atrás da casa: ela continua inteira")
+			var seen := _players().filter(func(p: Node) -> bool:
+				return p.get_node("Model").find_children("*", "MeshInstance3D", true, false).any(func(m: MeshInstance3D) -> bool: return m.material_overlay is ShaderMaterial))
+			_check(not seen.is_empty(), "atrás da casa: o herói aparece através dela (%d)" % seen.size())
 			# Caindo em cima da casa: o telhado segura (não se entra pelo telhado).
 			_teleport_group(Vector3(14, 6, 15.5))
-		SECOND + 85:
+		SECOND + 95:
 			var p0 := _player(0)
 			_check(p0.global_position.y > 3.5 and p0.is_on_floor(), "em cima da casa: fica no telhado (y %.2f)" % p0.global_position.y)
 			# Câmera estilo GTA (só com um na tela) dentro da casa: nada some nem fica translúcido.
@@ -73,7 +81,7 @@ func _process(_delta: float) -> bool:
 					input.leave(slot)
 			root.get_node("Settings").camera_mode = "behind"
 			_teleport_group(Vector3(14, 0, 15.5))
-		SECOND + 110:
+		SECOND + 118:
 			_check(get_first_node_in_group("shared_camera").is_behind(), "câmera GTA com um jogador só")
 			var house := current_scene.find_child("LojaCofre", true, false)
 			_check(_house("LojaCofre").target == 0.0, "câmera GTA dentro da casa: telhado não some")
