@@ -2,8 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://world/textures/ground_57595c_6b6e6e.res" id="1_pdnfx"]
 [ext_resource type="Script" path="res://world/fade_occluder.gd" id="2_pdnfx"]
-[ext_resource type="PackedScene" path="res://assets/props/Chest.glb" id="3_hteki"]
-[ext_resource type="PackedScene" path="res://assets/props/Wheels_Stack.glb" id="4_xfwpa"]
+[ext_resource type="PackedScene" path="res://assets/proprios/bau_verde.tscn" id="3_hteki"]
+[ext_resource type="PackedScene" path="res://assets/proprios/pilha_de_pneus.tscn" id="4_xfwpa"]
 [ext_resource type="Script" path="res://world/creature_spawner.gd" id="5_6y8gx"]
 [ext_resource type="MeshLibrary" path="res://world/tiles/tiles.meshlib" id="5_pdnfx"]
 [ext_resource type="PackedScene" path="res://world/prefabs/zombie/street_straight.tscn" id="6_mibv2"]

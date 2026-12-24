@@ -2,8 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://world/textures/ground_57595c_6b6e6e.res" id="1_t5odq"]
 [ext_resource type="Script" path="res://world/fade_occluder.gd" id="2_t5odq"]
-[ext_resource type="PackedScene" path="res://assets/props/Chest.glb" id="3_3x1iv"]
-[ext_resource type="PackedScene" path="res://assets/props/CinderBlock.glb" id="4_qyhdd"]
+[ext_resource type="PackedScene" path="res://assets/proprios/bau_verde.tscn" id="3_3x1iv"]
+[ext_resource type="PackedScene" path="res://assets/proprios/bloco.tscn" id="4_qyhdd"]
 [ext_resource type="MeshLibrary" path="res://world/tiles/tiles.meshlib" id="5_t5odq"]
 [ext_resource type="Script" path="res://world/creature_spawner.gd" id="5_wvlvt"]
 [ext_resource type="PackedScene" path="res://world/prefabs/conteiner_de_saque.tscn" id="6_rqvle"]
@@ -598,13 +598,13 @@ transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 36, 
 transform = Transform3D(0.13613658, 0, 0.99069005, 0, 1, 0, -0.99069005, 0, 0.13613658, 15.811409, 0, 11.6595745)
 
 [node name="VehicleSports_108" parent="Navigation/Cenario" unique_id=1010498760 instance=ExtResource("19_l5b4e")]
-transform = Transform3D(-0.17736271, 0, 0.9841456, 0, 1, 0, -0.9841456, 0, -0.17736271, 15.67981, 1.715548, 11.648348)
+transform = Transform3D(0.732916, 0, -0.68032, 0, 1, 0, 0.68032, 0, 0.732916, 27.94, 0, 31.75)
 
 [node name="VehicleSports_109" parent="Navigation/Cenario" unique_id=537774642 instance=ExtResource("19_l5b4e")]
 transform = Transform3D(0.0018931179, 0, 0.9999982, 0, 1, 0, -0.9999982, 0, 0.0018931179, 23.067146, 0, 11.696302)
 
 [node name="VehicleSports_110" parent="Navigation/Cenario" unique_id=935495276 instance=ExtResource("19_l5b4e")]
-transform = Transform3D(0.2019121, 0, 0.9794037, 0, 1, 0, -0.9794037, 0, 0.2019121, 22.553703, 1.715548, 11.672075)
+transform = Transform3D(-0.994877, 0, -0.101097, 0, 1, 0, 0.101097, 0, -0.994877, 58.22, 0, 17.96)
 
 [node name="CarroQuebrado_111" parent="Navigation/Cenario" unique_id=1842033940 instance=ExtResource("20_ogseu")]
 transform = Transform3D(0.15386872, 0, 0.9880913, 0, 1, 0, -0.9880913, 0, 0.15386872, 35.716675, 0, 12.069057)
@@ -613,7 +613,7 @@ transform = Transform3D(0.15386872, 0, 0.9880913, 0, 1, 0, -0.9880913, 0, 0.1538
 transform = Transform3D(-0.06273086, 0, 0.9980305, 0, 1, 0, -0.9980305, 0, -0.06273086, 41.739273, 0, 11.755444)
 
 [node name="CarroQuebrado_113" parent="Navigation/Cenario" unique_id=1308040760 instance=ExtResource("20_ogseu")]
-transform = Transform3D(-0.008513034, 0, 0.99996376, 0, 1, 0, -0.99996376, 0, -0.008513034, 41.96488, 1.7005696, 12.201316)
+transform = Transform3D(-0.536438, 0, 0.84394, 0, 1, 0, -0.84394, 0, -0.536438, 27.79, 0, 14.84)
 
 [node name="VehiclePickup_114" parent="Navigation/Cenario" unique_id=1296684330 instance=ExtResource("21_u8wao")]
 transform = Transform3D(0.041768752, 0, 0.9991273, 0, 1, 0, -0.9991273, 0, 0.041768752, 48.05542, 0, 11.80098)
@@ -625,31 +625,31 @@ transform = Transform3D(-0.16489694, 0, 0.9863108, 0, 1, 0, -0.9863108, 0, -0.16
 transform = Transform3D(-0.20695269, 0, 0.97835094, 0, 1, 0, -0.97835094, 0, -0.20695269, 29.08744, 0, 19.182713)
 
 [node name="VehicleTruck_117" parent="Navigation/Cenario" unique_id=1366205513 instance=ExtResource("22_ymja7")]
-transform = Transform3D(0.1052632, 0, 0.9944444, 0, 1, 0, -0.9944444, 0, 0.1052632, 28.936783, 2.6532505, 18.77725)
+transform = Transform3D(0.573039, 0, 0.819528, 0, 1, 0, -0.819528, 0, 0.573039, 57.09, 0, 23.87)
 
 [node name="VehicleSports_118" parent="Navigation/Cenario" unique_id=1165464274 instance=ExtResource("19_l5b4e")]
-transform = Transform3D(-0.02629053, 0, 0.99965435, 0, 1, 0, -0.99965435, 0, -0.02629053, 42.180176, 0, 18.674768)
+transform = Transform3D(-0.144541, 0, 0.989499, 0, 1, 0, -0.989499, 0, -0.144541, 45.20, 0, 22.32)
 
 [node name="VehicleTruck_119" parent="Navigation/Cenario" unique_id=1631518890 instance=ExtResource("22_ymja7")]
-transform = Transform3D(-0.19502497, 0, 0.9807983, 0, 1, 0, -0.9807983, 0, -0.19502497, 41.968163, 1.715548, 19.398508)
+transform = Transform3D(0.726119, 0, -0.687569, 0, 1, 0, 0.687569, 0, 0.726119, 56.58, 0, 30.74)
 
 [node name="VehiclePickup_120" parent="Navigation/Cenario" unique_id=873404680 instance=ExtResource("21_u8wao")]
 transform = Transform3D(0.028015837, 0, 0.9996075, 0, 1, 0, -0.9996075, 0, 0.028015837, 48.678886, 0, 18.6212)
 
 [node name="CarroQuebrado_121" parent="Navigation/Cenario" unique_id=1176589683 instance=ExtResource("20_ogseu")]
-transform = Transform3D(-0.096736, 0, 0.99531007, 0, 1, 0, -0.99531007, 0, -0.096736, 49.06182, 1.7005696, 18.884077)
+transform = Transform3D(-0.776898, 0, -0.629626, 0, 1, 0, 0.629626, 0, -0.776898, 42.34, 0, 31.75)
 
 [node name="VehicleSports_122" parent="Navigation/Cenario" unique_id=1816528891 instance=ExtResource("19_l5b4e")]
 transform = Transform3D(-0.10259632, 0, 0.9947231, 0, 1, 0, -0.9947231, 0, -0.10259632, 16.391205, 0, 26.32691)
 
 [node name="VehiclePickup_123" parent="Navigation/Cenario" unique_id=358795794 instance=ExtResource("21_u8wao")]
-transform = Transform3D(0.13091189, 0, 0.991394, 0, 1, 0, -0.991394, 0, 0.13091189, 16.14495, 1.715548, 25.716238)
+transform = Transform3D(0.194756, 0, -0.980852, 0, 1, 0, 0.980852, 0, 0.194756, 22.47, 0, 21.73)
 
 [node name="CarroQuebrado_124" parent="Navigation/Cenario" unique_id=749564404 instance=ExtResource("20_ogseu")]
 transform = Transform3D(-0.20344143, 0, 0.9790871, 0, 1, 0, -0.9790871, 0, -0.20344143, 22.812874, 0, 25.85568)
 
 [node name="VehicleSports_125" parent="Navigation/Cenario" unique_id=1134933969 instance=ExtResource("19_l5b4e")]
-transform = Transform3D(0.23939385, 0, 0.9709225, 0, 1, 0, -0.9709225, 0, 0.23939385, 23.063004, 1.7005696, 25.859642)
+transform = Transform3D(-0.946495, 0, 0.322718, 0, 1, 0, -0.322718, 0, -0.946495, 23.08, 0, 31.45)
 
 [node name="VehiclePickup_126" parent="Navigation/Cenario" unique_id=1468376063 instance=ExtResource("21_u8wao")]
 transform = Transform3D(-0.1380717, 0, 0.99042225, 0, 1, 0, -0.99042225, 0, -0.1380717, 29.213593, 0, 26.228548)
@@ -658,7 +658,7 @@ transform = Transform3D(-0.1380717, 0, 0.99042225, 0, 1, 0, -0.99042225, 0, -0.1
 transform = Transform3D(0.07912435, 0, 0.99686474, 0, 1, 0, -0.99686474, 0, 0.07912435, 35.20984, 0, 25.88832)
 
 [node name="VehiclePickup_128" parent="Navigation/Cenario" unique_id=1824781253 instance=ExtResource("21_u8wao")]
-transform = Transform3D(-0.02771492, 0, 0.99961585, 0, 1, 0, -0.99961585, 0, -0.02771492, 35.53399, 1.7005696, 26.351416)
+transform = Transform3D(0.114392, 0, -0.993436, 0, 1, 0, 0.993436, 0, 0.114392, 14.64, 0, 15.46)
 
 [node name="CarroQuebrado_129" parent="Navigation/Cenario" unique_id=288384742 instance=ExtResource("20_ogseu")]
 transform = Transform3D(-0.054504596, 0, 0.9985135, 0, 1, 0, -0.9985135, 0, -0.054504596, 42.403366, 0, 26.185892)
@@ -667,7 +667,7 @@ transform = Transform3D(-0.054504596, 0, 0.9985135, 0, 1, 0, -0.9985135, 0, -0.0
 transform = Transform3D(-0.04718415, 0, 0.9988862, 0, 1, 0, -0.9988862, 0, -0.04718415, 48.01602, 0, 25.62383)
 
 [node name="VehicleTruck_131" parent="Navigation/Cenario" unique_id=1741379172 instance=ExtResource("22_ymja7")]
-transform = Transform3D(0.07996614, 0, 0.99679756, 0, 1, 0, -0.99679756, 0, 0.07996614, 48.05272, 2.6532505, 25.932007)
+transform = Transform3D(-0.099074, 0, -0.99508, 0, 1, 0, 0.99508, 0, -0.099074, 17.25, 0, 31.71)
 
 [node name="Trashbag1_133" parent="Navigation/Cenario" unique_id=1348117293 instance=ExtResource("23_amwox")]
 transform = Transform3D(0.9467865, 0, -0.3218622, 0, 1, 0, 0.3218622, 0, 0.9467865, 3.0758133, 0, 32.62504)

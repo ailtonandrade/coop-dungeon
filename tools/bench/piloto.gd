@@ -1,6 +1,7 @@
 extends "res://tools/bench/bench.gd"
 ## Piloto dos modelos próprios: a mesma cena com os modelos de hoje (novo=0) ou os esculpidos
 ## (novo=1): rua, carros, herói vestido, rifle. Tira a tela inteira nos momentos marcados, ou mede FPS.
+## jogar=1 deixa a cena aberta, com HUD, para jogar (sem inimigos; save de teste).
 ## Opções: novo=0|1 cam=behind|iso tag= medir (roda SEM --fixed-fps) arma=rifle_de_caca|sword
 
 const OWN := "res://assets/proprios/"
@@ -30,6 +31,9 @@ func _ready() -> void:
 		if slot not in ["melee", "ranged"]:
 			hero.inventory.equipment.erase(slot)
 	hero.inventory.changed.emit()
+	if options.has("jogar"):
+		_arm()
+		return
 	for layer in get_tree().root.find_children("*", "CanvasLayer", true, false):
 		(layer as CanvasLayer).visible = false
 	_game_camera = get_viewport().get_camera_3d()
@@ -44,6 +48,12 @@ func _ready() -> void:
 func step() -> void:
 	if _new:
 		_undress()
+	if options.has("jogar"):
+		if frame == int(options.get("sair", "-1")):
+			_shot()
+			_views[0].save_png("user://bench_jogar.png")
+			finish()
+		return
 	if frame == 40:
 		walk_way = Vector3.FORWARD
 	if frame > 40 and frame < 130:
@@ -95,6 +105,13 @@ func _look(from: Vector3, height: float) -> void:
 	_portrait.make_current()
 
 
+## Rifle com munição e espada, para testar à vontade.
+func _arm() -> void:
+	hero.inventory.equipment["melee"] = {"id": "sword", "uid": 991, "power": 2, "rarity": "common"}
+	hero.inventory.ammo = {"rifle": 120}
+	hero.inventory.changed.emit()
+
+
 func _shot() -> void:
 	var image := get_viewport().get_texture().get_image()
 	image.convert(Image.FORMAT_RGB8)
@@ -112,6 +129,7 @@ func _mouse(button: MouseButton, down: bool) -> void:
 ## Rua de 24 m com dois carros.
 func _build() -> void:
 	var ground := hero.global_position.y
+	# A rua própria é uma peça só; a antiga era feita de pedaços do mesmo tamanho.
 	for i in 4:
 		_piece("rua_reta", "street_straight", Vector3(0, 0.03, 12 - i * 8), 0.0)
 	_piece("seda_abandonado", "vehicle_sports", Vector3(1.9, 0.05, -0.5), 8.0)

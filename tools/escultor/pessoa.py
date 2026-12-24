@@ -211,7 +211,7 @@ def cabeca(P, detail):
     thick = (0.0022 + 0.0085 * smooth(1.745, 1.825, y) + 0.0070 * (tufts - 0.4) * smooth(1.70, 1.76, y) + 0.0075 * lock * smooth(1.74, 1.79, y)) * cover
     hair = np.where(cover + side_burn > 0.02, skull - np.maximum(thick, 0.0022 * side_burn), np.maximum(skull, 0.02))
     hair = np.where(cover + side_burn > 0.02, hair, np.maximum(skull, 0.02))
-    chin = smooth(1.690, 1.668, y - 0.26 * np.maximum(0.095 - z, 0) + 0.16 * np.maximum(x - 0.035, 0)) * smooth(0.022, 0.050, z - 0.35 * np.maximum(1.66 - y, 0)) * smooth(1.592, 1.612, y + 0.10 * (z - 0.10))
+    chin = smooth(1.704, 1.655, y + (noise(P, 70, 41) - 0.5) * 0.022 - 0.26 * np.maximum(0.095 - z, 0) + 0.16 * np.maximum(x - 0.035, 0)) * smooth(0.022, 0.050, z - 0.35 * np.maximum(1.66 - y, 0)) * smooth(1.592, 1.612, y + 0.10 * (z - 0.10))
     mouth = smooth(1.0, 1.35, np.hypot(x / 0.0205, (y - 1.6550) / 0.0078))
     lip_top = smooth(0.0300, 0.0225, x) * smooth(1.6785, 1.6735, y) * smooth(1.6570, 1.6620, y)
     beard_area = np.clip(np.maximum(chin * smooth(1.6700, 1.6600, y + 0.25 * np.maximum(0.027 - x, 0)), np.maximum(lip_top, chin * smooth(0.030, 0.040, x))) * mouth, 0, 1) * (z > 0.03)
@@ -268,8 +268,8 @@ def paint(P, N, mat, ao, curv):
     socket = smooth(0.024, 0.010, np.hypot((x - 0.031), (y - 1.722) * 1.25)) * (z > 0.08) * (y > 1.6)
     skin = mix(skin, v(0.245, 0.120, 0.090), socket * 0.50)
     skin = mix(skin, skin * v(0.55, 0.42, 0.36), np.clip((1 - ao) * 0.8, 0, 0.8))
-    stubble = smooth(1.700, 1.675, y - 0.26 * np.maximum(0.095 - z, 0)) * smooth(1.565, 1.60, y) * (z > 0.03)
-    skin = mix(skin, v(0.155, 0.105, 0.080), stubble * (0.30 + 0.35 * noise(P, 900, 21)) * (y > 1.5))
+    stubble = smooth(1.716, 1.680, y - 0.26 * np.maximum(0.095 - z, 0)) * smooth(1.565, 1.60, y) * (z > 0.03)
+    skin = mix(skin, v(0.155, 0.105, 0.080), stubble * (0.38 + 0.40 * noise(P, 900, 21)) * (y > 1.5))
     scalp = smooth(1.735, 1.770, y + 0.4 * np.maximum(0.09 - z, 0) - 0.03) * (z < 0.10)
     skin = mix(skin, v(0.10, 0.065, 0.045), scalp * 0.7)
     grub = smooth(0.52, 0.72, wide * 0.7 + small * 0.4)
@@ -278,7 +278,7 @@ def paint(P, N, mat, ao, curv):
     put(LIP, mix(v(0.330, 0.160, 0.115), v(0.42, 0.225, 0.165), small) * (0.45 + 0.55 * ao)[:, None], 0.45)
     strand = noise(P, (900, 110, 900), 17)
     hair = mix(v(0.022, 0.014, 0.010), v(0.105, 0.064, 0.040), np.clip(strand * 0.9 + 0.2 * np.clip(curv, 0, 1), 0, 1))
-    put(HAIR, hair * (0.45 + 0.55 * ao)[:, None], 0.55)
+    put(HAIR, hair * (0.45 + 0.55 * ao)[:, None], 0.86)
     # Olho: íris castanha e pupila olhando para a frente.
     r = np.hypot(x - 0.0315, y - 1.7262)
     ray = noise(np.stack([np.arctan2(y - 1.7262, x - 0.0315) * 6, r * 0, r * 0], 1).astype(F), 1, 5)

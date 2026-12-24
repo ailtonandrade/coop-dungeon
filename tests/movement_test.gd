@@ -63,9 +63,18 @@ func _run() -> void:
 func _naps(hero: Node3D) -> void:
 	var far: Array = get_nodes_in_group("enemies").filter(func(e: Node3D) -> bool:
 		return e.global_position.distance_to(hero.global_position) > GameConfig.CREATURE_SLEEP_AT + 2.0)
-	_check(not far.is_empty() and far.all(func(e: Node) -> bool: return e.get("asleep") == true), "criaturas longe dormem (%d)" % far.size())
+	# Quem está voltando para casa só dorme quando chega: espera até 10 s.
+	var sleeping := func(e: Node) -> bool: return e.get("asleep") == true
+	for i in 60:
+		if far.all(sleeping):
+			break
+		await _frames(10)
+	_check(not far.is_empty() and far.all(sleeping), "criaturas longe dormem (%d)" % far.size())
 	if far.is_empty():
 		return
+	# A mais perto das que dormem: o bloco dela já está carregado.
+	far.sort_custom(func(a: Node3D, b: Node3D) -> bool:
+		return a.global_position.distance_squared_to(hero.global_position) < b.global_position.distance_squared_to(hero.global_position))
 	var one: Node3D = far[0]
 	hero.call("teleport_to", one.global_position + Vector3(0, 0.5, 30))
 	await _frames(60)

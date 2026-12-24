@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/seda_abandonado.res" id="1_l8jgl"]
+
+[node name="SedaAbandonado" type="Node3D" unique_id=308387950]
+
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=468598463]
+mesh = ExtResource("1_l8jgl")

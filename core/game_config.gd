@@ -18,6 +18,8 @@ const PLAYER_HEIGHT := 1.8
 ## CREATURE_SLEEP_AT (m), e acorda quando algum chega a CREATURE_WAKE_AT: mais longe que o alcance de
 ## qualquer arma e que a visão de qualquer criatura.
 const CREATURE_SLEEP_AT := 60.0
+## Segundos sem chegar mais perto de casa até a criatura se acomodar onde está.
+const CREATURE_HOME_PATIENCE := 2.0
 const CREATURE_WAKE_AT := 52.0
 const PLAYER_RADIUS := 0.35
 const PLAYER_SPEED := 4.5

@@ -8,11 +8,11 @@ extends SceneTree
 
 const CHUNK := "res://world/chunks/chunk_0_0.tscn"
 const PACK_MODELS := {
-	"couch": ["res://assets/props/packs/Zombie/Environment/glTF/Couch.gltf", "Zombie"],
-	"wheels_stack": ["res://assets/props/packs/Zombie/Environment/glTF/Wheels_Stack.gltf", "Zombie"],
-	"pipes": ["res://assets/props/packs/Zombie/Environment/glTF/Pipes.gltf", "Zombie"],
-	"prop_acunit": ["res://assets/props/packs/DownTown/Prop_ACUnit.gltf", "DownTown"],
-	"prop_planter_single": ["res://assets/props/packs/DownTown/Prop_Planter_Single.gltf", "DownTown"],
+	"couch": ["res://assets/proprios/sofa.tscn", "Zombie"],
+	"wheels_stack": ["res://assets/proprios/pilha_de_pneus.tscn", "Zombie"],
+	"pipes": ["res://assets/proprios/tubos.tscn", "Zombie"],
+	"prop_acunit": ["res://assets/proprios/ar_condicionado.tscn", "DownTown"],
+	"prop_planter_single": ["res://assets/proprios/canteiro.tscn", "DownTown"],
 }
 ## [nome, peça (arquivo em world/prefabs ou id de modelo do pack), posição, giro (graus), campos]
 const PIECES := [

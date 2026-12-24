@@ -2,8 +2,8 @@
 
 [ext_resource type="Texture2D" path="res://world/textures/ground_57595c_6b6e6e.res" id="1_v17yh"]
 [ext_resource type="Script" path="res://world/fade_occluder.gd" id="2_v17yh"]
-[ext_resource type="PackedScene" path="res://assets/props/CinderBlock.glb" id="3_mh5gm"]
-[ext_resource type="PackedScene" path="res://assets/props/Barrel.glb" id="4_0qstk"]
+[ext_resource type="PackedScene" path="res://assets/proprios/bloco.tscn" id="3_mh5gm"]
+[ext_resource type="PackedScene" path="res://assets/proprios/barril.tscn" id="4_0qstk"]
 [ext_resource type="Script" path="res://world/creature_spawner.gd" id="5_myyll"]
 [ext_resource type="MeshLibrary" path="res://world/tiles/tiles.meshlib" id="5_v17yh"]
 

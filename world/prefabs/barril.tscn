@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/Barrel.glb" id="1_6u5kh"]
+[ext_resource type="PackedScene" path="res://assets/proprios/barril.tscn" id="1_6u5kh"]
 [ext_resource type="Script" path="res://props/physics_prop.gd" id="1_jojdl"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_sdgal"]
@@ -12,7 +12,6 @@ script = ExtResource("1_jojdl")
 metadata/prop_def = "res://world/props/barril.tres"
 
 [node name="Modelo" type="Node3D" parent="." unique_id=1285413497 instance=ExtResource("1_6u5kh")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1920929e-07, -0.0017448686, 1.7881393e-07)
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=1749285127]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5724541, 0)

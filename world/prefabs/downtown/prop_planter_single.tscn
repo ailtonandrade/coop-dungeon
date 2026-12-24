@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/packs/DownTown/Prop_Planter_Single.gltf" id="1_hwdme"]
+[ext_resource type="PackedScene" path="res://assets/proprios/canteiro.tscn" id="1_hwdme"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_hs6ij"]
 size = Vector3(2, 0.6, 2)

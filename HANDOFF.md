@@ -2,13 +2,15 @@
 
 Este arquivo é para uma sessão do Claude Code rodando **no PC do Ailton** (Windows, Godot 4.7 aberto, Chrome logado na Mixamo) continuar exatamente de onde a sessão na nuvem parou. Leia inteiro antes de mexer.
 
-## Modelos próprios (piloto, esperando o dono aprovar)
-`tools/escultor/` (ver `LEIAME.md`) gera modelo e textura por código: rifle, sedã abandonado, rua e o
-catador vestido (corpo e cabeça, no esqueleto do jogo, com as animações que já existem). Saem em
-`assets/proprios/`. **O jogo ainda não usa nenhum deles**: só `tools/bench/piloto.gd` (`novo=0|1`).
-Medido na cena do piloto (1280x720, sem inimigos nem HUD): 3ª pessoa 9,5-9,7 ms antes e 9,2 ms agora;
-isométrica 7,9 e 7,5 ms; memória de vídeo 241 e 282 MB. Falta: cano do rifle atravessa a perna andando
-(é mais comprido que o atual), troca de roupa e capacete em cima do corpo novo, corpo feminino.
+## Modelos próprios (aprovados pelo dono em 23/12/2026: modelar tudo)
+`tools/escultor/` (ver `LEIAME.md`) gera modelo, textura, fachada de prédio e colisão por código, em
+`assets/proprios/`. **Já no jogo:** ruas, veículos, entulho, barreiras, contêineres, muros e colunas,
+prédios, caixa d'água, placa, baús e as 7 armas. `python tools/escultor/trocar.py` aponta as peças do
+mapa e os itens para os modelos novos (tabela dentro dele; pode rodar de novo).
+**Ainda de terceiros:** personagens, inimigos, roupas e cabelos (o catador vestido está pronto e fora do
+jogo, só em `tools/bench/piloto.gd`), alambrado, decalques, telhado 2x2, pedras, moitas e árvores. Os
+arquivos antigos só podem ser apagados quando `tests/props_test.gd` parar de carregá-los.
+Regra do dono: **carro nunca em cima de carro** (contêiner empilhado pode).
 
 ## O projeto
 - "Corrumpted": ARPG co-op (sofá e online) em Godot 4.7. Ferro-velho brasileiro, clima Fallout: sem água, sem árvore viva, paleta sóbria.

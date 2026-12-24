@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/ar_condicionado.res" id="1_vdupd"]
+
+[node name="ArCondicionado" type="Node3D" unique_id=258484116]
+
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=675494017]
+mesh = ExtResource("1_vdupd")

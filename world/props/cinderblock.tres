@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="PropDef" format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Environment/glTF/CinderBlock.gltf" id="1_pchfc"]
+[ext_resource type="PackedScene" path="res://assets/proprios/bloco.tscn" id="1_pchfc"]
 [ext_resource type="Script" path="res://props/prop_def.gd" id="2_3ydb8"]
 
 [resource]

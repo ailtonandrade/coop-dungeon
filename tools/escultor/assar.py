@@ -38,6 +38,20 @@ def _spread(img, valid):
     return img[tuple(i)]
 
 
+def _fill(values, y, x, few, size):
+    """Espalha para todos os texels o que foi medido só em alguns."""
+    img, weight = np.zeros((size, size), F), np.zeros((size, size), F)
+    img[y[few], x[few]], weight[y[few], x[few]] = values, 1
+    near = ndimage.gaussian_filter(weight, 0.8)
+    mean = ndimage.gaussian_filter(img, 0.8) / np.maximum(near, 1e-6)
+    lone = near[y, x] < 1e-4
+    out = mean[y, x]
+    if lone.any():
+        i = ndimage.distance_transform_edt(weight == 0, return_distances=False, return_indices=True)
+        out[lone] = img[tuple(i)][y, x][lone]
+    return out
+
+
 def srgb(c):
     """As cores dos modelos são de luz (lineares); a imagem guarda em sRGB."""
     c = np.clip(c, 0, 1)
@@ -67,14 +81,19 @@ def bake(model, pos, nor, tan, uv, idx, size, out, reach):
     G[(G * N).sum(1) < 0.05] = N[(G * N).sum(1) < 0.05]
     _, mat = evaluate(detail, S - G.astype(F) * model.FINE)
     base = lambda Q: model.shape(Q, False)
-    ao = np.zeros(len(S), F)
+    # Sombra de canto e gasto de quina são suaves: um texel em cada quatro basta (metade do tempo).
+    y, x = np.nonzero(valid)
+    few = (x % 2 == 0) & (y % 2 == 0) if size >= 1024 else np.ones(len(x), bool)
+    s, g, e = S[few], G[few].astype(F), model.EDGE
+    ao = np.zeros(len(s), F)
     for step, w in zip(model.AO_STEPS, (0.3, 0.3, 0.25, 0.15)):
-        ao += w * np.clip(evaluate(base, S + G.astype(F) * F(step))[0] / step, 0, 1)
-    e = model.EDGE
-    curv = np.zeros(len(S), F)
+        ao += w * np.clip(evaluate(base, s + g * F(step))[0] / step, 0, 1)
+    curv = np.zeros(len(s), F)
     for t in np.eye(3, dtype=F):
-        curv += evaluate(base, S + t * e)[0] + evaluate(base, S - t * e)[0]
-    curv = np.clip((curv - 6 * evaluate(base, S)[0]) / e, -1, 1)
+        curv += evaluate(base, s + t * e)[0] + evaluate(base, s - t * e)[0]
+    curv = np.clip((curv - 6 * evaluate(base, s)[0]) / e, -1, 1)
+    if not few.all():
+        ao, curv = (_fill(q, y, x, few, size) for q in (ao, curv))
     color, rough, metal = model.paint(S, G, mat, ao, curv)
     tn = np.stack([(G * T).sum(1), (G * Bi).sum(1), (G * N).sum(1)], 1)
     tn /= np.maximum(np.linalg.norm(tn, axis=1, keepdims=True), 1e-9)

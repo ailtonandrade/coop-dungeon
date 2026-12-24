@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://world/loot_container.gd" id="1_fwp2d"]
-[ext_resource type="PackedScene" path="res://assets/props/Container_Red.glb" id="2_apc75"]
+[ext_resource type="PackedScene" path="res://assets/proprios/conteiner_vermelho.tscn" id="2_apc75"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_r1ud4"]
 size = Vector3(5.7079926, 2.6034606, 2.559406)

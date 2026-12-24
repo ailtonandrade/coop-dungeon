@@ -14,16 +14,16 @@ const SEED := 20261222
 
 ## Modelos dos pacotes que viram peça (id -> [arquivo, pacote]).
 const MODELS := {
-	"building_small_1": ["res://assets/props/packs/DownTown/Building_Small_1.gltf", "DownTown"],
-	"building_medium_2_001": ["res://assets/props/packs/DownTown/Building_Medium_2_001.gltf", "DownTown"],
-	"building_large_2": ["res://assets/props/packs/DownTown/Building_Large_2.gltf", "DownTown"],
-	"container_green": ["res://assets/props/packs/Zombie/Environment/glTF/Container_Green.gltf", "Zombie"],
-	"trashbag_2": ["res://assets/props/packs/Zombie/Environment/glTF/TrashBag_2.gltf", "Zombie"],
-	"trashbag_1": ["res://assets/props/packs/Zombie/Environment/glTF/TrashBag_1.gltf", "Zombie"],
-	"wheel": ["res://assets/props/packs/Zombie/Environment/glTF/Wheel.gltf", "Zombie"],
-	"vehicle_pickup": ["res://assets/props/packs/Zombie/Vehicles/glTF/Vehicle_Pickup.gltf", "Zombie"],
-	"vehicle_truck_armored": ["res://assets/props/packs/Zombie/Vehicles/glTF/Vehicle_Truck_Armored.gltf", "Zombie"],
-	"vehicle_pickup_armored": ["res://assets/props/packs/Zombie/Vehicles/glTF/Vehicle_Pickup_Armored.gltf", "Zombie"],
+	"building_small_1": ["res://assets/proprios/predio_baixo.tscn", "DownTown"],
+	"building_medium_2_001": ["res://assets/proprios/predio_medio.tscn", "DownTown"],
+	"building_large_2": ["res://assets/proprios/predio_alto.tscn", "DownTown"],
+	"container_green": ["res://assets/proprios/conteiner_verde.tscn", "Zombie"],
+	"trashbag_2": ["res://assets/proprios/saco_2.tscn", "Zombie"],
+	"trashbag_1": ["res://assets/proprios/saco_1.tscn", "Zombie"],
+	"wheel": ["res://assets/proprios/pneu_velho.tscn", "Zombie"],
+	"vehicle_pickup": ["res://assets/proprios/picape.tscn", "Zombie"],
+	"vehicle_truck_armored": ["res://assets/proprios/caminhao.tscn", "Zombie"],
+	"vehicle_pickup_armored": ["res://assets/proprios/picape.tscn", "Zombie"],
 }
 const WRECKS := ["carro_quebrado", "vehicle_sports", "vehicle_truck", "vehicle_pickup"]
 const ROADS := ["street_straight"]
@@ -133,19 +133,14 @@ func _junkyard() -> void:
 	for i in 3:
 		_add(Vector3(112 + i * 0.3, i * 2.6, 30), "container_red" if i != 1 else "container_green", i * 7.0)
 	_add(Vector3(100, 0, 31), "container_green", 90.0)
-	# fileiras de carcaças empilhadas
+	# fileiras de carcaças, todas no chão (carro em cima de carro não convence; contêiner pode)
 	for row in 3:
 		for col in 6:
 			var at := Vector3(80 + col * 6.5, 0, 12 + row * 7.0)
 			if _rng.randf() < 0.15:
 				continue
-			var stack := 1 + int(_rng.randf() < 0.55) + int(_rng.randf() < 0.2)
-			var height := 0.0
-			for level in stack:
-				var piece := _add(at + Vector3(_rng.randf_range(-0.6, 0.6), height, _rng.randf_range(-0.4, 0.4)),
-						WRECKS[_rng.randi() % WRECKS.size()], 90.0 + _rng.randf_range(-15, 15), {}, 1.0 if level == 0 else -1.0)
-				if piece:
-					height += _height_of(piece) * 0.92
+			_add(at + Vector3(_rng.randf_range(-0.6, 0.6), 0, _rng.randf_range(-0.4, 0.4)),
+					WRECKS[_rng.randi() % WRECKS.size()], 90.0 + _rng.randf_range(-15, 15))
 	# sucata solta pelo pátio
 	for i in 40:
 		var at := Vector3(_rng.randf_range(x0 + 3, x1 - 3), 0, _rng.randf_range(z0 + 3, z1 - 3))
@@ -345,9 +340,6 @@ func _box_of(piece: Node3D) -> AABB:
 		first = false
 	return box
 
-
-func _height_of(piece: Node3D) -> float:
-	return maxf(_box_of(piece).size.y, 0.5)
 
 
 ## Tira árvores, pedras e moitas embaixo das peças e salva os blocos mexidos.

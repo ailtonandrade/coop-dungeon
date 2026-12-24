@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Environment/glTF/Street_Straight.gltf" id="1_ycupi"]
+[ext_resource type="PackedScene" path="res://assets/proprios/rua_reta.tscn" id="1_ycupi"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_2symr"]
 size = Vector3(8, 0.1, 8)

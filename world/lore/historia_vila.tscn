@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://world/lore/lore_note.gd" id="1_omo52"]
 [ext_resource type="Script" path="res://world/loot_container.gd" id="3_1fsfg"]
-[ext_resource type="PackedScene" path="res://assets/props/Chest.glb" id="4_43ns1"]
+[ext_resource type="PackedScene" path="res://assets/proprios/bau_verde.tscn" id="4_43ns1"]
 [ext_resource type="Script" path="res://world/container_item.gd" id="5_wb0dl"]
 
 [sub_resource type="Resource" id="Resource_ikm1e"]

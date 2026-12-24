@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/StreetLights.glb" id="1_05aas"]
+[ext_resource type="PackedScene" path="res://assets/proprios/poste.tscn" id="1_05aas"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_tx5s8"]
 size = Vector3(0.21600002, 3.96, 0.21600002)

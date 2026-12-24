@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/palete_quebrado.res" id="1_2hxu6"]
+
+[node name="PaleteQuebrado" type="Node3D" unique_id=938668624]
+
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=1439465246]
+mesh = ExtResource("1_2hxu6")

@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/PlasticBarrier.glb" id="1_yq10k"]
+[ext_resource type="PackedScene" path="res://assets/proprios/barreira_plastica.tscn" id="1_yq10k"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_apcty"]
 size = Vector3(1.0353422, 0.59954715, 0.333892)

@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="PropDef" format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/TrafficCone_1.glb" id="1_jxp8j"]
+[ext_resource type="PackedScene" path="res://assets/proprios/cone.tscn" id="1_jxp8j"]
 [ext_resource type="Script" path="res://props/prop_def.gd" id="2_kvyx7"]
 
 [resource]

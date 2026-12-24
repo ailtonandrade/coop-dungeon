@@ -108,6 +108,9 @@ var kind := Kind.MELEE
 var state := State.CHASE
 var health := Health.new()
 var home := Vector3.ZERO
+## Volta para casa: menor distância já alcançada e há quanto tempo ela não diminui.
+var _home_nearest := INF
+var _home_stuck := 0.0
 var aggro_radius := INF
 var asleep := false
 var leash_radius := INF
@@ -421,6 +424,8 @@ const MATCH_RANGE := 22.0
 func _chase() -> Vector3:
 	if _target == null:
 		return _return_home()
+	_home_nearest = INF
+	_home_stuck = 0.0
 	var to := Combat.flat(_target.global_position - global_position)
 	var dist := to.length()
 	if dist > 0.01:
@@ -520,6 +525,15 @@ func _return_home() -> Vector3:
 		# Só recupera em casa quem parou de apanhar (senão o tiro de longe nunca mata).
 		if _provoked <= 0.0:
 			health.reset()
+		return Vector3.ZERO
+	# Casa tapada (parede, carro): sem chegar mais perto, fica onde deu em vez de empurrar a parede.
+	var left := Combat.flat(home - global_position).length()
+	if left < _home_nearest - 0.2:
+		_home_nearest = left
+		_home_stuck = 0.0
+	elif _home_stuck < GameConfig.CREATURE_HOME_PATIENCE:
+		_home_stuck += get_physics_process_delta_time()
+	else:
 		return Vector3.ZERO
 	_facing = Combat.flat(home - global_position).normalized()
 	return _nav_velocity(home)

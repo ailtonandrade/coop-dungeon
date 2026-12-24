@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://csanab80ahmcp"]
 
 [ext_resource type="Script" uid="uid://bv0w0jhfsaesx" path="res://items/item_drop.gd" id="1_tjuj0"]
-[ext_resource type="PackedScene" uid="uid://x1lmdxot30ji" path="res://assets/props/packs/Zombie/Weapons/glTF/Knife.gltf" id="2_a0d4f"]
+[ext_resource type="PackedScene" path="res://assets/proprios/facao.tscn" id="2_a0d4f"]
 [ext_resource type="Script" uid="uid://clkdhnjmog72" path="res://items/item_def.gd" id="2_s3468"]
 
 [resource]
@@ -11,6 +11,6 @@ display_name = "Facão de serra"
 price = 35
 damage = 10.0
 model = ExtResource("2_a0d4f")
-model_scale = 0.77
+model_scale = 1.0
 model_rotation = Vector3(-90, 75, 0)
 model_offset = Vector3(0.05, 0.05, 0.05)

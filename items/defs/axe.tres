@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://c5vi6xgatvqno"]
 
 [ext_resource type="Script" uid="uid://bv0w0jhfsaesx" path="res://items/item_drop.gd" id="1_oumke"]
-[ext_resource type="PackedScene" uid="uid://dq1oealh8g2ke" path="res://assets/props/packs/Zombie/Weapons/glTF/Axe.gltf" id="2_8sae7"]
+[ext_resource type="PackedScene" path="res://assets/proprios/machado.tscn" id="2_8sae7"]
 [ext_resource type="Script" uid="uid://clkdhnjmog72" path="res://items/item_def.gd" id="2_uvtms"]
 [ext_resource type="Texture2D" uid="uid://dqp5bana2422y" path="res://items/icons/axe.res" id="2_wtw0p"]
 
@@ -14,6 +14,6 @@ price = 50
 icon = ExtResource("2_wtw0p")
 damage = 13.0
 model = ExtResource("2_8sae7")
-model_scale = 0.73
+model_scale = 1.0
 model_rotation = Vector3(-105, 15, 240)
 model_offset = Vector3(0.05, -0.05, 0.1)

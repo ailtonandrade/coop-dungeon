@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/bau_vermelho.res" id="1_tt44p"]
+
+[node name="BauVermelho" type="Node3D" unique_id=450413168]
+
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=1491147160]
+mesh = ExtResource("1_tt44p")

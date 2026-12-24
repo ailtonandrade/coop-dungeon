@@ -1,7 +1,7 @@
 [gd_scene format=3]
 
 [ext_resource type="Script" path="res://world/fade_occluder.gd" id="1_n7atg"]
-[ext_resource type="PackedScene" path="res://assets/props/Container_Red.glb" id="2_gm5rb"]
+[ext_resource type="PackedScene" path="res://assets/proprios/conteiner_vermelho.tscn" id="2_gm5rb"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_bf22k"]
 size = Vector3(5.7079926, 2.6034606, 2.559406)

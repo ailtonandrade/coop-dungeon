@@ -18,21 +18,21 @@ const PLATFORMS := [
 ## Ambientação provisória (Quaternius, CC0): [cena, posição (x, y, z), rotação Y em graus].
 ## Trocar o visual é só trocar o .glb; a colisão sai da caixa do modelo.
 const PROPS := [
-	["res://assets/props/Container_Red.glb", Vector3(7, 0, -9), 90.0],
-	["res://assets/props/Vehicle_Pickup.glb", Vector3(-3, 0, 9), 70.0],
-	["res://assets/props/Barrel.glb", Vector3(4, 0, 5), 0.0],
-	["res://assets/props/Barrel.glb", Vector3(5, 0, 5.8), 0.0],
-	["res://assets/props/Wheels_Stack.glb", Vector3(-6, 0, -3), 0.0],
-	["res://assets/props/Pallet.glb", Vector3(2, 0, -4), 20.0],
-	["res://assets/props/PlasticBarrier.glb", Vector3(-1, 0, -12), 0.0],
-	["res://assets/props/PlasticBarrier.glb", Vector3(1, 0, -12), 0.0],
-	["res://assets/props/TrafficCone_1.glb", Vector3(-4, 0, 4), 0.0],
-	["res://assets/props/TrafficCone_1.glb", Vector3(-5, 0, 5), 0.0],
-	["res://assets/props/TrashBag_1.glb", Vector3(11, 0, 6), 0.0],
-	["res://assets/props/CinderBlock.glb", Vector3(-12, 0, -10), 30.0],
-	["res://assets/props/Chest.glb", Vector3(-11, 1.5, -5), 135.0],
-	["res://assets/props/StreetLights.glb", Vector3(-14, 0, -14), 45.0],
-	["res://assets/props/StreetLights.glb", Vector3(14, 0, 14), 225.0],
+	["res://assets/proprios/conteiner_vermelho.tscn", Vector3(7, 0, -9), 90.0],
+	["res://assets/proprios/picape.tscn", Vector3(-3, 0, 9), 70.0],
+	["res://assets/proprios/barril.tscn", Vector3(4, 0, 5), 0.0],
+	["res://assets/proprios/barril.tscn", Vector3(5, 0, 5.8), 0.0],
+	["res://assets/proprios/pilha_de_pneus.tscn", Vector3(-6, 0, -3), 0.0],
+	["res://assets/proprios/palete.tscn", Vector3(2, 0, -4), 20.0],
+	["res://assets/proprios/barreira_plastica.tscn", Vector3(-1, 0, -12), 0.0],
+	["res://assets/proprios/barreira_plastica.tscn", Vector3(1, 0, -12), 0.0],
+	["res://assets/proprios/cone.tscn", Vector3(-4, 0, 4), 0.0],
+	["res://assets/proprios/cone.tscn", Vector3(-5, 0, 5), 0.0],
+	["res://assets/proprios/saco_1.tscn", Vector3(11, 0, 6), 0.0],
+	["res://assets/proprios/bloco.tscn", Vector3(-12, 0, -10), 30.0],
+	["res://assets/proprios/bau_verde.tscn", Vector3(-11, 1.5, -5), 135.0],
+	["res://assets/proprios/poste.tscn", Vector3(-14, 0, -14), 45.0],
+	["res://assets/proprios/poste.tscn", Vector3(14, 0, 14), 225.0],
 ]
 
 var _materials: Dictionary = {}  # Color -> StandardMaterial3D

@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="PropDef" format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Vehicles/glTF/Vehicle_Pickup_Armored.gltf" id="1_r00v2"]
+[ext_resource type="PackedScene" path="res://assets/proprios/picape.tscn" id="1_r00v2"]
 [ext_resource type="Script" path="res://props/prop_def.gd" id="2_bbi1p"]
 
 [resource]

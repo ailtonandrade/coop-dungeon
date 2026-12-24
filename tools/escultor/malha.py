@@ -86,3 +86,50 @@ def contour(f, lo, hi, h):
     V = mass + np.clip(np.linalg.solve(ATA, ATb)[..., 0], -h * 0.6, h * 0.6)
     T = np.concatenate([inv[:, [0, 1, 2]], inv[:, [0, 2, 3]]])
     return V.astype(F), T.astype(np.int32)
+
+
+def ground(f, lo, hi, xs, zs):
+    """Malha leve de uma peça de chão, direto da altura: uma linha de vértices em cada x e z pedidos,
+    saia em volta e textura vista de cima. Devolve posição, normal, tangente, uv e triângulos."""
+    lo, hi, margin = np.asarray(lo, F), np.asarray(hi, F), 0.012
+    lines = [np.unique(np.concatenate([[lo[k], hi[k]], np.clip(a, lo[k], hi[k])])).astype(F) for k, a in ((0, xs), (2, zs))]
+    Z, X = np.meshgrid(lines[1], lines[0], indexing='ij')
+    P = np.stack([X.ravel(), np.full(X.size, hi[1]), Z.ravel()], 1).astype(F)
+    for _ in range(60):
+        P[:, 1] = np.maximum(P[:, 1] - evaluate(f, P)[0] * F(0.75), lo[1])
+    h, w = X.shape
+    at = lambda i, j: i * w + j
+    i, j = [q.ravel() for q in np.meshgrid(np.arange(h - 1), np.arange(w - 1), indexing='ij')]
+    a, b, c, d = at(i, j), at(i, j + 1), at(i + 1, j + 1), at(i + 1, j)
+    # Diagonal pelo lado de menor degrau, para o meio-fio não serrilhar.
+    flip = np.abs(P[a, 1] - P[c, 1]) > np.abs(P[b, 1] - P[d, 1])
+    T = np.concatenate([np.where(flip[:, None], np.stack([a, b, d], 1), np.stack([a, b, c], 1)),
+                        np.where(flip[:, None], np.stack([b, c, d], 1), np.stack([a, c, d], 1))])
+    face = np.cross(P[T[:, 2]] - P[T[:, 0]], P[T[:, 1]] - P[T[:, 0]])
+    N = np.zeros_like(P)
+    for k in range(3):
+        np.add.at(N, T[:, k], face)
+    span = hi - lo
+    UV = np.stack([(P[:, 0] - lo[0]) / span[0], (P[:, 2] - lo[2]) / span[2]], 1) * (1 - 2 * margin) + margin
+    # Na emenda a normal é para cima, igual à da vizinha.
+    N[(np.abs(P[:, 0] - lo[0]) < 1e-4) | (np.abs(P[:, 0] - hi[0]) < 1e-4), 0] = 0
+    N[(np.abs(P[:, 2] - lo[2]) < 1e-4) | (np.abs(P[:, 2] - hi[2]) < 1e-4), 2] = 0
+    parts = [(P, N, UV)]
+    tris, count = [T], len(P)
+    for ids, out in ((at(0, np.arange(w)), (0, 0, -1)), (at(h - 1, np.arange(w)[::-1]), (0, 0, 1)),
+                     (at(np.arange(h)[::-1], 0), (-1, 0, 0)), (at(np.arange(h), w - 1), (1, 0, 0))):
+        top, low = P[ids], P[ids].copy()
+        low[:, 1] = lo[1]
+        side = np.broadcast_to(np.asarray(out, F), top.shape)
+        uv = UV[ids] + np.asarray([out[0], out[2]], F) * margin
+        parts.append((np.concatenate([top, low]), np.concatenate([side, side]), np.concatenate([UV[ids], uv])))
+        k, n = np.arange(len(ids) - 1) + count, len(ids)
+        tris += [np.stack([k, k + n, k + 1], 1), np.stack([k + 1, k + n, k + n + 1], 1)]
+        count += 2 * n
+    P, N, UV = (np.concatenate([p[k] for p in parts]).astype(F) for k in range(3))
+    N /= np.maximum(np.linalg.norm(N, axis=1, keepdims=True), 1e-9)
+    Tan = np.tile(np.asarray([1, 0, 0], F), (len(P), 1))
+    Tan[np.abs(N[:, 0]) > 0.9] = (0, 1, 0)
+    Tan -= N * (Tan * N).sum(1, keepdims=True)
+    Tan /= np.linalg.norm(Tan, axis=1, keepdims=True)
+    return P, N, np.concatenate([Tan, np.ones((len(P), 1), F)], 1), UV, np.concatenate(tris).astype(np.int32)

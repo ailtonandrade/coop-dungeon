@@ -2,6 +2,7 @@ extends SceneTree
 ## Parte do Godot no escultor: reduz a malha, abre o UV e monta o recurso final.
 ## Chamado por esculpir.py: -- reduz|monta <pasta de trabalho> <nome> <triângulos> [lado da textura]
 
+const Skins := preload("res://tools/escultor/material.gd")
 const OUT := "res://assets/proprios/"
 
 
@@ -82,26 +83,29 @@ func _assemble(dir: String, id: String) -> void:
 		bones = JSON.parse_string(FileAccess.get_file_as_string(dir + "/ossos.json"))
 		arrays[Mesh.ARRAY_BONES] = FileAccess.get_file_as_bytes(dir + "/lb.bin").to_int32_array()
 		arrays[Mesh.ARRAY_WEIGHTS] = _floats(dir + "/lw.bin")
-	var material := StandardMaterial3D.new()
-	material.resource_name = id
-	material.albedo_texture = load(OUT + id + "_cor.png")
-	material.normal_enabled = true
-	material.normal_texture = load(OUT + id + "_normal.png")
-	var orm: Texture2D = load(OUT + id + "_orm.png")
-	material.ao_enabled = true
-	material.ao_texture = orm
-	material.ao_light_affect = 0.4
-	material.roughness_texture = orm
-	material.roughness_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_GREEN
-	material.metallic = 1.0
-	material.metallic_texture = orm
-	material.metallic_texture_channel = BaseMaterial3D.TEXTURE_CHANNEL_BLUE
+	var material := Skins.make(id)
 	var importer := ImporterMesh.new()
 	importer.add_surface(Mesh.PRIMITIVE_TRIANGLES, arrays, [], {}, material, id)
 	importer.generate_lods(60.0, 25.0, [])
 	var mesh := importer.get_mesh()
 	mesh.resource_name = id
 	ResourceSaver.save(mesh, OUT + id + ".res", ResourceSaver.FLAG_COMPRESS)
+	_wrap(id, mesh)
 	print("MONTOU ", id, " ", mesh.get_aabb())
 
 
+## Cena pronta para pôr nas peças do mapa e nas fichas (assets/proprios/<id>.tscn). Quem tem ossos não ganha cena.
+func _wrap(id: String, mesh: ArrayMesh) -> void:
+	if mesh.surface_get_format(0) & Mesh.ARRAY_FORMAT_BONES:
+		return
+	var top := Node3D.new()
+	top.name = id.to_pascal_case()
+	var piece := MeshInstance3D.new()
+	piece.name = "Malha"
+	piece.mesh = load(OUT + id + ".res")
+	top.add_child(piece)
+	piece.owner = top
+	var scene := PackedScene.new()
+	scene.pack(top)
+	ResourceSaver.save(scene, OUT + id + ".tscn")
+	top.free()

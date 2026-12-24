@@ -1,7 +1,7 @@
 [gd_resource type="Resource" script_class="ItemDef" format=3 uid="uid://bin4b8s1sakur"]
 
 [ext_resource type="Script" uid="uid://bv0w0jhfsaesx" path="res://items/item_drop.gd" id="1_qc0ih"]
-[ext_resource type="PackedScene" uid="uid://ij3ybcbsi6w6" path="res://assets/props/packs/Zombie/Weapons/glTF/WoodenBat_Barbed.gltf" id="2_5mxai"]
+[ext_resource type="PackedScene" path="res://assets/proprios/taco_farpado.tscn" id="2_5mxai"]
 [ext_resource type="Script" uid="uid://clkdhnjmog72" path="res://items/item_def.gd" id="2_gs8ua"]
 
 [resource]
@@ -12,6 +12,6 @@ look = "hammer"
 price = 65
 damage = 15.0
 model = ExtResource("2_5mxai")
-model_scale = 0.77
+model_scale = 1.0
 model_rotation = Vector3(-105, 30, 15)
 model_offset = Vector3(0.05, -0.05, 0.1)

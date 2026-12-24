@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="PropDef" format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Environment/glTF/Wheels_Stack.gltf" id="1_f6pse"]
+[ext_resource type="PackedScene" path="res://assets/proprios/pilha_de_pneus.tscn" id="1_f6pse"]
 [ext_resource type="Script" path="res://props/prop_def.gd" id="2_qgo80"]
 
 [resource]

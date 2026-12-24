@@ -19,7 +19,7 @@ def view(model, size, center, height, turn, up=float(os.environ.get("CIMA", 8)))
     top = np.cross(back, right)
     s = (np.arange(size) + 0.5) / size - 0.5
     X, Y = np.meshgrid(s, -s)
-    start = np.asarray(center) + (X.reshape(-1, 1) * right + Y.reshape(-1, 1) * top) * height + back * 1.2
+    start = np.asarray(center) + (X.reshape(-1, 1) * right + Y.reshape(-1, 1) * top) * height + back * max(1.2, height * 0.8)
     P = start.astype(F)
     travel = np.zeros(len(P), F)
     live = np.ones(len(P), bool)
@@ -32,10 +32,10 @@ def view(model, size, center, height, turn, up=float(os.environ.get("CIMA", 8)))
         travel += go
         P -= go[:, None] * back.astype(F)
         now = np.where(live)[0]
-        live[now[((np.abs(d) < 0.0003) & (step >= 40)) | (travel[now] > 1.7)]] = False
+        live[now[((np.abs(d) < 0.0003) & (step >= 40)) | (travel[now] > max(1.7, height * 1.6))]] = False
         if not live.any():
             break
-    hit = travel < 1.6
+    hit = travel < max(1.6, height * 1.5)
     img = np.full((size * size, 3), 0.18, F)
     Q = P[hit]
     N = gradient(shape, Q, model.FINE)

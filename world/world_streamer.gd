@@ -28,6 +28,9 @@ const EDGE_WALL_HEIGHT := 6.0
 
 @export var world_map: WorldMap
 
+## Sem tela (servidor, testes) o Godot não aguenta duas threads criando malhas e cai de vez em
+## quando (tools/bench/estresse_blocos.gd): lá os blocos carregam direto, um por quadro.
+var _threaded := DisplayServer.get_name() != "headless"
 var _loaded := {}   # chave -> Node3D
 var _loading := {}  # chave -> caminho sendo carregado em segundo plano
 
@@ -153,12 +156,16 @@ func _request(key: String) -> void:
 	var path: String = _path_and_origin(key)[0]
 	if path.is_empty():
 		return
-	ResourceLoader.load_threaded_request(path)
+	if _threaded:
+		ResourceLoader.load_threaded_request(path)
 	_loading[key] = path
 
 
 func _finish_loads() -> void:
 	for key: String in _loading.keys():
+		if not _threaded:
+			_load_sync(key)
+			return
 		var status := ResourceLoader.load_threaded_get_status(_loading[key])
 		if status == ResourceLoader.THREAD_LOAD_LOADED:
 			_spawn(key, ResourceLoader.load_threaded_get(_loading[key]))
@@ -174,11 +181,12 @@ func _load_sync(key: String) -> void:
 	var info := _path_and_origin(key)
 	if info[0] == "":
 		return
-	if _loading.has(key):
+	if _loading.has(key) and _threaded:
 		# Já pedido em segundo plano: espera terminar (load_threaded_get bloqueia até ficar pronto).
 		_spawn(key, ResourceLoader.load_threaded_get(_loading[key]))
 		_loading.erase(key)
 	else:
+		_loading.erase(key)
 		_spawn(key, load(info[0]))
 
 

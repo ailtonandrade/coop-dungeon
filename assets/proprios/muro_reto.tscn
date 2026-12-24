@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/muro_reto.res" id="1_x0246"]
+
+[node name="MuroReto" type="Node3D" unique_id=965567687]
+
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=572421825]
+mesh = ExtResource("1_x0246")

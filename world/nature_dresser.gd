@@ -17,7 +17,7 @@ const BUSHES := ["Bush", "Bush_Large", "Bush_Small"]
 ## Mato queimado (multiplica a cor das folhas das moitas).
 const DRY_TINT := Color(1.0, 0.68, 0.36)
 ## Entulho espalhado no chão aberto: concreto, lixo e pedrisco (modelo, escala).
-const RUBBLE := [["res://assets/props/CinderBlock.glb", 1.0], ["res://assets/props/TrashBag_1.glb", 1.0], ["res://assets/props/nature/Rock_1.glb", 0.25], ["res://assets/props/nature/Rock_3.glb", 0.2],
+const RUBBLE := [["res://assets/proprios/bloco.tscn", 1.0], ["res://assets/proprios/saco_1.tscn", 1.0], ["res://assets/props/nature/Rock_1.glb", 0.25], ["res://assets/props/nature/Rock_3.glb", 0.2],
 	["res://assets/props/nature/Bush_Small.glb", 0.45], ["res://assets/props/nature/Bush.glb", 0.35]]
 const META := "nature_dressed"
 const GROUND_SHADER := preload("res://world/materials/chao.gdshader")

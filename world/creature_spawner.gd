@@ -19,6 +19,12 @@ extends Marker3D
 
 ## De quanto em quanto tempo (s) confere quem dorme e quem acorda.
 const NAP_CHECK_TIME := 0.5
+## Procura de lugar livre para nascer: tentativas, corpo de teste e altura de onde olha para baixo
+## (acima de um caminhão, abaixo do teto das masmorras).
+const SPOT_TRIES := 16
+const BODY_RADIUS := 0.5
+const BODY_HEIGHT := 1.8
+const LOOK_FROM := 3.2
 
 var _alive: Array[Enemy] = []
 var _respawns: Array[float] = []
@@ -73,10 +79,33 @@ func _spawn() -> void:
 	var replicator := NetReplicator.of(self)
 	if replicator == null:
 		return
-	var offset := Vector3(randf_range(-spread, spread), 0.0, randf_range(-spread, spread))
 	var enemy: Enemy = replicator.spawn("enemy", {
-		"kind": Enemy.roll_kind(kinds[randi() % kinds.size()]), "pos": global_position + offset, "home": global_position,
+		"kind": Enemy.roll_kind(kinds[randi() % kinds.size()]), "pos": _free_spot(), "home": global_position,
 		"aggro": aggro_radius, "leash": leash_radius, "power": power,
 	})
 	enemy.died.connect(func(_e: Enemy) -> void: _respawns.append(respawn_time))
 	_alive.append(enemy)
+
+
+## Lugar em volta do ponto que não fica dentro de carro, parede ou entulho. Se nada servir, abre
+## o raio até o dobro; em último caso, o próprio ponto.
+func _free_spot() -> Vector3:
+	var space := get_world_3d().direct_space_state
+	var body := CapsuleShape3D.new()
+	body.radius = BODY_RADIUS
+	body.height = BODY_HEIGHT
+	var room := PhysicsShapeQueryParameters3D.new()
+	room.shape = body
+	room.collision_mask = GameConfig.LAYER_SOLID
+	for i in SPOT_TRIES:
+		var reach := spread * (1.0 + float(i) / SPOT_TRIES)
+		var spot := global_position + Vector3(randf_range(-reach, reach), 0.0, randf_range(-reach, reach))
+		# De cima para baixo tem que achar o chão, não o teto de um caminhão (que é oco por dentro).
+		var down := PhysicsRayQueryParameters3D.create(spot + Vector3.UP * LOOK_FROM, spot + Vector3.DOWN * LOOK_FROM, GameConfig.LAYER_SOLID)
+		var ground := space.intersect_ray(down)
+		if ground.is_empty() or (ground.position as Vector3).y > global_position.y + 0.6:
+			continue
+		room.transform.origin = ground.position + Vector3.UP * (BODY_HEIGHT * 0.5 + 0.25)
+		if space.intersect_shape(room, 1).is_empty():
+			return Vector3(spot.x, maxf(spot.y, (ground.position as Vector3).y), spot.z)
+	return global_position

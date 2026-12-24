@@ -2,7 +2,7 @@
 
 [ext_resource type="Script" path="res://items/item_drop.gd" id="1_drop"]
 [ext_resource type="Script" path="res://items/item_def.gd" id="2_def"]
-[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Weapons/glTF/Pistol.gltf" id="2_q5wyu"]
+[ext_resource type="PackedScene" path="res://assets/proprios/pistola.tscn" id="2_q5wyu"]
 
 [resource]
 script = ExtResource("2_def")
@@ -15,7 +15,7 @@ price = 80
 damage = 9.0
 sold_by = Array[String](["Dona Alda"])
 model = ExtResource("2_q5wyu")
-model_scale = 0.3
+model_scale = 1.0
 model_rotation = Vector3(-90, 0, 0)
 ammo = "9mm"
 fire_interval = 0.28

@@ -11,6 +11,11 @@ python tools/escultor/esculpir.py <modelo>               # versão final (1 a 6 
 "$G" --path . -s tools/escultor/vitrine.gd -- saida.png res://assets/proprios/<modelo>.res <atual.tscn>
 ```
 
+`esculpir.py` aceita vários modelos de uma vez (importa uma vez só, no fim). Outras ferramentas:
+- `fachada.py <andar|terreo>`: textura de fachada que se repete; `predio.gd` monta os três prédios com ela.
+- `colisao.gd -- <modelo>`: colisão enxuta (`_colisao.res`) a partir da malha.
+- `trocar.py`: põe os modelos prontos no lugar dos antigos no mapa e nos itens.
+
 Precisa de Python com numpy, scipy e Pillow. Caminho: forma → malha cheia (centenas de milhares de
 triângulos) → malha leve com LOD → cor, relevo e oclusão/rugosidade/metal assados da cheia na leve →
 `assets/proprios/<modelo>.res`.
@@ -18,7 +23,7 @@ triângulos) → malha leve com LOD → cor, relevo e oclusão/rugosidade/metal 
 ## Um modelo novo
 `shape(P, detail)` devolve a distância até a superfície e o material; `paint(...)` devolve cor,
 rugosidade e metal. `LO`/`HI` = caixa, `GRID` = passo da malha, `TRIS` = triângulos finais, `SIZE` =
-textura. `detail=False` é a forma sem miudeza (costura, poro), que só entra na textura.
+textura. `CHAO = (xs, zs)` faz peça de chão direto da altura (ruas, piso). `detail=False` é a forma sem miudeza (costura, poro), que só entra na textura.
 
 Quem usa o esqueleto do jogo define também `skin(pos, idx)`: `ossos.py` dá os pesos por medida, na
 pose de ligação dos 62 ossos, e o corpo novo recebe todas as animações que já existem.
@@ -26,3 +31,6 @@ pose de ligação dos 62 ossos, e o corpo novo recebe todas as animações que j
 ## Ver no jogo
 `tools/bench/piloto.gd` monta a mesma rua com os modelos de hoje (`novo=0`) ou os próprios (`novo=1`),
 nas duas câmeras (`cam=behind|iso`); com `medir` e sem `--fixed-fps`, dá quadro, FPS e memória de vídeo.
+
+`tools/bench/mapa.gd` dá a volta por 6 lugares do mapa de verdade (foto e FPS) e `arsenal.gd` mostra cada
+arma na mão. Medir na tomada: na bateria este notebook cai a menos da metade.

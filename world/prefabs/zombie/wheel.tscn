@@ -1,6 +1,6 @@
 [gd_scene format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Environment/glTF/Wheel.gltf" id="1_xllvj"]
+[ext_resource type="PackedScene" path="res://assets/proprios/pneu_velho.tscn" id="1_xllvj"]
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_ihfw7"]
 size = Vector3(0.57298255, 0.20414269, 0.57298255)
@@ -9,7 +9,6 @@ size = Vector3(0.57298255, 0.20414269, 0.57298255)
 metadata/prop_def = "res://world/props/wheel.tres"
 
 [node name="Modelo" type="Node3D" parent="." unique_id=1002734339 instance=ExtResource("1_xllvj")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, -0.008071266, 0)
 
 [node name="Collision" type="CollisionShape3D" parent="." unique_id=1243571188]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.102071345, 0)

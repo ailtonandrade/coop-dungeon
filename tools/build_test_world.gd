@@ -11,8 +11,8 @@ extends SceneTree
 const CHUNK := 64.0
 const COORDS := [-1, 0, 1, 2]
 const WILD_PROPS := [
-	"res://assets/props/Barrel.glb", "res://assets/props/Pallet.glb", "res://assets/props/Wheels_Stack.glb",
-	"res://assets/props/CinderBlock.glb", "res://assets/props/Chest.glb",
+	"res://assets/proprios/barril.tscn", "res://assets/proprios/palete.tscn", "res://assets/proprios/pilha_de_pneus.tscn",
+	"res://assets/proprios/bloco.tscn", "res://assets/proprios/bau_verde.tscn",
 ]
 const INTERIOR_ORIGIN := Vector3(4000, 0, 0)
 const INTERIOR_SIZE := Vector3(48, 10, 48)
@@ -116,8 +116,8 @@ func _build_town() -> Node3D:
 	_static(nav, root, "Well", Vector3(32, 0.5, 26), Vector3(2.2, 1.0, 2.2), Color(0.45, 0.45, 0.5))
 	_npc(root, WorldNpc.Service.MERCHANT, "Dona Alda", "res://assets/characters/Beach.glb", Vector3(25, 0, 30))
 	_npc(root, WorldNpc.Service.ENCHANTER, "Mestre Ivo", "res://assets/characters/King.glb", Vector3(39, 0, 30))
-	_prop(nav, root, "res://assets/props/Barrel.glb", Vector3(23, 0, 28), 0.0)
-	_prop(nav, root, "res://assets/props/Chest.glb", Vector3(41, 0, 28), 0.0)
+	_prop(nav, root, "res://assets/proprios/barril.tscn", Vector3(23, 0, 28), 0.0)
+	_prop(nav, root, "res://assets/proprios/bau_verde.tscn", Vector3(41, 0, 28), 0.0)
 	return root
 
 

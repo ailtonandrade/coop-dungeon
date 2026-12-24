@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="PropDef" format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/packs/Zombie/Environment/glTF/TrafficBarrier_1.gltf" id="1_pswxj"]
+[ext_resource type="PackedScene" path="res://assets/proprios/barreira_de_placas.tscn" id="1_pswxj"]
 [ext_resource type="Script" path="res://props/prop_def.gd" id="2_lwth8"]
 
 [resource]

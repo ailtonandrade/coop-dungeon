@@ -2,9 +2,9 @@
 
 [ext_resource type="Texture2D" path="res://world/textures/ground_243d24_334d2b.res" id="1_jqthd"]
 [ext_resource type="Script" path="res://world/fade_occluder.gd" id="2_jqthd"]
-[ext_resource type="PackedScene" path="res://assets/props/Wheels_Stack.glb" id="3_5mw31"]
-[ext_resource type="PackedScene" path="res://assets/props/CinderBlock.glb" id="4_qrfii"]
-[ext_resource type="PackedScene" path="res://assets/props/Barrel.glb" id="5_glkfu"]
+[ext_resource type="PackedScene" path="res://assets/proprios/pilha_de_pneus.tscn" id="3_5mw31"]
+[ext_resource type="PackedScene" path="res://assets/proprios/bloco.tscn" id="4_qrfii"]
+[ext_resource type="PackedScene" path="res://assets/proprios/barril.tscn" id="5_glkfu"]
 [ext_resource type="Script" path="res://world/creature_spawner.gd" id="6_innak"]
 [ext_resource type="MeshLibrary" path="res://world/tiles/tiles.meshlib" id="6_jqthd"]
 [ext_resource type="PackedScene" path="res://world/prefabs/zombie/couch.tscn" id="7_y45ax"]

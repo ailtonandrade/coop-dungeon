@@ -1,6 +1,6 @@
 [gd_resource type="Resource" script_class="PropDef" format=3]
 
-[ext_resource type="PackedScene" path="res://assets/props/packs/DownTown/Building_Medium_2_001.gltf" id="1_d46ns"]
+[ext_resource type="PackedScene" path="res://assets/proprios/predio_medio.tscn" id="1_d46ns"]
 [ext_resource type="Script" path="res://props/prop_def.gd" id="2_wiqiw"]
 
 [resource]

@@ -59,7 +59,7 @@ def shape(P, detail):
         b.cut(tube(M, (0.50, HUB + 0.02, at), (1.2, HUB + 0.02, at), 0.365), 0.012, STEEL)
         b.add(np.maximum(ring(M, (0.795, HUB + 0.02, at), 'x', 0.375, 0.016), 0.30 - y).astype(F), PAINT, 0.012)
     # Vidro que sobrou: traseiro e uma janela, sujos.
-    shell = np.abs(_cabin(Q, 0.024)) - 0.014
+    shell = np.abs(_cabin(Q, 0.030)) - 0.021
     b.add(np.maximum(shell, prism(Q, 'z', [(-0.68, 0.92), (0.68, 0.92), (0.58, 1.33), (-0.58, 1.33)], -2.0, -0.92)).astype(F), GLASS)
     b.add(np.maximum(prism(Q, 'x', [(0.94, -0.36), (0.94, -1.25), (1.32, -0.92), (1.32, -0.36)], -1.0, -0.4), shell).astype(F), GLASS)
     # Bancos, painel e volante.
@@ -154,7 +154,7 @@ def paint(P, N, mat, ao, curv):
     put(STEEL, mix(mix(v(0.20, 0.19, 0.18), deep, smooth(0.38, 0.58, small + 0.1)), sand * 0.6, dust * 0.5), 0.8, 0.35 * smooth(0.6, 0.4, small))
     plastic = mix(v(0.045, 0.044, 0.043), v(0.155, 0.15, 0.14), np.clip(sun * 0.8 + small * 0.4 - 0.1, 0, 1))
     put(BLACK, mix(plastic, sand, dust * 0.6), 0.8)
-    put(GLASS, mix(v(0.035, 0.045, 0.045), sand * 0.75, np.clip(0.25 + 0.7 * smooth(0.4, 0.7, big * 0.5 + drip * 0.5), 0, 0.85)), 0.28 + 0.5 * big, 0.0)
+    put(GLASS, mix(v(0.035, 0.045, 0.045), sand * 0.75, np.clip(0.25 + 0.7 * smooth(0.35, 0.7, big * 0.6 + small * 0.4), 0, 0.85)), 0.28 + 0.5 * big, 0.0)
     put(TIRE, mix(mix(v(0.032, 0.031, 0.030), v(0.085, 0.08, 0.074), small), sand * 0.6, np.clip(0.55 * smooth(0.5, 0.0, y) * big * 1.6, 0, 0.7)), 0.93)
     foam = smooth(0.60, 0.64, fbm(P, 9, 4, 17))
     seat = mix(mix(v(0.105, 0.085, 0.070), v(0.19, 0.155, 0.12), noise(P, 160, 4)), v(0.48, 0.38, 0.20), foam * 0.8)
