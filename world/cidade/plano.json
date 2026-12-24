@@ -1,17 +1,19 @@
 {
 	"sobre": "Plano da cidade (metros do mundo). Ruas retas ligadas em quadras; meia = metade da pista. Depois de mexer: python tools/escultor/chao.py plano && godot --headless --path . -s tools/cidade.gd",
-	"limites": [-64, -64, 256, 256],
+	"limites": [-64, -64, 384, 256],
 	"calcada": 2.6,
 	"ruas": [
 		{"id": "avenida_oeste", "eixo": "x", "em": 40.5, "de": -58, "ate": -2, "meia": 5.0},
 		{"id": "avenida_vila", "eixo": "x", "em": 40.5, "de": -2, "ate": 66, "meia": 4.0},
-		{"id": "avenida_leste", "eixo": "x", "em": 40.5, "de": 66, "ate": 176, "meia": 5.0},
+		{"id": "avenida_leste", "eixo": "x", "em": 40.5, "de": 66, "ate": 296, "meia": 5.0},
 		{"id": "rua_do_meio", "eixo": "x", "em": 96, "de": -28.5, "ate": 150, "meia": 4.5},
-		{"id": "estrada_do_laboratorio", "eixo": "x", "em": 152.5, "de": -52, "ate": 126, "meia": 5.0},
-		{"id": "rua_do_lixao", "eixo": "x", "em": -20, "de": -28.5, "ate": 134, "meia": 4.5},
+		{"id": "estrada_do_laboratorio", "eixo": "x", "em": 152.5, "de": -52, "ate": 294, "meia": 5.0},
+		{"id": "rua_do_lixao", "eixo": "x", "em": -20, "de": -28.5, "ate": 214, "meia": 4.5},
 		{"id": "rua_das_ruinas", "eixo": "z", "em": -28.5, "de": -20, "ate": 152.5, "meia": 5.0},
 		{"id": "rua_do_porto", "eixo": "z", "em": 70, "de": 40.5, "ate": 176, "meia": 4.5},
 		{"id": "rua_da_serra", "eixo": "z", "em": 118, "de": 40.5, "ate": 152.5, "meia": 4.5},
-		{"id": "rua_do_muro", "eixo": "z", "em": 134, "de": -20, "ate": 40.5, "meia": 4.5}
+		{"id": "rua_do_muro", "eixo": "z", "em": 134, "de": -20, "ate": 40.5, "meia": 4.5},
+		{"id": "rua_da_contencao", "eixo": "z", "em": 214, "de": -20, "ate": 152.5, "meia": 4.5},
+		{"id": "acesso_do_laboratorio", "eixo": "z", "em": 288, "de": 125, "ate": 152.5, "meia": 4.0}
 	]
 }

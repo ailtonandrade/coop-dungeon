@@ -16,9 +16,13 @@ const CHUNK := 64.0
 ## Metade da faixa livre no meio da rua (m) e altura do tampo da calçada.
 const FREE := 2.7
 const CURB := 0.13
-## Áreas em que nada é construído: vila, ferro-velho, laboratório, boca da caverna.
-const KEEP := [Rect2(-1, -3, 66, 68), Rect2(55, 3, 73, 35), Rect2(126, 112, 52, 78), Rect2(146, 78, 28, 28)]
-const EDGE := Rect2(-61, -61, 250, 250)
+## Áreas em que nada é construído: vila, ferro-velho, laboratório demolido, boca da caverna, loja de
+## chips, laboratório novo, bloqueio.
+const KEEP := [Rect2(-1, -3, 66, 68), Rect2(55, 3, 73, 35), Rect2(136, 160.4, 32, 26), Rect2(146, 78, 28, 28),
+	Rect2(-21, 20, 14, 14), Rect2(258, 66, 60, 62), Rect2(200, 158, 14, 10)]
+const EDGE := Rect2(-61, -61, 378, 250)
+## Grupos que outro construtor pôs no lugar certo (lojas_e_laboratorio.gd): contam como ocupado, não saem.
+const PLACED := ["Lojas", "Laboratorio", "LabDemolido", "Placas", "Bloqueio", "Achados"]
 const NATURE := ["Tree_", "Rock_", "Arbusto", "Arvore", "Rocha"]
 const VEHICLES := ["onibus", "vehicle_truck", "vehicle_pickup", "vehicle_sports", "carro_quebrado"]
 ## Terrenos: id -> [frente, fundo] (m), já com folga.
@@ -38,6 +42,7 @@ const DISTRICTS := {
 	"rua_das_ruinas": ["predio_rasgado", "entulho", "building_small_1", "predio_esqueleto", "acampamento", "casa_laranja_3"],
 	"rua_do_porto": ["casa_laranja_3", "casa_laranja_1", "casa_laranja_2", "barraco", "feira", "building_small_1", "entulho"],
 	"rua_da_serra": ["casa_laranja_2", "casa_laranja_3", "casa_laranja_1", "barraco", "predio_esqueleto", "entulho", "acampamento"],
+	"rua_da_contencao": ["predio_esqueleto", "building_small_1", "galpao", "entulho", "predio_rasgado", "barraco", "acampamento"],
 	"rua_do_muro": ["galpao", "casa_laranja_1", "entulho", "barraco", "predio_rasgado"],
 }
 const JUNK := ["trashbag_1", "trashbag_2", "trashbag_1", "wheels_stack", "caixotes", "barrel", "pallet_broken", "cinderblock", "couch", "pipes"]
@@ -222,7 +227,7 @@ func _pieces(cell: Vector2i) -> Array[Node3D]:
 	for child in (_chunks[cell] as Node).get_node("Navigation").get_children():
 		if String(child.name) in ["Ground", "Tiles", GROUP]:
 			continue
-		if String(child.name) in ["Cenario", "Escombros"]:
+		if String(child.name) in ["Cenario", "Escombros"] or String(child.name) in PLACED:
 			for piece in child.get_children():
 				if piece is Node3D:
 					out.append(piece)
@@ -247,6 +252,8 @@ func _old_streets() -> void:
 		_clear_tiles(cell)
 		for piece in _pieces(cell):
 			var file := piece.scene_file_path.get_file().get_basename()
+			if String(piece.get_parent().name) in PLACED:
+				continue
 			var made := String(piece.get_parent().name) == "Cenario"
 			var area := _footprint(piece, cell)
 			if file.begins_with("street_") or (file == "poste_de_luz" and made):
@@ -331,7 +338,11 @@ func _survey() -> void:
 				if VEHICLES.has(piece.scene_file_path.get_file().get_basename()):
 					_cars.append(area)
 				_taken.append(area)
-		for child in (_chunks[cell] as Node).get_children():
+		var spots := (_chunks[cell] as Node).get_children()
+		var way := (_chunks[cell] as Node).get_node_or_null("Caminho_Lab4")
+		if way:
+			spots.append_array(way.get_children())
+		for child in spots:
 			if child is Marker3D or String(child.name).begins_with("Spawner") or String(child.name).begins_with("Npc") or String(child.name).begins_with("Entrance"):
 				var at := (child as Node3D).position
 				_taken.append(Rect2(Vector2(at.x, at.z) + Vector2(cell) * CHUNK - Vector2.ONE * 1.8, Vector2.ONE * 3.6))

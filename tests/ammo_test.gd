@@ -1,6 +1,6 @@
 extends SceneTree
 ## Munição e granada: contadores (save antigo ganha a inicial), tiro gasta e acaba (clique
-## seco), escopeta solta vários chumbos, caixa no chão vira munição, compra na Dona Alda, granada
+## seco), escopeta solta vários chumbos, caixa no chão vira munição, compra na Alda, granada
 ## fere inimigo em volta e o braço fica esticado atirando de costas.
 ## godot --headless --fixed-fps 60 --path coop-dungeon -s tests/ammo_test.gd
 
@@ -71,19 +71,19 @@ func _process(_delta: float) -> bool:
 		SECOND * 4:
 			var p := _player()
 			_check(p.inventory.ammo_of("9mm") == 12, "pegou a caixa do chão (+12 de 9mm, tem %d)" % p.inventory.ammo_of("9mm"))
-			# Compra na Dona Alda.
-			p.teleport_to(Vector3(25, 0, 31.6))
+			# Compra na Alda.
+			p.teleport_to(Vector3(70.2, 0, 13.9))
 		SECOND * 4 + 30:
 			var p := _player()
 			var alda: Node = null
 			for npc: Node in get_nodes_in_group("npcs"):
-				if npc.npc_name == "Dona Alda":
+				if npc.npc_name == "Alda Quiroga":
 					alda = npc
 			var index: int = alda.stock().find("municao_rifle") if alda else -1
 			p.inventory.add_gold(100)
 			var gold: int = p.inventory.gold
 			var result: Array = load("res://world/services.gd").run(p, "buy", [index])
-			_check(index != -1 and result[0] and p.inventory.ammo_of("rifle") == 12, "comprou munição de rifle na Dona Alda (%s)" % result[1])
+			_check(index != -1 and result[0] and p.inventory.ammo_of("rifle") == 12, "comprou munição de rifle na Alda (%s)" % result[1])
 			_check(gold - p.inventory.gold == 30, "pagou o preço da caixa (30)")
 			# Granada: inimigo parado a 6 m na frente.
 			p.teleport_to(_spot)

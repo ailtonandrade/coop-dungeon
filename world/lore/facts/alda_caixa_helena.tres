@@ -6,5 +6,5 @@
 script = ExtResource("1_fact")
 id = "alda_caixa_helena"
 title = "A caixa da Helena"
-description = "A Helena deixou uma caixa com a Dona Alda antes de sumir. Está destravada, na casa da Helena."
-source = "Conversa com a Dona Alda (assunto: coisas da Helena)"
+description = "A Helena deixou uma caixa com a Alda antes de sumir. Está destravada, na casa da Helena."
+source = "Conversa com a Alda Quiroga (assunto: coisas da Helena)"

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/prateleira.tscn" id="1_gc0nx"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_2vd7i"]
+size = Vector3(1.9799937, 1.9924879, 0.5634231)
+
+[node name="EstanteDeSucata" type="StaticBody3D" unique_id=335686465]
+metadata/prop_def = "res://world/props/prateleira.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=889106305 instance=ExtResource("1_gc0nx")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.009984612, -0.14383176, 0.0002156198)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1742940269]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.99624395, 0)
+shape = SubResource("BoxShape3D_2vd7i")

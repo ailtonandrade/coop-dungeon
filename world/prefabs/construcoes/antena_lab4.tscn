@@ -1,0 +1,49 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/construcoes/antena_lab4_torre.res" id="1_fslhw"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ncbes"]
+size = Vector3(2.6, 12, 2.6)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_6igrg"]
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(1, 0.16, 0.1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_s4kss"]
+radius = 0.55
+height = 1.1
+radial_segments = 10
+rings = 5
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_tmmty"]
+shading_mode = 0
+disable_fog = true
+albedo_color = Color(1, 0.16, 0.1, 1)
+
+[sub_resource type="SphereMesh" id="SphereMesh_xk5t0"]
+radius = 0.3
+height = 0.6
+radial_segments = 10
+rings = 5
+
+[node name="AntenaLab4" type="Node3D" unique_id=1940759018]
+
+[node name="TorreCorpo" type="StaticBody3D" parent="." unique_id=346423902]
+
+[node name="Malha" type="MeshInstance3D" parent="TorreCorpo" unique_id=1535209749]
+mesh = ExtResource("1_fslhw")
+
+[node name="Collision" type="CollisionShape3D" parent="TorreCorpo" unique_id=1787767128]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 6, 0)
+shape = SubResource("BoxShape3D_ncbes")
+
+[node name="Farol" type="MeshInstance3D" parent="." unique_id=1322044114]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 30.3, 0)
+material_override = SubResource("StandardMaterial3D_6igrg")
+mesh = SubResource("SphereMesh_s4kss")
+
+[node name="Farol2" type="MeshInstance3D" parent="." unique_id=1236493637]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 16.5, 0)
+material_override = SubResource("StandardMaterial3D_tmmty")
+mesh = SubResource("SphereMesh_xk5t0")

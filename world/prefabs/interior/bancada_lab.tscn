@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/bancada_lab.tscn" id="1_wvlse"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_ybsob"]
+size = Vector3(1.9599324, 1.4590482, 0.97043145)
+
+[node name="BancadaDeLaboratório" type="StaticBody3D" unique_id=1492505378]
+metadata/prop_def = "res://world/props/bancada_lab.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=1319965448 instance=ExtResource("1_wvlse")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.00046938658, -0.0011345978, -0.0847801)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=382250841]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7295241, 0)
+shape = SubResource("BoxShape3D_ybsob")

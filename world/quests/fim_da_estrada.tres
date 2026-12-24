@@ -1,0 +1,76 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://world/quests/quest_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://world/quests/quest_objective.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Resource_p0"]
+script = ExtResource("2_obj")
+kind = "chegar"
+target = "lab_antigo"
+label = "Ir até o terreno do antigo Laboratório 4, ao sul"
+
+[sub_resource type="Resource" id="Resource_p1"]
+script = ExtResource("2_obj")
+kind = "ler"
+target = "ordem_transferencia"
+label = "Ler o ofício preso no entulho"
+
+[sub_resource type="Resource" id="Resource_p2"]
+script = ExtResource("2_obj")
+kind = "chegar"
+target = "bloqueio_sinapse"
+label = "Seguir a estrada para o leste até o bloqueio da Sinapse"
+
+[sub_resource type="Resource" id="Resource_p3"]
+script = ExtResource("2_obj")
+kind = "ler"
+target = "ordem_perimetro"
+label = "Ler a ordem pregada no bloqueio"
+
+[sub_resource type="Resource" id="Resource_p4"]
+script = ExtResource("2_obj")
+kind = "chegar"
+target = "portao_lab4"
+label = "Procurar a antena de luz vermelha, no fim da estrada"
+
+[sub_resource type="Resource" id="Resource_p5"]
+script = ExtResource("2_obj")
+kind = "ler"
+target = "log_rafael"
+label = "Abrir o portão com a chave do caderno e achar o terminal do Rafael"
+
+[sub_resource type="Resource" id="Resource_p6"]
+script = ExtResource("2_obj")
+kind = "ler"
+target = "ficha_tanques"
+label = "Ver o que há no salão dos tanques"
+
+[sub_resource type="Resource" id="Resource_p7"]
+script = ExtResource("2_obj")
+kind = "ler"
+target = "registro_lab4"
+label = "Invadir a sala do servidor e ler o registro"
+
+[sub_resource type="Resource" id="Resource_p8"]
+script = ExtResource("2_obj")
+kind = "falar"
+npc = "Evaristo Montalvo"
+keywords = PackedStringArray("D3M", "tanques")
+replies = PackedStringArray("Fale baixo. D-3-M... os depósitos de energia da Sinapse vinham com esse código. Vinte anos carimbando aquilo. De onde vinha a energia? Diga.", "Gente. ...Eu carimbei gente. Por vinte anos. Pegue isto, eu não mereço guardar. E achem a Estação 3 antes que ela ache vocês.")
+label = "Contar o que viu ao Evaristo, no cofre da vila"
+
+[resource]
+script = ExtResource("1_def")
+id = "fim_da_estrada"
+title = "No fim da estrada"
+category = "principal"
+giver = "Ramiro Salvatierra"
+return_to_giver = false
+offer_text = "O Lab 4 ficava no sul da rua da serra. Um dia vieram, puseram abaixo e levaram tudo embora de noite, em comboio. Ninguém sabe para onde. Começa pelo entulho: gente com pressa sempre deixa papel. E leva arma, que o Rafael foi atrás disso e não voltou."
+progress_text = "As placas da estrada ainda estão de pé. Segue elas."
+summary = "Descobrir para onde levaram o Laboratório 4 e o que fazem lá."
+objectives = Array[ExtResource("2_obj")]([SubResource("Resource_p0"), SubResource("Resource_p1"), SubResource("Resource_p2"), SubResource("Resource_p3"), SubResource("Resource_p4"), SubResource("Resource_p5"), SubResource("Resource_p6"), SubResource("Resource_p7"), SubResource("Resource_p8")])
+after = Array[String](["caderno_vermelho"])
+teaches = Array[String](["lab4_revelado"])
+reward_gold = 400
+reward_xp = 500

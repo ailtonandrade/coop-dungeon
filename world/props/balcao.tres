@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/balcao.tscn" id="1_vw7fb"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_kj1pd"]
+
+[resource]
+script = ExtResource("2_kj1pd")
+id = "balcao"
+display_name = "Balcão de loja"
+model = ExtResource("1_vw7fb")
+collision = "caixa"

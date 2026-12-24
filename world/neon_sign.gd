@@ -82,6 +82,9 @@ var _icon_material: StandardMaterial3D
 var _light: OmniLight3D
 var _level := -1.0
 var _check := 0.0
+## Distância do texto até a placa: colado, ele some de longe (a profundidade não separa os dois).
+const FRONT := 0.08
+
 var _flicker_wait := 0.0
 var _flicker_left := 0.0
 
@@ -167,12 +170,12 @@ func _rebuild() -> void:
 	_label.no_depth_test = false
 	_label.alpha_cut = Label3D.ALPHA_CUT_DISABLED
 	_label.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
-	_label.position = Vector3(text_x, 0, 0.01)
+	_label.position = Vector3(text_x, 0, FRONT)
 	_part(_label)
 	if icon_size > 0.0:
 		_icon_material = StandardMaterial3D.new()
 		_icon_material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-		_build_icon(ICONS[icon], icon_size, Vector3(icon_x, 0, 0.01))
+		_build_icon(ICONS[icon], icon_size, Vector3(icon_x, 0, FRONT))
 	else:
 		_icon_material = null
 
@@ -190,6 +193,9 @@ func _rebuild() -> void:
 ## Tubos do ícone: cada trecho de linha é uma barrinha acesa.
 func _build_icon(strokes: Array, size: float, at: Vector3) -> void:
 	var thickness := maxf(size * 0.055, 0.018)
+	# Uma malha só (eram uns 20 desenhos por letreiro).
+	var tubes := SurfaceTool.new()
+	tubes.begin(Mesh.PRIMITIVE_TRIANGLES)
 	for stroke: Array in strokes:
 		var points: Array[Vector2] = []
 		if stroke.size() > 0 and stroke[0] is String:
@@ -204,19 +210,22 @@ func _build_icon(strokes: Array, size: float, at: Vector3) -> void:
 		for i in points.size() - 1:
 			var a := points[i] * size
 			var b := points[i + 1] * size
-			var tube := MeshInstance3D.new()
 			var box := BoxMesh.new()
 			box.size = Vector3(a.distance_to(b) + thickness, thickness, thickness)
-			tube.mesh = box
-			tube.material_override = _icon_material
-			tube.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
 			var middle := (a + b) / 2.0
-			tube.position = at + Vector3(middle.x, middle.y, 0)
-			tube.rotation.z = (b - a).angle()
-			_part(tube)
+			tubes.append_from(box, 0, Transform3D(Basis(Vector3.BACK, (b - a).angle()), at + Vector3(middle.x, middle.y, 0)))
+	var drawing := MeshInstance3D.new()
+	drawing.mesh = tubes.commit()
+	drawing.material_override = _icon_material
+	drawing.cast_shadow = GeometryInstance3D.SHADOW_CASTING_SETTING_OFF
+	# O brilho muda com a hora e pisca: não entra no lote das peças paradas.
+	drawing.set_meta(StaticBatcher.ALONE_META, true)
+	_part(drawing)
 
 
 func _part(node: Node3D) -> void:
+	# Letra e moldura são pequenas, mas somem junto com a placa (nunca uma placa vazia de longe).
+	node.set_meta(Graphics.TIER_META, ["structure", 0.0])
 	node.set_meta("neon_part", true)
 	add_child(node)
 

@@ -48,18 +48,18 @@ func _process(_delta: float) -> bool:
 			var nav: Node = streamer.get_child(0).get_node_or_null("Navigation")
 			_check(nav != null and nav.navigation_mesh.get_polygon_count() > 0, "navegação das criaturas calculada ao carregar o bloco")
 		SECOND + 1:
-			# Dentro da casa do banco: o telhado dela some, o das outras não.
+			# Dentro da loja de cofres: o telhado dela some, o das outras não.
 			_teleport_group(Vector3(14, 0, 15.5))
 		SECOND + 30:
-			_check(_house("House_14_14").target == 1.0, "dentro da casa: telhado some")
-			var house := current_scene.find_child("House_14_14", true, false)
-			var front: Node = house.get_node("FrontWalls")
+			_check(_house("LojaCofre").target == 1.0, "dentro da casa: telhado some")
+			var house := current_scene.find_child("LojaCofre", true, false)
+			var front: Node = house.get_node("Frente")
 			_check(front.target > 0.3 and front.target < 1.0, "dentro da casa: paredes da frente ficam translúcidas (%.2f), porta à vista" % front.target)
-			_check(house.get_node("WallBack").is_visible_in_tree(), "dentro da casa: parede do fundo continua")
-			_check(_house("House_50_50").target == 0.0, "telhado das outras casas continua")
+			_check(house.get_node("FundoCorpo").is_visible_in_tree(), "dentro da casa: parede do fundo continua")
+			_check(_house("House_50_14").target == 0.0, "telhado das outras casas continua")
 			_teleport_group(Vector3(32, 0, 38))
 		SECOND + 60:
-			_check(_house("House_14_14").target == 0.0, "saiu da casa: telhado volta")
+			_check(_house("LojaCofre").target == 0.0, "saiu da casa: telhado volta")
 			# Caindo em cima da casa: o telhado segura (não se entra pelo telhado).
 			_teleport_group(Vector3(14, 6, 15.5))
 		SECOND + 85:
@@ -75,9 +75,9 @@ func _process(_delta: float) -> bool:
 			_teleport_group(Vector3(14, 0, 15.5))
 		SECOND + 110:
 			_check(get_first_node_in_group("shared_camera").is_behind(), "câmera GTA com um jogador só")
-			var house := current_scene.find_child("House_14_14", true, false)
-			_check(_house("House_14_14").target == 0.0, "câmera GTA dentro da casa: telhado não some")
-			_check(house.get_node("FrontWalls").target == 0.0, "câmera GTA dentro da casa: paredes sem transparência")
+			var house := current_scene.find_child("LojaCofre", true, false)
+			_check(_house("LojaCofre").target == 0.0, "câmera GTA dentro da casa: telhado não some")
+			_check(house.get_node("Frente").target == 0.0, "câmera GTA dentro da casa: paredes sem transparência")
 			root.get_node("Settings").camera_mode = "iso"
 			for device: int in _guests:
 				root.get_node("InputService")._try_join(device)
@@ -184,7 +184,8 @@ func _teleport_group(at: Vector3) -> void:
 
 ## Telhado da casa (o que some quando alguém entra).
 func _house(house_name: String) -> Node:
-	return current_scene.find_child(house_name, true, false).get_node("Roof")
+	var house := current_scene.find_child(house_name, true, false)
+	return house.get_node("Teto") if house.has_node("Teto") else house.get_node("Roof")
 
 
 func _key_of(position: Vector3) -> String:

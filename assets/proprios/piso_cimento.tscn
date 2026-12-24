@@ -2,7 +2,7 @@
 
 [ext_resource type="ArrayMesh" path="res://assets/proprios/piso_cimento.res" id="1_x2tru"]
 
-[node name="PisoCimento" type="Node3D" unique_id=1244284471]
+[node name="PisoCimento" type="Node3D" unique_id=974237873]
 
-[node name="Malha" type="MeshInstance3D" parent="." unique_id=1639863589]
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=419663792]
 mesh = ExtResource("1_x2tru")

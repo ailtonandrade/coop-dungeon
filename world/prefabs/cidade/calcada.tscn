@@ -5,12 +5,12 @@
 [sub_resource type="ConvexPolygonShape3D" id="ConvexPolygonShape3D_ji5x7"]
 points = PackedVector3Array(-4, -0.05, -1.5, -4, 0.13, -1.15, -4, 0.13, 1.18, -4, -0.05, 1.55, -4, -0.4, 1.55, -4, -0.4, -1.5, 4, -0.05, -1.5, 4, 0.13, -1.15, 4, 0.13, 1.18, 4, -0.05, 1.55, 4, -0.4, 1.55, 4, -0.4, -1.5)
 
-[node name="CalçadaComMeioFio" type="StaticBody3D" unique_id=398548827]
+[node name="CalçadaComMeioFio" type="StaticBody3D" unique_id=715186913]
 metadata/prop_def = "res://world/props/calcada.tres"
 
-[node name="Modelo" type="Node3D" parent="." unique_id=1648492674 instance=ExtResource("1_ji5x7")]
+[node name="Modelo" type="Node3D" parent="." unique_id=1193496306 instance=ExtResource("1_ji5x7")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=326714253]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=204606861]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.2, 0)
 shape = SubResource("ConvexPolygonShape3D_ji5x7")

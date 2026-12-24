@@ -397,7 +397,7 @@ func pointed() -> Array[QuestDef]:
 	return [quest] if quest else ([] as Array[QuestDef])
 
 
-## Como começar uma missão ainda não pega ("Fale com Dona Alda").
+## Como começar uma missão ainda não pega ("Fale com Alda Quiroga").
 func start_hint(quest: QuestDef) -> String:
 	match quest.start:
 		"npc":
@@ -601,7 +601,7 @@ var _places := {}
 
 ## Onde fica o próximo passo da missão, perto de `from` (null se não dá para saber).
 ## Pronta: o NPC que recebe. Matar: o acampamento mais perto da classe. Falar: o NPC.
-## Interagir/chegar: o gatilho/a área. Ler/usar/pegar: nenhum (é no inventário).
+## Interagir/chegar: o gatilho/a área. Ler: o documento do mapa. Usar/pegar: nenhum (é no inventário).
 func target_of(quest: QuestDef, from: Vector3) -> Variant:
 	if state_of(quest.id) == "pronta":
 		return _places_map().npcs.get(quest.giver)
@@ -632,7 +632,10 @@ func target_of(quest: QuestDef, from: Vector3) -> Variant:
 				return _places_map().npcs.get(objective.npc)
 			"interagir", "chegar":
 				return _places_map().named.get(objective.target)
-			"ler", "usar", "pegar":
+			"ler":
+				# Documento do mapa (LoreNote): onde ele está. Item de ler: sem ponto (é no inventário).
+				return _places_map().get("docs", {}).get(objective.target)
+			"usar", "pegar":
 				# Acontece no inventário: sem ponto no mapa.
 				return null
 	return null
@@ -648,7 +651,7 @@ static func _creature_kind(creature_id: String) -> int:
 func _places_map() -> Dictionary:
 	if not _places.is_empty() or not is_instance_valid(_streamer) or _streamer.get("world_map") == null:
 		return _places if not _places.is_empty() else {"spawners": [], "npcs": {}, "named": {}, "quest_pieces": {}}
-	_places = {"spawners": [], "npcs": {}, "named": {}, "links": {}, "quest_pieces": {}}
+	_places = {"spawners": [], "npcs": {}, "named": {}, "links": {}, "quest_pieces": {}, "docs": {}}
 	var map: WorldMap = _streamer.world_map
 	for coords: Vector2i in map.chunks:
 		_read_scene(String(map.chunks[coords]), map.chunk_origin(coords))
@@ -684,6 +687,8 @@ func _read_scene(path: String, origin: Vector3) -> void:
 			_places.spawners.append([global.origin, props.kinds])
 		if props.has("npc_name"):
 			_places.npcs[String(props.npc_name)] = global.origin
+		if String(props.get("document_id", "")) != "":
+			_places.docs[String(props.document_id)] = global.origin
 		var instance := state.get_node_instance(i)
 		var is_quest_piece := script_path.ends_with("quest_trigger.gd") or script_path.ends_with("quest_area.gd") \
 				or (instance != null and (instance.resource_path.ends_with("gatilho_de_missao.tscn") or instance.resource_path.ends_with("area_de_missao.tscn")))

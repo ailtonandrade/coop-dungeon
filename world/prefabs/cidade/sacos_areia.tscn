@@ -3,12 +3,12 @@
 [ext_resource type="PackedScene" path="res://assets/proprios/sacos_areia.tscn" id="1_tru4o"]
 [ext_resource type="Shape3D" path="res://assets/proprios/sacos_areia_colisao.res" id="2_w5a4a"]
 
-[node name="SacosDeAreia" type="StaticBody3D" unique_id=144353473]
+[node name="SacosDeAreia" type="StaticBody3D" unique_id=829129785]
 metadata/prop_def = "res://world/props/sacos_areia.tres"
 
 [node name="Modelo" type="Node3D" parent="." unique_id=299904538 instance=ExtResource("1_tru4o")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.011339664, -0.00011224096, 0.0018306077)
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=692423240]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=520676565]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.011339664, -0.00011224096, 0.0018306077)
 shape = ExtResource("2_w5a4a")

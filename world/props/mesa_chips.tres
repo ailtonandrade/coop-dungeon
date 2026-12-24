@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/mesa_chips.tscn" id="1_15iuu"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_omb33"]
+
+[resource]
+script = ExtResource("2_omb33")
+id = "mesa_chips"
+display_name = "Mesa de monitores"
+model = ExtResource("1_15iuu")
+collision = "caixa"

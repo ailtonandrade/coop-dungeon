@@ -1,0 +1,119 @@
+[gd_scene format=3]
+
+[ext_resource type="Texture2D" path="res://world/textures/ground_665433_806b42.res" id="1_gpjvg"]
+[ext_resource type="MeshLibrary" path="res://world/tiles/tiles.meshlib" id="2_p0qbe"]
+[ext_resource type="PackedScene" path="res://world/prefabs/bau_de_saque.tscn" id="3_uclke"]
+[ext_resource type="PackedScene" path="res://world/prefabs/downtown/building_large_2.tscn" id="4_p7xl4"]
+[ext_resource type="Script" path="res://world/creature_spawner.gd" id="4_re7gu"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/trashbag_1.tscn" id="5_bnpa4"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/barrel.tscn" id="5_pfsx7"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/cinderblock.tscn" id="7_sbrf1"]
+[ext_resource type="PackedScene" path="res://world/prefabs/downtown/building_small_1.tscn" id="10_duhys"]
+[ext_resource type="PackedScene" path="res://world/prefabs/cidade/casa_laranja_1.tscn" id="12_p7xl4"]
+[ext_resource type="PackedScene" path="res://world/prefabs/cidade/casa_laranja_3.tscn" id="12_vy147"]
+[ext_resource type="PackedScene" path="res://world/prefabs/caixotes.tscn" id="13_bnpa4"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/pallet_broken.tscn" id="13_ucapm"]
+[ext_resource type="PackedScene" path="res://world/prefabs/cidade/casa_laranja_2.tscn" id="14_3nwlb"]
+
+[sub_resource type="NavigationMesh" id="NavigationMesh_uclke"]
+geometry_collision_mask = 1
+agent_height = 2.0
+filter_baking_aabb = AABB(0, -5, 0, 64, 30, 64)
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_re7gu"]
+size = Vector3(64, 1, 64)
+
+[sub_resource type="StandardMaterial3D" id="StandardMaterial3D_uvbhr"]
+albedo_texture = ExtResource("1_gpjvg")
+uv1_scale = Vector3(4, 4, 1)
+
+[sub_resource type="PlaneMesh" id="PlaneMesh_6cyg7"]
+size = Vector2(64, 64)
+
+[node name="Chunk" type="Node3D" unique_id=2140775732]
+
+[node name="Navigation" type="NavigationRegion3D" parent="." unique_id=431296943]
+navigation_mesh = SubResource("NavigationMesh_uclke")
+
+[node name="Ground" type="StaticBody3D" parent="Navigation" unique_id=877356555]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 32, -0.5, 32)
+
+[node name="Collision" type="CollisionShape3D" parent="Navigation/Ground" unique_id=481884196]
+shape = SubResource("BoxShape3D_re7gu")
+
+[node name="Mesh" type="MeshInstance3D" parent="Navigation/Ground" unique_id=201418092]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.5, 0)
+material_override = SubResource("StandardMaterial3D_uvbhr")
+mesh = SubResource("PlaneMesh_6cyg7")
+
+[node name="Tiles" type="GridMap" parent="Navigation" unique_id=1182432734]
+mesh_library = ExtResource("2_p0qbe")
+cell_size = Vector3(1, 1, 1)
+cell_center_y = false
+collision_mask = 0
+
+[node name="Achados" type="Node3D" parent="Navigation" unique_id=1786053427]
+
+[node name="Bau" parent="Navigation/Achados" unique_id=520809380 instance=ExtResource("3_uclke")]
+transform = Transform3D(0.921061, 0, 0.38941833, 0, 1, 0, -0.38941833, 0, 0.921061, 30, 0, 32)
+container_id = "leste_286_-32"
+
+[node name="Cidade" type="Node3D" parent="Navigation" unique_id=1181653534]
+
+[node name="BuildingLarge2_1064" parent="Navigation/Cidade" unique_id=1106200705 instance=ExtResource("4_p7xl4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 44.440247, -0.18240796, 27.438942)
+
+[node name="Barrel_1065" parent="Navigation/Cidade" unique_id=866342718 instance=ExtResource("5_pfsx7")]
+transform = Transform3D(0.99978405, 0, 0.020780826, 0, 1, 0, -0.020780826, 0, 0.99978405, 40.991913, 0, 36.78894)
+
+[node name="BuildingSmall1_1081" parent="Navigation/Cidade" unique_id=973638142 instance=ExtResource("10_duhys")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 10.993622, -0.39167973, 62.268208)
+
+[node name="CasaLaranja3_1084" parent="Navigation/Cidade" unique_id=198442917 instance=ExtResource("12_vy147")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 9.789642, -0.10328867, 28.36906)
+
+[node name="Cinderblock_1085" parent="Navigation/Cidade" unique_id=1152183862 instance=ExtResource("7_sbrf1")]
+transform = Transform3D(-0.9860083, 0, 0.1666964, 0, 1, 0, -0.1666964, 0, -0.9860083, 11.468048, 0, 23.91906)
+
+[node name="Barrel_1086" parent="Navigation/Cidade" unique_id=895098793 instance=ExtResource("5_pfsx7")]
+transform = Transform3D(-0.9796442, 0, 0.20074193, 0, 1, 0, -0.20074193, 0, -0.9796442, 8.147858, 0, 23.91906)
+
+[node name="CasaLaranja2_1104" parent="Navigation/Cidade" unique_id=1330545149 instance=ExtResource("14_3nwlb")]
+transform = Transform3D(-4.371139e-08, 0, 1, 0, 1, 0, -1, 0, -4.371139e-08, 43.227173, -0.19362728, 44.60155)
+
+[node name="Trashbag1_1105" parent="Navigation/Cidade" unique_id=1348117293 instance=ExtResource("5_bnpa4")]
+transform = Transform3D(0.12084732, 0, 0.99267113, 0, 1, 0, -0.99267113, 0, 0.12084732, 48.177185, 0, 47.055984)
+
+[node name="PalletBroken_1106" parent="Navigation/Cidade" unique_id=1132858179 instance=ExtResource("13_ucapm")]
+transform = Transform3D(-0.370846, 0, 0.92869437, 0, 1, 0, -0.92869437, 0, -0.370846, 48.177185, 0, 44.920326)
+
+[node name="CasaLaranja1_1117" parent="Navigation/Cidade" unique_id=285905460 instance=ExtResource("12_p7xl4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26.30069, -0.14334044, 57.623985)
+
+[node name="Trashbag1_1118" parent="Navigation/Cidade" unique_id=650951858 instance=ExtResource("5_bnpa4")]
+transform = Transform3D(0.9951239, 0, 0.09863258, 0, 1, 0, -0.09863258, 0, 0.9951239, 23.133942, 0, 62.073982)
+
+[node name="Cinderblock_1119" parent="Navigation/Cidade" unique_id=458260462 instance=ExtResource("7_sbrf1")]
+transform = Transform3D(0.9999991, 0, 0.0013276037, 0, 1, 0, -0.0013276037, 0, 0.9999991, 27.184784, 0, 62.073982)
+
+[node name="Caixotes_1120" parent="Navigation/Cidade" unique_id=295751620 instance=ExtResource("13_bnpa4")]
+transform = Transform3D(0.98106563, 0, 0.19367552, 0, 1, 0, -0.19367552, 0, 0.98106563, 29.446838, 0, 62.073982)
+
+[node name="CasaLaranja1_1123" parent="Navigation/Cidade" unique_id=1112978365 instance=ExtResource("12_p7xl4")]
+transform = Transform3D(-1, 0, -8.742278e-08, 0, 1, 0, 8.742278e-08, 0, -1, 40.373993, -0.06471211, 7.4964256)
+
+[node name="Cinderblock_1124" parent="Navigation/Cidade" unique_id=1650280783 instance=ExtResource("7_sbrf1")]
+transform = Transform3D(-0.974248, 0, -0.22547905, 0, 1, 0, 0.22547905, 0, -0.974248, 37.36206, 0, 3.0464249)
+
+[node name="Trashbag1_1125" parent="Navigation/Cidade" unique_id=382657774 instance=ExtResource("5_bnpa4")]
+transform = Transform3D(-0.966814, 0, 0.25548133, 0, 1, 0, -0.25548133, 0, -0.966814, 39.726654, 0, 3.0464249)
+
+[node name="Caminho_Lab4" type="Node3D" parent="." unique_id=2023101876]
+
+[node name="LixaoNorte" type="Marker3D" parent="Caminho_Lab4" unique_id=155644560]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 26, 0, 36)
+script = ExtResource("4_re7gu")
+kinds = PackedInt32Array(2, 0, 1)
+count = 5
+respawn_time = 60.0
+power = 7

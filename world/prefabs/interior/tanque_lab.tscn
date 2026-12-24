@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/tanque_lab.tscn" id="1_1j67c"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_oeuch"]
+size = Vector3(1.7118555, 3.2729301, 1.7438462)
+
+[node name="TanqueDeCultivoVazio" type="StaticBody3D" unique_id=1470985020]
+metadata/prop_def = "res://world/props/tanque_lab.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=2136679643 instance=ExtResource("1_1j67c")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00071668625, -3.9944578e-05, -0.014877617)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=980198458]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.6364651, 0)
+shape = SubResource("BoxShape3D_oeuch")

@@ -2,7 +2,7 @@ class_name QuestLog
 extends VBoxContainer
 ## questLog no canto da tela: as missões em andamento (até MAX), com o título, os objetivos
 ## (caixinha, nome e contador) e, quando termina, "Volte para <NPC>". Pisca quando muda. Embaixo,
-## o PRÓXIMO PASSO da história (missão principal que já dá para pegar: "Fale com Dona Alda").
+## o PRÓXIMO PASSO da história (missão principal que já dá para pegar: "Fale com Alda Quiroga").
 
 const MAX := 3
 const AMBER := Color(1.0, 0.8, 0.28)

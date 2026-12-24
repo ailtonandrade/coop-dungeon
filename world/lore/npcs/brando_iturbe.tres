@@ -12,7 +12,7 @@ text = "Fala. Tô com a mão na graxa."
 script = ExtResource("3_wbecq")
 label = "Nome"
 keywords = PackedStringArray("nome", "quem")
-text = "Brando. De brando eu só tenho o nome."
+text = "Brando Iturbe. De brando eu só tenho o nome."
 
 [sub_resource type="Resource" id="Resource_biqi2"]
 script = ExtResource("3_wbecq")
@@ -29,7 +29,7 @@ requires = Array[String](["diario_helena"])
 
 [resource]
 script = ExtResource("2_eukhs")
-npc = "Brando"
+npc = "Brando Iturbe"
 greetings = Array[ExtResource("1_t0goa")]([SubResource("Resource_2nycl")])
 topics = Array[ExtResource("3_wbecq")]([SubResource("Resource_6fdjg"), SubResource("Resource_biqi2"), SubResource("Resource_wt58u")])
 unknown = "Não entendi. Fala devagar que eu sou mecânico, não advogado."

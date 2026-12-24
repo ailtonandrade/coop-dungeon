@@ -3,7 +3,7 @@ render_mode diffuse_lambert;
 // Mar contaminado: água grossa e escura, película de óleo, espuma encardida na beira da praia.
 
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
-uniform vec4 limites = vec4(-64.0, -64.0, 256.0, 256.0);
+uniform vec4 limites = vec4(-64.0, -64.0, 384.0, 256.0);
 // Distância (m) da borda do mapa até a linha da água.
 uniform float praia = 18.0;
 uniform vec3 fundo : source_color = vec3(0.055, 0.075, 0.055);

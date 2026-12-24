@@ -20,13 +20,13 @@ const QUEST_TRIGGER := preload("res://world/quests/quest_trigger.gd")
 
 
 ## Missões montadas no teste (sem arquivo): uma começa na área, pede para falar duas palavras em
-## ordem com o Zé Gato e usar um gatilho que some com uma porta; outra começa num gatilho.
+## ordem com o Ramiro e usar um gatilho que some com uma porta; outra começa num gatilho.
 func _setup_custom() -> void:
 	var def_script: Script = load("res://world/quests/quest_def.gd")
 	var obj_script: Script = load("res://world/quests/quest_objective.gd")
 	var talk_obj: Resource = obj_script.new()
 	talk_obj.kind = "falar"
-	talk_obj.npc = "Zé Gato"
+	talk_obj.npc = "Ramiro Salvatierra"
 	talk_obj.keywords = PackedStringArray(["sinal", "antena"])
 	talk_obj.replies = PackedStringArray(["Que sinal? ...Tá, eu ouvi também. Pergunta da antena.", "A antena da torre velha. Ninguém sobe lá faz tempo."])
 	var use_obj: Resource = obj_script.new()
@@ -102,8 +102,8 @@ func _process(_delta: float) -> bool:
 			_quests.quests_changed.emit()
 			_check(_quests.def("brando_ferro_de_gangue") != null, "missão do Brando carregada da pasta world/quests")
 			_check(_log() != null and not _log().visible, "questLog vazio (escondido) sem missão")
-			_check(_quests.offers("Seu Gouveia").is_empty(), "missão do Seu Gouveia escondida até o grupo entrar no Lab 4")
-			_talk("Brando")
+			_check(_quests.offers("Evaristo Montalvo").is_empty(), "missão do Evaristo escondida até o grupo entrar no Lab 4")
+			_talk("Brando Iturbe")
 		SECOND + 8:
 			var talk: Node = _talk_panel()
 			var offer := _button(talk, "Trabalho: Ferro de gangue")
@@ -123,7 +123,7 @@ func _process(_delta: float) -> bool:
 			var spawners: Array = _quests._places_map().spawners.filter(func(sp: Array) -> bool: return (sp[1] as PackedInt32Array).has(0))
 			_check(target is Vector3 and spawners.any(func(sp: Array) -> bool: return (sp[0] as Vector3).is_equal_approx(target)),
 					"o destino da missão é um acampamento de bandidos de cano (%s)" % str(target))
-			_check(_quests._places_map().npcs.has("Brando") and _quests._places_map().npcs.has("Zé Gato"), "o mapa inteiro é lido (NPCs de todos os blocos)")
+			_check(_quests._places_map().npcs.has("Brando Iturbe") and _quests._places_map().npcs.has("Ramiro Salvatierra"), "o mapa inteiro é lido (NPCs de todos os blocos)")
 			# Criatura de outra classe não conta; a certa conta.
 			_quests.on_kill("atirador")
 			for i in 5:
@@ -142,6 +142,8 @@ func _process(_delta: float) -> bool:
 			_check(turn_in != null, "na conversa aparece entregar")
 			_gold = _player().inventory.gold
 			_xp = _player().progress.xp + _player().progress.level * 100000
+			# A ficha do dono tem espera de 5 min: primeiro confere sem ela.
+			_quests.def("brando_ferro_de_gangue").repeat_cooldown = 0
 			turn_in.pressed.emit()
 		SECOND + 22:
 			_check(_quests.state_of("brando_ferro_de_gangue") == "entregue", "missão entregue")
@@ -152,16 +154,16 @@ func _process(_delta: float) -> bool:
 			# Com espera para repetir: some e ele avisa quanto falta; passou o tempo, volta.
 			var ferro: Resource = _quests.def("brando_ferro_de_gangue")
 			ferro.repeat_cooldown = 5
-			_check(_quests.offers("Brando").is_empty() and _quests.waiting("Brando").has(ferro), "com espera, não oferece logo depois de entregar")
+			_check(_quests.offers("Brando Iturbe").is_empty() and _quests.waiting("Brando Iturbe").has(ferro), "com espera, não oferece logo depois de entregar")
 			_check(_quests.cooldown_left(ferro) > 240 and _quests.cooldown_left(ferro) <= 300, "faltam ~5 minutos (%d s)" % _quests.cooldown_left(ferro))
 			_talk_panel()._refresh_topics()
 			_check(root.get_node("NetService").world.get("quests", {}).has("brando_ferro_de_gangue"), "missões ficam no save do mundo")
 			_check(_button(_talk_panel(), "volte em 5 min") != null, "na conversa: \"volte em 5 min\"")
 			root.get_node("NetService").world.quests["brando_ferro_de_gangue"]["done_at"] = int(Time.get_unix_time_from_system()) - 301
-			_check(_quests.offers("Brando").has(ferro) and _quests.cooldown_left(ferro) == 0, "passou a espera: oferece de novo")
+			_check(_quests.offers("Brando Iturbe").has(ferro) and _quests.cooldown_left(ferro) == 0, "passou a espera: oferece de novo")
 			ferro.repeat_cooldown = 0
 			root.get_node("Lore").learn(["lab4_portao"])
-			_check(_quests.offers("Seu Gouveia").size() == 1, "depois do Lab 4, o Seu Gouveia tem trabalho")
+			_check(_quests.offers("Evaristo Montalvo").size() == 1, "depois do Lab 4, o Evaristo tem trabalho")
 			_hud()._close_service(0)
 			_setup_custom()
 		SECOND + 26:
@@ -170,7 +172,7 @@ func _process(_delta: float) -> bool:
 		SECOND + 40:
 			_check(_quests.state_of("teste_area") == "ativa", "entrar na área começa a missão (sem NPC)")
 			_check(_log_text().contains("TESTE DA ÁREA"), "e ela entra no questLog")
-			_talk("Zé Gato")
+			_talk("Ramiro Salvatierra")
 		SECOND + 46:
 			var talk: Node = _talk_panel()
 			_check(_button(talk, "Sinal") != null and _button(talk, "Antena") == null, "só a próxima palavra vira botão")
@@ -205,7 +207,7 @@ func _process(_delta: float) -> bool:
 func _talk(npc_name: String) -> void:
 	for npc in get_nodes_in_group("npcs"):
 		if npc.npc_name == npc_name:
-			_player().teleport_to(npc.global_position + Vector3(0, 0, 1.5))
+			_player().teleport_to(npc.global_position + Vector3(0, 0, 2.0))
 	get_first_node_in_group("hud")._try_open_service(0)
 
 

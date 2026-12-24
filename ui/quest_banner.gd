@@ -2,7 +2,7 @@ class_name QuestBanner
 extends VBoxContainer
 ## Aviso grande no alto da tela quando uma missão começa ("NOVA MISSÃO") ou termina ("MISSÃO
 ## CONCLUÍDA", com a recompensa) e, depois de concluir, qual é o próximo passo da história
-## ("Fale com Dona Alda"). Some sozinho.
+## ("Fale com Alda Quiroga"). Some sozinho.
 
 const SHOW_TIME := 3.6
 const AMBER := Color(1.0, 0.8, 0.28)

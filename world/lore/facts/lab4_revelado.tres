@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FactDef" format=3]
+
+[ext_resource type="Script" path="res://world/lore/fact_def.gd" id="1_fact"]
+
+[resource]
+script = ExtResource("1_fact")
+id = "lab4_revelado"
+title = "Os depósitos eram gente"
+description = "Evaristo carimbou por vinte anos os depósitos de energia D-3-M. Eram pessoas. A próxima pista é a Estação 3."
+source = "Conversa com Evaristo Montalvo"

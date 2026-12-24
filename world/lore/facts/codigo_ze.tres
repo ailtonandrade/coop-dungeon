@@ -6,5 +6,5 @@
 script = ExtResource("1_fact")
 id = "codigo_ze"
 title = "70-R-ALFA-9 é chave de manutenção"
-description = "Segundo o Zé Gato, o código do caderno abre os portões de serviço da Sinapse, como o do Laboratório 4, no Lixão Alto (sudeste)."
-source = "Conversa com o Zé Gato (assunto: o código do caderno)"
+description = "Segundo o Ramiro, o código do caderno abre os portões de serviço da Sinapse, como o do Laboratório 4."
+source = "Conversa com o Ramiro Salvatierra (assunto: o código do caderno)"

@@ -6,7 +6,7 @@
 
 [sub_resource type="Resource" id="Resource_lllib"]
 script = ExtResource("1_m58j0")
-text = "E aí, parça. Fala baixo que os fios escutam."
+text = "Buenas, hermano. Fala baixo que os fios escutam."
 
 [sub_resource type="Resource" id="Resource_twqf0"]
 script = ExtResource("1_m58j0")
@@ -18,7 +18,7 @@ priority = 10
 script = ExtResource("3_5c5tb")
 label = "Nome"
 keywords = PackedStringArray("nome", "quem", "ze")
-text = "Zé Gato. Por causa dos gatos de energia, não do bigode."
+text = "Ramiro Salvatierra. Na rua me chamam de Gato, por causa da luz que eu puxo do poste, não do bigode."
 
 [sub_resource type="Resource" id="Resource_cgh85"]
 script = ExtResource("3_5c5tb")
@@ -36,7 +36,7 @@ text = "A Sinapse vendia chip a prestação. Quem pagou em dia virou Corrompido.
 script = ExtResource("3_5c5tb")
 label = "O código do caderno"
 keywords = PackedStringArray("codigo", "numero", "senha", "alfa", "70")
-text = "Deixa eu ver isso. 70-R-ALFA-9... isso não é senha de estação, é chave de manutenção da Sinapse. Abre os portões de serviço. Tem um no Laboratório 4, aquele que mandaram pro Lixão Alto, lá pra sudeste. O Rafael trabalhava lá e sumiu faz um ano. Leva arma: dizem que quem guarda aquilo agora não é gente."
+text = "Deixa eu ver isso. 70-R-ALFA-9... isso não é senha de estação, é chave de manutenção da Sinapse. Abre os portões de serviço, como o do Laboratório 4. O Rafael trabalhava lá e sumiu faz um ano. Leva arma: dizem que quem guarda aquilo agora não é gente."
 requires = Array[String](["diario_helena"])
 forbids = Array[String](["codigo_ze"])
 teaches = Array[String](["codigo_ze"])
@@ -68,8 +68,8 @@ gives_item = "power_ring"
 
 [resource]
 script = ExtResource("2_t4cx4")
-npc = "Zé Gato"
+npc = "Ramiro Salvatierra"
 greetings = Array[ExtResource("1_m58j0")]([SubResource("Resource_lllib"), SubResource("Resource_twqf0")])
 topics = Array[ExtResource("3_5c5tb")]([SubResource("Resource_pu1l5"), SubResource("Resource_cgh85"), SubResource("Resource_6w0eb"), SubResource("Resource_8d8l6"), SubResource("Resource_mx8nk"), SubResource("Resource_lje03"), SubResource("Resource_lepw2")])
-unknown = "Hã? Fala em português de gente, parça."
+unknown = "Hã? Fala língua de gente, hermano."
 farewell = "Some daqui sem deixar rastro."

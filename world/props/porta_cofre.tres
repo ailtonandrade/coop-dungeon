@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/porta_cofre.tscn" id="1_yqui7"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_5vaay"]
+
+[resource]
+script = ExtResource("2_5vaay")
+id = "porta_cofre"
+display_name = "Porta de cofre"
+model = ExtResource("1_yqui7")
+collision = "caixa"

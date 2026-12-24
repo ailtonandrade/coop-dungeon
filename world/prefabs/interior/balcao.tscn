@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/balcao.tscn" id="1_5pjky"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_w1enm"]
+size = Vector3(2.558939, 1.5243762, 0.76149094)
+
+[node name="BalcãoDeLoja" type="StaticBody3D" unique_id=1902704957]
+metadata/prop_def = "res://world/props/balcao.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=1432013714 instance=ExtResource("1_5pjky")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.0011546612, -0.00023076881, -0.00012114644)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=597958173]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.7621881, 0)
+shape = SubResource("BoxShape3D_w1enm")

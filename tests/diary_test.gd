@@ -51,7 +51,7 @@ func _process(_delta: float) -> bool:
 			next_quest.id = "teste_proximo"
 			next_quest.title = "Teste próximo"
 			next_quest.category = "principal"
-			next_quest.giver = "Dona Alda"
+			next_quest.giver = "Alda Quiroga"
 			var needs: Array[String] = ["sabe_quem_sou"]
 			next_quest.requires = needs
 			quests.defs()["teste_proximo"] = next_quest
@@ -60,12 +60,12 @@ func _process(_delta: float) -> bool:
 			other.id = "teste_outro"
 			other.title = "Teste outro"
 			other.category = "principal"
-			other.giver = "Zé Gato"
+			other.giver = "Ramiro Salvatierra"
 			var previous: Array[String] = ["quem_sou_eu"]
 			other.after = previous
 			quests.defs()["teste_outro"] = other
 			_check(quests.next_steps().is_empty(), "antes do diário: sem próximo passo")
-			var alda: Node = _npc("Dona Alda")
+			var alda: Node = _npc("Alda Quiroga")
 			_check(alda != null and not alda._title.contains("Sucateiro"), "antes de conversar, só o nome em cima (%s)" % (alda._title if alda else ""))
 			panel._quick()
 		SECOND + 10:
@@ -88,25 +88,25 @@ func _process(_delta: float) -> bool:
 			_check(shown.any(func(t: String) -> bool: return t.contains("PRÓXIMO") and t.contains("Teste próximo")), "e o próximo passo")
 			_check(quests.next_steps().has(quests.def("teste_proximo")), "a próxima missão principal vira próximo passo")
 			_check(quests.next_steps().has(quests.def("teste_outro")), "\"vem depois de\" a primeira: também vira próximo passo")
-			_check(quests.def("quem_sucateia") == null or quests.next_steps().has(quests.def("quem_sucateia")), "a missão do Zé Gato (quem_sucateia) vira próximo passo depois do diário")
+			_check(quests.def("quem_sucateia") == null or quests.next_steps().has(quests.def("quem_sucateia")), "a missão do Ramiro (quem_sucateia) vira próximo passo depois do diário")
 			_check(shown.any(func(t: String) -> bool: return t.contains("PRÓXIMOS PASSOS") and t.contains("Teste outro")), "o aviso lista os dois próximos passos")
 			# Escolher qual rastrear: o minimapa/mapa só apontam para a escolhida.
 			quests.set_focus("teste_outro")
 			_check(quests.pointed().size() == 1 and quests.pointed()[0].id == "teste_outro", "rastrear a outra: o minimapa aponta só para ela")
-			var alda: Node = _npc("Dona Alda")
+			var alda: Node = _npc("Alda Quiroga")
 			var target: Variant = quests.target_of(quests.def("teste_proximo"), p.global_position)
 			_check(target is Vector3 and (target as Vector3).distance_to(alda.global_position) < 1.0, "o minimapa aponta para quem dá a missão")
 			var log_text := ""
 			for label: Label in _hud().find_children("*", "Label", true, false):
 				if label.is_visible_in_tree():
 					log_text += label.text + "\n"
-			_check(log_text.contains("PRÓXIMO PASSO") and log_text.contains("Fale com Dona Alda") and log_text.contains("Fale com Zé Gato"), "o questLog mostra os dois próximos passos")
+			_check(log_text.contains("PRÓXIMO PASSO") and log_text.contains("Fale com Alda") and log_text.contains("Fale com Ramiro"), "o questLog mostra os dois próximos passos")
 			_hud()._close_service(p.slot)
 			alda._process(1.0)
 			_check(alda._quest_mark.text == "!", "\"!\" em cima de quem tem missão para dar")
-			_check(quests.npc_marks().get("Dona Alda") == "!", "o mesmo \"!\" vai para o minimapa e o mapa")
+			_check(quests.npc_marks().get("Alda Quiroga") == "!", "o mesmo \"!\" vai para o minimapa e o mapa")
 			# Conversar uma vez: o ofício aparece.
-			p.teleport_to(alda.global_position + Vector3(0, 0, 1.5))
+			p.teleport_to(alda.global_position + Vector3(0, 0, 2.0))
 			_hud()._try_open_service(p.slot)
 			_check(alda._title.contains("Sucateiro"), "depois de conversar, o ofício aparece (%s)" % alda._title)
 			_hud()._close_service(p.slot)
@@ -161,13 +161,13 @@ func _process(_delta: float) -> bool:
 			var ordered := QuestDef.new()
 			ordered.id = "teste_ordem"
 			ordered.title = "Teste ordem"
-			ordered.giver = "Zé Gato"
+			ordered.giver = "Ramiro Salvatierra"
 			ordered.offer_keywords = PackedStringArray(["ferragem"])
 			ordered.offer_replies = PackedStringArray(["Sucata se vende, mas mostra serviço antes."])
 			ordered.offer_text = "Limpa o pátio pra mim."
 			var talk_goal := QuestObjective.new()
 			talk_goal.kind = "falar"
-			talk_goal.npc = "Zé Gato"
+			talk_goal.npc = "Ramiro Salvatierra"
 			talk_goal.keywords = PackedStringArray(["patio"])
 			talk_goal.replies = PackedStringArray(["Tá cheio de cano lá."])
 			var kill_goal := QuestObjective.new()
@@ -177,8 +177,8 @@ func _process(_delta: float) -> bool:
 			var goals: Array[QuestObjective] = [talk_goal, kill_goal]
 			ordered.objectives = goals
 			quests.defs()["teste_ordem"] = ordered
-			var ze: Node = _npc("Zé Gato")
-			p.teleport_to(ze.global_position + Vector3(0, 0, 1.5))
+			var ze: Node = _npc("Ramiro Salvatierra")
+			p.teleport_to(ze.global_position + Vector3(0, 0, 2.0))
 			_hud()._try_open_service(p.slot)
 		SECOND + 50:
 			var p := _player()

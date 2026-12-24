@@ -84,7 +84,7 @@ func _run() -> void:
 	item.mount_bone = "Wrist.L"
 	item.mount_position = Vector3(0, -0.05, 0.03)
 	item.random_loot = false
-	item.sold_by.append("Dona Alda")
+	item.sold_by.append("Alda Quiroga")
 	var rule: Resource = item_drop.new()
 	rule.creature = "corrompido"
 	rule.chance = 100.0
@@ -98,11 +98,11 @@ func _run() -> void:
 
 	# Onde conseguir: loja do mapa e loot da criatura.
 	var shops: Array = tools.list_shops(load("res://world/test_world.tres"))
-	_check(shops.any(func(s: Dictionary) -> bool: return s.key == "Dona Alda"), "acha a loja da Dona Alda no mapa")
-	_check(not shops.any(func(s: Dictionary) -> bool: return s.key == "Brando"), "mecânico não aparece como loja")
+	_check(shops.any(func(s: Dictionary) -> bool: return s.key == "Alda Quiroga"), "acha a loja da Alda no mapa")
+	_check(not shops.any(func(s: Dictionary) -> bool: return s.key == "Brando Iturbe"), "mecânico não aparece como loja")
 	var npc: Node = load("res://world/world_npc.gd").new()
-	npc.npc_name = "Dona Alda"
-	_check(npc.stock().has("chave_inglesa"), "a Dona Alda passa a vender a chave inglesa")
+	npc.npc_name = "Alda Quiroga"
+	_check(npc.stock().has("chave_inglesa"), "a Alda passa a vender a chave inglesa")
 	_check(npc.stock().has("sword"), "e continua vendendo o que já vendia")
 	npc.npc_name = "Outra"
 	_check(not npc.stock().has("chave_inglesa"), "outra loja não vende")

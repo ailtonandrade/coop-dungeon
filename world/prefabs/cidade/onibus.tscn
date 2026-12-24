@@ -3,12 +3,12 @@
 [ext_resource type="PackedScene" path="res://assets/proprios/onibus.tscn" id="1_1bw53"]
 [ext_resource type="Shape3D" path="res://assets/proprios/onibus_colisao.res" id="2_sldap"]
 
-[node name="ÔnibusQueimado" type="StaticBody3D" unique_id=1675770899]
+[node name="ÔnibusQueimado" type="StaticBody3D" unique_id=1243114801]
 metadata/prop_def = "res://world/props/onibus.tres"
 
 [node name="Modelo" type="Node3D" parent="." unique_id=1260467085 instance=ExtResource("1_1bw53")]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0089178085, -0.0016031209, 0.00039482117)
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=1426478889]
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1688149600]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0089178085, -0.0016031209, 0.00039482117)
 shape = ExtResource("2_sldap")

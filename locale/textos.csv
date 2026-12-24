@@ -202,8 +202,8 @@ If you're reading this and I didn't come back: don't trust anything that comes p
 @echo off,
 A / Enter  confirmar      B / Esc  voltar,A / Enter  confirm      B / Esc  back
 A Dra. Helena viu a Sinapse usar gente doente como combustível. Não beber da Estação 3. Código de manutenção: 70-R-ALFA-9.,Dr. Helena saw Sinapse use sick people as fuel. Do not drink from Station 3. Maintenance code: 70-R-ALFA-9.
-"A Helena comprava peça comigo e falava sozinha sobre a água. Dizia que a Estação 3 tava ""ensinando o corpo a adoecer"". Eu achava que era cansaço... Se tem número rabiscado aí, mostra pro Zé Gato. Ele entende de terminal.","Helena used to buy parts from me and talk to herself about the water. She said Station 3 was ""teaching the body to get sick"". I thought she was just tired... If there's a number scribbled in there, show it to Zé Gato. He knows terminals."
-"A Helena deixou uma caixa com a Dona Alda antes de sumir. Está destravada, na casa da Helena.","Helena left a box with Dona Alda before she vanished. It is unlocked, in Helena's house."
+"A Helena comprava peça comigo e falava sozinha sobre a água. Dizia que a Estação 3 tava ""ensinando o corpo a adoecer"". Eu achava que era cansaço... Se tem número rabiscado aí, mostra pro Ramiro. Ele entende de terminal.","Helena used to buy parts from me and talk to herself about the water. She said Station 3 was ""teaching the body to get sick"". I thought she was just tired... If there's a number scribbled in there, show it to Ramiro. He knows terminals."
+"A Helena deixou uma caixa com a Alda antes de sumir. Está destravada, na casa da Helena.","Helena left a box with Alda before she vanished. It is unlocked, in Helena's house."
 "A Helena deixou uma caixa comigo antes de sumir. Disse pra eu só abrir pra quem tivesse lido o caderno dela. Tá na casa dela, ali no canto. Pode ir, eu destravei.","Helena left a box with me before she disappeared. Told me to only open it for someone who had read her notebook. It's at her place, in the corner. Go on, I unlocked it."
 "A Sinapse comprou a firma, pôs robôs no lugar e mandou todo mundo embora. Vim ao Ferro-Velho fazer uns parafusos com sucata. A sigla D3M aparece em tudo, mas ninguém sabe o que é.","Sinapse bought the company, put robots in our place and fired everyone. I came to the Junkyard to scrape together some bolts. The acronym D3M is on everything, but nobody knows what it is."
 "A Sinapse vendia chip a prestação. Quem pagou em dia virou Corrompido. Quem não pagou tá aqui comprando chip pirata comigo. Ironia, né?","Sinapse sold chips on installments. Whoever paid on time turned Corrupted. Whoever didn't is here buying pirate chips from me. Ironic, huh?"
@@ -234,9 +234,9 @@ Adventurer,
 Agora não,Not now
 Agora não.,Not now.
 Agora não. Volta daqui a uns %d minutos.,Not now. Come back in about %d minutes.
-"Ah sim, foi o Zé que te mandou certo? muito bem, se precisar de algo, é só falar comigo!",
+"Ah sim, foi o Ramiro que te mandou, certo? Muito bem, se precisar de algo, é só falar comigo!","Ah yes, Ramiro sent you, right? Very well, if you need anything, just talk to me!"
 "Ainda não terminou, né?","Not done yet, huh?"
-Alda. Dona Alda pra você. Trinta anos catando o que a cidade jogou fora.,Alda. Dona Alda to you. Thirty years picking up what the city threw away.
+Alda Quiroga. Doña Alda pra você. Trinta anos catando o que a cidade jogou fora.,Alda Quiroga. Doña Alda to you. Thirty years picking up what the city threw away.
 Alta,High
 Alta (placa de vídeo dedicada),High (dedicated graphics card)
 "Alta e Ultra usam o modo de desenho completo (sombras macias, neblina com volume). Ir para Baixa ou Média reabre o jogo.","High and Ultra use the full rendering mode (soft shadows, volumetric fog). Switching to Low or Medium restarts the game."
@@ -309,7 +309,7 @@ Bolsa de ferramentas,Tool bag
 Bomba de adrenalina,Adrenaline pump
 Botas de bico de aço,Steel-toe boots
 Botina gasta,Worn boots
-Brando. De brando eu só tenho o nome.,Brando. 'Gentle' is only my name.
+Brando Iturbe. De brando eu só tenho o nome.,Brando Iturbe. 'Gentle' is only my name.
 Braço hidráulico,Hydraulic arm
 Buscar mundos (rede local / IP),Find worlds (local network / IP)
 Bush,
@@ -385,8 +385,8 @@ Controles,Controls
 Contêiner,Container
 Contêiner (abre e solta itens),Container (opens and drops items)
 Conversa com %s,Talking to %s
-Conversa com a Dona Alda (assunto: coisas da Helena),Talking to Dona Alda (topic: Helena's things)
-Conversa com o Zé Gato (assunto: o código do caderno),Talking to Zé Gato (topic: the notebook's code)
+Conversa com a Alda Quiroga (assunto: coisas da Helena),Talking to Alda Quiroga (topic: Helena's things)
+Conversa com o Ramiro Salvatierra (assunto: o código do caderno),Talking to Ramiro Salvatierra (topic: the notebook's code)
 Convidado,Guest
 Copiado! Mande para o amigo: %s,Copied! Send it to your friend: %s
 Copiar código do mundo (%s),Copy world code (%s)
@@ -418,7 +418,7 @@ Davi,
 De cima (isométrica),Top-down (isometric)
 Death,
 Default,
-"Deixa eu ver isso. 70-R-ALFA-9... isso não é senha de estação, é chave de manutenção da Sinapse. Abre os portões de serviço. Tem um no Laboratório 4, aquele que mandaram pro Lixão Alto, lá pra sudeste. O Rafael trabalhava lá e sumiu faz um ano. Leva arma: dizem que quem guarda aquilo agora não é gente.","Let me see that. 70-R-ALFA-9... that's not a station password, it's a Sinapse maintenance key. It opens the service gates. There's one at Laboratory 4, the one they moved to the High Dump, out southeast. Rafael worked there and vanished a year ago. Bring a weapon: they say what guards that place now isn't human."
+"Deixa eu ver isso. 70-R-ALFA-9... isso não é senha de estação, é chave de manutenção da Sinapse. Abre os portões de serviço, como o do Laboratório 4. O Rafael trabalhava lá e sumiu faz um ano. Leva arma: dizem que quem guarda aquilo agora não é gente.","Let me see that. 70-R-ALFA-9... that's no station password, it's a Sinapse maintenance key. It opens service gates, like the one at Lab 4. Rafael worked there and vanished a year ago. Bring a gun: they say whatever guards that place now isn't people."
 "Deixa eu ver isso. 70-R-ALFA-9... isso não é senha de estação, é chave de manutenção da Sinapse. Abre os portões de serviço. Tem um no barraco do Rafael, aqui na vila. Ele sumiu faz um ano. Vai lá antes que a gangue ache.","Let me see that. 70-R-ALFA-9... that's not a station password, it's a Sinapse maintenance key. Opens the service gates. There's one at Rafael's shack, here in the village. He vanished a year ago. Get there before the gang does."
 Deixar automático (Esc),
 Dentro (clique duplo tira um),Inside (double-click removes one)
@@ -445,7 +445,7 @@ Documento: %s (%s),
 Drenagem,Drain
 Duda Bateria,
 Duplicar,
-"E aí, parça. Fala baixo que os fios escutam.","Sup, bro. Keep it down, the wires are listening."
+"Buenas, hermano. Fala baixo que os fios escutam.","Buenas, hermano. Keep it down, the wires are listening."
 EDITOR DE MISSÕES,
 EM ANDAMENTO,IN PROGRESS
 Editor de documentos desligado.,
@@ -543,7 +543,7 @@ Generoso,Generous
 Geral,General
 Gira com a câmera,Turns with the camera
 Gotas,
-"Gouveia. Ex-gerente de agência da Sinapse. Hoje, guardião de cofre de sucata.","Gouveia. Former Sinapse branch manager. Now, keeper of a scrap vault."
+"Evaristo Montalvo. Ex-gerente de agência da Sinapse. Hoje, guardião de cofre de sucata.","Evaristo Montalvo. Former Sinapse branch manager. Now, keeper of a scrap vault."
 Granada,Grenade
 Granada caseira,Homemade grenade
 Granada é para grupo: espere os bichos se juntarem antes de arremessar.,Grenades are for crowds: wait for them to bunch up before throwing.
@@ -566,7 +566,7 @@ Hit,
 Hm? Não entendi.,Hm? I didn't get that.
 Homem,Man
 Hora do mundo: %s,
-"Hã? Fala em português de gente, parça.","Huh? Talk like a person, bro."
+"Hã? Fala língua de gente, hermano.","Huh? Speak like people do, hermano."
 "Id (arquivo, sem espaço)",
 "Id (sem espaço, ex.: oficio_lab4)",
 Id da área / gatilho / item,
@@ -664,7 +664,7 @@ Até o ano passado eu tinha emprego. Cartão de ponto, marmita fria, ônibus lot
 
 Aí a Sinapse comprou a firma. Chegou de terno, sorriso e contrato novo. Em três meses os robôs estavam no meu lugar na linha. Não reclamam, não almoçam, não adoecem. Mandaram todo mundo embora numa sexta-feira, por mensagem: ""Agradecemos sua contribuição."" Nem o nome da gente estava escrito certo.
 
-Depois disso a cidade virou isso que está aí. Água racionada, ração entregue por robô, gente doente que não melhora. Todo mundo sabe que a Sinapse manda em tudo. Nos papéis, nas caixas, na lataria dos robôs, sempre aparece uma sigla: D3M. Ninguém sabe direito o que é. Uns dizem que é um setor da empresa. Outros, que é um chefão que ninguém nunca viu. Os mais velhos fazem o sinal da cruz e mudam de assunto.
+Depois disso Porto Cinzal virou isso que está aí, com o mar podre de um lado e a Sinapse do outro. Dizem que o resto da Sulamerica não está melhor: La Brisa, Santa Bruma, Valdesal, tudo na mão deles. Água racionada, ração entregue por robô, gente doente que não melhora. Todo mundo sabe que a Sinapse manda em tudo. Nos papéis, nas caixas, na lataria dos robôs, sempre aparece uma sigla: D3M. Ninguém sabe direito o que é. Uns dizem que é um setor da empresa. Outros, que é um chefão que ninguém nunca viu. Os mais velhos fazem o sinal da cruz e mudam de assunto.
 
 Sem salário, sobrou o que sobra para quem não tem nada: sucata. Ouvi dizer que no Ferro-Velho, longe do centro, ainda dá para fazer uns parafusos. Cobre, peça boa, chip velho. E que tem gente lá que compra sem perguntar de onde veio.
 
@@ -679,7 +679,7 @@ Until last year I had a job. Time card, cold lunchbox, packed bus at five in the
 
 Then Sinapse bought the company. They came in suits, smiles and new contracts. Within three months the robots had my spot on the line. They don't complain, don't eat lunch, don't get sick. They fired everyone on a Friday, by text: ""We thank you for your contribution."" They didn't even spell our names right.
 
-After that the city became what it is now. Rationed water, rations delivered by robots, sick people who never get better. Everyone knows Sinapse runs everything. On the papers, on the boxes, on the robots' plating, there is always an acronym: D3M. Nobody really knows what it is. Some say it's a department. Others say it's a big boss nobody has ever seen. The old folks cross themselves and change the subject.
+After that Porto Cinzal became what it is now, with the rotten sea on one side and Sinapse on the other. They say the rest of Sulamerica is no better: La Brisa, Santa Bruma, Valdesal, all in their hands. Rationed water, rations delivered by robots, sick people who never get better. Everyone knows Sinapse runs everything. On the papers, on the boxes, on the robots' plating, there is always an acronym: D3M. Nobody really knows what it is. Some say it's a department. Others say it's a big boss nobody has ever seen. The old folks cross themselves and change the subject.
 
 With no paycheck, I was left with what's left for people with nothing: scrap. I heard that at the Junkyard, far from downtown, you can still make a few bolts. Copper, good parts, old chips. And that some people there buy without asking where it came from.
 
@@ -810,7 +810,7 @@ Nível %d · %s,Level %d · %s
 Nível %d · %s · chip %s,Level %d · %s · %s chip
 Nível %d · XP %d/%d · pontos para instalar: %d,Level %d · XP %d/%d · points to install: %d
 O Davi... era o menino do prédio da Helena. A mãe dele ainda passa aqui toda semana perguntando se alguém viu. Ninguém viu.,Davi... he was the boy from Helena's building. His mother still comes by every week asking if anyone's seen him. Nobody has.
-"O Lab 4 foi para as instalações do Lixão Alto, depois do Pátio dos Contêineres. Entra-se pelo portão de serviço, com chave de manutenção.","Lab 4 moved to the High Dump facility, past the Container Yard. You get in through the service gate, with a maintenance key."
+"O Lab 4 foi levado para a Zona de Contenção, no fim da estrada do leste. A antena de luz vermelha marca o lugar. Entra-se pelo portão de serviço, com chave de manutenção.","Lab 4 was taken to the Containment Zone, at the end of the east road. The mast with the red light marks the spot. You get in through the service gate, with a maintenance key."
 O Laboratório 4 foi transferido,Lab 4 was moved
 O Rafael deu acesso administrativo à malha de abastecimento. A Atualização 7.0 não foi vírus.,Rafael gave admin access to the supply grid. Update 7.0 was no virus.
 O arquivo baixado não confere com o do GitHub. Tente de novo.,The downloaded file doesn't match GitHub's. Try again.
@@ -888,7 +888,7 @@ Piso,Floor
 Pistola 9mm,9mm pistol
 Placas de sucata,Scrap plates
 Poeira,
-"Por determinação federal, em caráter de urgência, ficam TRANSFERIDAS as atividades do Laboratório Auxiliar 4 (Sinapse · Bioenergia) para as instalações de contenção do Lixão Alto, a sudeste, depois do Pátio dos Contêineres.
+"Por determinação federal, em caráter de urgência, ficam TRANSFERIDAS as atividades do Laboratório Auxiliar 4 (Sinapse · Bioenergia) para a Zona de Contenção, no fim da estrada do leste. A antena de luz vermelha marca o perímetro.
 
 O imóvel atual deverá ser demolido em até 48 horas. Todo o material de pesquisa, inclusive cadernos e anotações pessoais, deve ser entregue lacrado à equipe da Sinapse.
 
@@ -897,7 +897,7 @@ O acesso às novas instalações será feito exclusivamente pelo portão de serv
 Responsável técnica: Dra. H. Vasconcelos (AFASTADA).
 Fica proibida a circulação de civis num raio de 2 km.
 
-(Alguém escreveu a caneta, na margem: ""não foi o governo. o governo nem existe mais."")","By federal order, as a matter of urgency, the activities of Auxiliary Laboratory 4 (Sinapse · Bioenergy) are hereby TRANSFERRED to the containment facilities at the High Dump, to the southeast, past the Container Yard.
+(Alguém escreveu a caneta, na margem: ""não foi o governo. o governo nem existe mais."")","By federal order, as a matter of urgency, the activities of Auxiliary Laboratory 4 (Sinapse · Bioenergy) are hereby TRANSFERRED to the Containment Zone, at the end of the east road. The mast with the red light marks the perimeter.
 
 The current building must be demolished within 48 hours. All research material, including notebooks and personal notes, must be handed over sealed to the Sinapse team.
 
@@ -975,7 +975,7 @@ Salvar senha,Save password
 Salvo: ,
 Salvo: %s,
 Saída,Exit
-"Segundo o Zé Gato, o código do caderno abre os portões de serviço da Sinapse, como o do Laboratório 4, no Lixão Alto (sudeste).","According to Zé Gato, the notebook's code opens Sinapse service gates, like the one at Lab 4, in the High Dump (southeast)."
+"Segundo o Ramiro, o código do caderno abre os portões de serviço da Sinapse, como o do Laboratório 4.","According to Ramiro, the notebook's code opens Sinapse service gates, like the one at Lab 4."
 Segure LB + RB para abrir o modo de construção perto do terminal da sua base.,Hold LB + RB to open build mode near your base terminal.
 Sem %s,Out of %s
 Sem granadas,Out of grenades
@@ -1057,7 +1057,7 @@ User-Agent: Corrumpted-jogo,
 "Uso (diário, carta, item de missão)",
 VOZ,VOICE
 VSync: %s,VSync: %s
-Vai com Deus. E ferve a água!,Go with God. And boil the water!
+Vai com Dios. E ferve a água!,Go with Dios. And boil the water!
 Vem comigo!,Follow me!
 Vem depois de (missões),
 Vender,Sell
@@ -1073,7 +1073,7 @@ Visual,Look
 Você já tem um abrigo (o terminal fica marcado no mapa).,You already have a shelter (the terminal is marked on the map).
 Você não tem abrigo.,You don't have a shelter.
 Você tá com a cara de quem leu coisa que não devia. Senta aí.,You've got the face of someone who read something they shouldn't. Sit down.
-"Vocês foram até o laboratório do Lixão Alto, né? Dá pra ver na cara. Desde que derrubaram o prédio da Helena aqui na vila, ninguém volta de lá.","You went to the lab up at the High Dump, didn't you? It's written on your faces. Since they tore down Helena's building here in the village, nobody comes back from there."
+"Vocês foram até a Zona de Contenção, né? Dá pra ver na cara. Desde que levaram o laboratório da Helena pra lá, ninguém volta daquela estrada.","You went all the way to the Containment Zone, didn't you? It's all over your faces. Since they moved Helena's lab out there, nobody comes back from that road."
 "Volta depois de (min, 0 = nunca)",
 Volta para entregar ao NPC,
 Voltar,Back
@@ -1095,8 +1095,8 @@ X coloca · ◀ ▶ troca · ▼ categoria · Y gira · B desfaz · RB conteúdo
 X coloca · ◀ ▶ troca · ▼ categoria · Y gira · R3/L3 altura · B desfaz · LB apaga · ▲ pega e muda de lugar · RB conteúdo do contêiner · %s no chat sai,
 X constrói · RT desmonta · ◀ ▶ peça · ▲ material · Y gira · B sai,X builds · RT dismantles · ◀ ▶ piece · ▲ material · Y rotates · B exits
 X larga aqui · Y gira · ▲ ou B desiste,
-Zé Gato,
-"Zé Gato. Por causa dos gatos de energia, não do bigode.","Zé Gato. 'Gato' as in power hookups, not the mustache."
+Ramiro Salvatierra,Ramiro Salvatierra
+"Ramiro Salvatierra. Na rua me chamam de Gato, por causa da luz que eu puxo do poste, não do bigode.","Ramiro Salvatierra. Out there they call me Gato, for the power I tap off the poles, not the mustache."
 Zé Parafuso,
 [LB / F] acessar,[LB / F] access
 [LB / F] ler,[LB / F] read
@@ -1273,7 +1273,7 @@ ze gato,
 Área,
 Área que começa a missão,
 É o id que as missões usam (ex.: patio_conteineres). Vazio = automático.,
-"Ô, meu filho! Chega mais, que ferrugem não espera ninguém.","Oh, my son! Come closer, rust waits for no one."
+"Ay, mi hijo! Chega mais, que ferrugem não espera ninguém.","Ay, mi hijo! Come closer, rust waits for no one."
 área segura,safe area
 âmbar,amber
 ▲ ▼ escolhe · ◀ ▶ muda · X sorteia nome · A salva e entra · B volta,▲ ▼ select · ◀ ▶ change · X random name · A save and enter · B back
@@ -1291,3 +1291,90 @@ Andar,Walk
 analógico pouco inclinado,left stick half tilted
 Ctrl (alterna),Ctrl (toggle)
 L3 (até soltar o analógico),L3 (until you release the stick)
+Aquelas coisas que guardam o laboratório... um dia elas vão pegar a estrada para cá. Desliga quatro delas. Quero saber se sangram óleo ou se sangram outra coisa.,Those things guarding the lab... one day they'll take the road back here. Shut four of them down. I want to know if they bleed oil or something else.
+Evaristo quer saber do que são feitos os guardas do Lab 4.,Evaristo wants to know what the Lab 4 guards are made of.
+"Serviço limpo. Quem compra sucata por aqui é a Doña Alda, no escritório do ferro-velho, a leste da vila. Fala que fui eu que mandei.","Clean work. The one buying scrap around here is Doña Alda, in the scrapyard office, east of the village. Tell her I sent you."
+"O Ramiro sabe quem compra sucata, mas quer ver serviço antes.","Ramiro knows who buys scrap, but wants to see some work first."
+"Falar com a Alda Quiroga, no ferro-velho","Talk to Alda Quiroga, at the scrapyard"
+"Ah! Se o Ramiro te mandou, posso confiar em você, tenho trabalhado com sucata tem um tempo, só não me venha com essas merdas de D3M.","Ah! If Ramiro sent you, I can trust you. I've been in scrap for a while, just don't come to me with that D3M crap."
+Ir até a ruína da casa da Helena,Go to the ruins of Helena's house
+Achar e ler o caderno vermelho,Find and read the red notebook
+"Mostrar o código do caderno ao Ramiro, na loja de chips a oeste","Show the notebook's code to Ramiro, at the chip shop to the west"
+"70-R-ALFA-9... Hermano, isso é chave de manutenção da Sinapse. Abre portão de serviço. O último lugar que usava essa série era o Laboratório 4. O laboratório da Helena.","70-R-ALFA-9... Hermano, that's a Sinapse maintenance key. It opens service gates. The last place using that series was Lab 4. Helena's lab."
+O caderno vermelho,The red notebook
+"Já que o Ramiro confia em você, vou pedir uma coisa que não é sucata. A doutora Helena morava naquela ruína de tijolo, do outro lado da avenida. Sumiu faz um ano. Ela andava com um caderno vermelho e nunca largava. Eu não tenho coragem de entrar lá. Vai você.","Since Ramiro trusts you, I'll ask for something that isn't scrap. Doctor Helena used to live in that brick ruin across the avenue. She vanished a year ago. She carried a red notebook and never let go of it. I don't have the nerve to go in there. You go."
+"Entrou lá? A ruína fica do outro lado da avenida, a sudoeste da vila.","Did you go in? The ruin is across the avenue, southwest of the village."
+Descobrir o que a doutora Helena deixou para trás antes de sumir.,Find out what Doctor Helena left behind before she vanished.
+"Ir até o terreno do antigo Laboratório 4, ao sul","Go to the old Lab 4 site, to the south"
+Ler o ofício preso no entulho,Read the notice left in the rubble
+Seguir a estrada para o leste até o bloqueio da Sinapse,Follow the road east to the Sinapse roadblock
+Ler a ordem pregada no bloqueio,Read the order posted at the roadblock
+"Procurar a antena de luz vermelha, no fim da estrada","Look for the mast with the red light, at the end of the road"
+Abrir o portão com a chave do caderno e achar o terminal do Rafael,Open the gate with the notebook's key and find Rafael's terminal
+Ver o que há no salão dos tanques,See what is in the tank hall
+Invadir a sala do servidor e ler o registro,Hack into the server room and read the log
+"Contar o que viu ao Evaristo, no cofre da vila","Tell Evaristo what you saw, at the village vault"
+Fale baixo. D-3-M... os depósitos de energia da Sinapse vinham com esse código. Vinte anos carimbando aquilo. De onde vinha a energia? Diga.,Keep it down. D-3-M... Sinapse's energy deposits came with that code. Twenty years stamping it. Where did the energy come from? Tell me.
+"Gente. ...Eu carimbei gente. Por vinte anos. Pegue isto, eu não mereço guardar. E achem a Estação 3 antes que ela ache vocês.","People. ...I stamped people. For twenty years. Take this, I don't deserve to keep it. And find Station 3 before it finds you."
+No fim da estrada,At the end of the road
+"O Lab 4 ficava no sul da rua da serra. Um dia vieram, puseram abaixo e levaram tudo embora de noite, em comboio. Ninguém sabe para onde. Começa pelo entulho: gente com pressa sempre deixa papel. E leva arma, que o Rafael foi atrás disso e não voltou.","Lab 4 used to stand at the south end of the hill street. One day they came, tore it down and hauled everything away at night, in a convoy. Nobody knows where. Start with the rubble: people in a hurry always leave paper behind. And bring a gun. Rafael went after this and never came back."
+As placas da estrada ainda estão de pé. Segue elas.,The road signs are still standing. Follow them.
+Descobrir para onde levaram o Laboratório 4 e o que fazem lá.,Find out where they took Lab 4 and what they do there.
+Ordem de perímetro · Zona de Contenção,Perimeter order · Containment Zone
+"Chapa plastificada, pregada na barreira","Laminated sheet, nailed to the barrier"
+"ATENÇÃO, EQUIPE DE ESTRADA
+
+Comboio 04 liberado: 31 tanques, 6 caminhões, nenhum registro de saída.
+Destino: fim da estrada, depois da antena. Luz vermelha acesa = perímetro ativo.
+
+A partir de hoje este posto é das unidades autônomas. Funcionário humano deve deixar o crachá na caixa e seguir a pé.
+
+(Embaixo, a lápis: ""Quem deixou o crachá não chegou na vila. Se a luz estiver vermelha, vai pelo canto e não corre. Rafael."")","ATTENTION, ROAD CREW
+
+Convoy 04 cleared: 31 tanks, 6 trucks, no exit record.
+Destination: end of the road, past the mast. Red light on = perimeter active.
+
+As of today this post belongs to the autonomous units. Human staff must leave their badge in the box and continue on foot.
+
+(Below, in pencil: ""Those who left their badge never reached the village. If the light is red, keep to the side and don't run. Rafael."")"
+Painel do salão · cultivo_07.log,Hall panel · culture_07.log
+"> cultivo_07.log
+
+Tanques em operação: 8 de 10.
+Rendimento médio: 212% do previsto. Quanto pior o quadro da amostra, maior a carga.
+
+Tanque 4: rompido por dentro. Amostra não localizada.
+Tanque 6: rompido por dentro. Amostra não localizada.
+
+Origem das amostras: Estação 3, distribuição de água e ração.
+Tempo médio entre o primeiro gole e a coleta: 94 dias.
+
+Observação da operadora H. Vasconcelos:
+""Eles sonham. O gráfico mostra. Vocês estão tirando energia de gente que ainda sonha.""
+
+Observação do sistema: comentário arquivado. D3M.","> culture_07.log
+
+Tanks running: 8 of 10.
+Average yield: 212% of forecast. The worse the sample's condition, the higher the charge.
+
+Tank 4: breached from the inside. Sample not located.
+Tank 6: breached from the inside. Sample not located.
+
+Source of samples: Station 3, water and ration distribution.
+Average time from first sip to collection: 94 days.
+
+Note from operator H. Vasconcelos:
+""They dream. The graph shows it. You are drawing power from people who still dream.""
+
+System note: comment archived. D3M."
+Levaram 31 tanques pela estrada,They hauled 31 tanks down the road
+Um comboio levou os tanques do laboratório para o fim da estrada do leste. A luz vermelha da antena avisa que o perímetro está ativo.,A convoy took the lab's tanks to the end of the east road. The red light on the mast means the perimeter is active.
+Ordem pregada no bloqueio da Sinapse,Order posted at the Sinapse roadblock
+O que há nos tanques,What is in the tanks
+O Laboratório 4 tira energia de gente adoecida pela água e pela ração da Estação 3. Dois tanques foram rompidos por dentro.,Lab 4 draws power from people made sick by Station 3's water and rations. Two tanks were breached from the inside.
+"Painel do salão, no Laboratório 4","Hall panel, in Lab 4"
+Os depósitos eram gente,The deposits were people
+Evaristo carimbou por vinte anos os depósitos de energia D-3-M. Eram pessoas. A próxima pista é a Estação 3.,For twenty years Evaristo stamped the D-3-M energy deposits. They were people. The next lead is Station 3.
+Conversa com Evaristo Montalvo,Talking to Evaristo Montalvo
+Porto Cinzal,Porto Cinzal
+Zona de Contenção,Containment Zone

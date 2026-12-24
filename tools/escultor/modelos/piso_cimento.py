@@ -16,7 +16,8 @@ def shape(P, detail):
     d = box(P, (0, 0.04, 0), (2.1, 0.06, 2.1))
     if detail:
         line = np.minimum(np.abs(((x / 1.0) % 1) - 0.5), np.abs(((z / 1.0) % 1) - 0.5))
-        crack = np.abs(noise(P, 1.6, 5) + 0.35 * noise(P, 6, 6) - 0.70)
+        # A trinca só aparece em manchas, senão vira um risco sem fim (parece minhoca).
+        crack = np.abs(noise(P, 1.6, 5) + 0.35 * noise(P, 6, 6) - 0.70) + 0.03 * smooth(0.66, 0.56, noise(P, 0.8, 11))
         d = d + 0.006 * smooth(0.007, 0.003, line) + 0.007 * smooth(0.012, 0.003, crack) + (emenda(P, 8, 4, 4) - 0.5) * 0.006
     b.add(d.astype(F), CONCRETE)
     return b.done()

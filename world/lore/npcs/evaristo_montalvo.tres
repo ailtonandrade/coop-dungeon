@@ -24,7 +24,7 @@ priority = 10
 script = ExtResource("3_wfuau")
 label = "Nome"
 keywords = PackedStringArray("nome", "quem")
-text = "Gouveia. Ex-gerente de agência da Sinapse. Hoje, guardião de cofre de sucata."
+text = "Evaristo Montalvo. Ex-gerente de agência da Sinapse. Hoje, guardião de cofre de sucata."
 
 [sub_resource type="Resource" id="Resource_rkijh"]
 script = ExtResource("3_wfuau")
@@ -48,7 +48,7 @@ priority = 10
 
 [resource]
 script = ExtResource("2_yakfx")
-npc = "Seu Gouveia"
+npc = "Evaristo Montalvo"
 greetings = Array[ExtResource("1_6n6e7")]([SubResource("Resource_6jcft"), SubResource("Resource_2rq3g")])
 approach = Array[ExtResource("1_6n6e7")]([SubResource("Resource_n676m")])
 topics = Array[ExtResource("3_wfuau")]([SubResource("Resource_edho0"), SubResource("Resource_rkijh"), SubResource("Resource_v0if6"), SubResource("Resource_mp28j")])

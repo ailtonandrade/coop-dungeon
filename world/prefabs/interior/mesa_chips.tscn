@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/mesa_chips.tscn" id="1_w1c68"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_dtcpj"]
+size = Vector3(2.1992176, 2.0310967, 0.9218867)
+
+[node name="MesaDeMonitores" type="StaticBody3D" unique_id=241464036]
+metadata/prop_def = "res://world/props/mesa_chips.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=2003601791 instance=ExtResource("1_w1c68")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0001026392, 0.002174244, -0.0212318)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=202379346]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0155483, 0)
+shape = SubResource("BoxShape3D_dtcpj")

@@ -11,12 +11,13 @@ class_name Terrain
 const DEPTH := 4.5
 const WAVELENGTH := 150.0
 ## Lugares planos: [centro x, centro z, raio plano, raio da transição] (mundo, m).
-const FLAT := [[32.0, 32.0, 40.0, 75.0], [152.0, 168.0, 26.0, 50.0], [160.0, 92.0, 14.0, 34.0]]
+const FLAT := [[32.0, 32.0, 40.0, 75.0], [152.0, 168.0, 26.0, 50.0], [160.0, 92.0, 14.0, 34.0], [288.0, 96.0, 42.0, 70.0],
+	[-14.0, 26.0, 9.0, 24.0], [70.0, 14.0, 9.0, 22.0]]
 ## Lado da célula da malha do chão (m).
 const STEP := 2.0
 const CHUNK := 64.0
 ## Grupos do bloco cujas peças descem uma a uma (o grupo em si fica parado).
-const GROUPS := ["Cenario", "Escombros", "Cidade"]
+const GROUPS := ["Cenario", "Escombros", "Cidade", "Lojas", "Laboratorio", "LabDemolido", "Placas", "Bloqueio", "Achados"]
 
 static var _noise: FastNoiseLite
 
@@ -60,10 +61,11 @@ static func shape_chunk(chunk: Node3D) -> void:
 				_drop(piece as Node3D, origin)
 		else:
 			_drop(child as Node3D, origin)
-	var extra := chunk.get_node_or_null("Capricho")
-	if extra:
-		for piece in extra.get_children():
-			_drop(piece as Node3D, origin)
+	for title in ["Capricho", "Caminho_Lab4"]:
+		var extra := chunk.get_node_or_null(title)
+		if extra:
+			for piece in extra.get_children():
+				_drop(piece as Node3D, origin)
 
 
 ## Desce a peça até o chão; rua e calçada também deitam na inclinação.

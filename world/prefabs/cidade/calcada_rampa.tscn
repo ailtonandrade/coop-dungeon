@@ -2,7 +2,7 @@
 
 [ext_resource type="PackedScene" path="res://assets/proprios/calcada_rampa.tscn" id="1_cvjwn"]
 
-[node name="RampaDeCalçada" type="Node3D" unique_id=1745315484]
+[node name="RampaDeCalçada" type="Node3D" unique_id=844841033]
 metadata/prop_def = "res://world/props/calcada_rampa.tres"
 
 [node name="Modelo" type="Node3D" parent="." unique_id=699395130 instance=ExtResource("1_cvjwn")]

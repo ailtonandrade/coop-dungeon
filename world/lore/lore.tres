@@ -57,7 +57,7 @@ script = ExtResource("1_20gao")
 id = "ordem_transferencia"
 title = "Ofício nº 0731/7 · Ministério da Segurança Sanitária"
 author = "Papel timbrado, molhado e pisado no meio do entulho"
-text = "Por determinação federal, em caráter de urgência, ficam TRANSFERIDAS as atividades do Laboratório Auxiliar 4 (Sinapse · Bioenergia) para as instalações de contenção do Lixão Alto, a sudeste, depois do Pátio dos Contêineres.
+text = "Por determinação federal, em caráter de urgência, ficam TRANSFERIDAS as atividades do Laboratório Auxiliar 4 (Sinapse · Bioenergia) para a Zona de Contenção, no fim da estrada do leste. A antena de luz vermelha marca o perímetro.
 
 O imóvel atual deverá ser demolido em até 48 horas. Todo o material de pesquisa, inclusive cadernos e anotações pessoais, deve ser entregue lacrado à equipe da Sinapse.
 
@@ -97,7 +97,7 @@ Até o ano passado eu tinha emprego. Cartão de ponto, marmita fria, ônibus lot
 
 Aí a Sinapse comprou a firma. Chegou de terno, sorriso e contrato novo. Em três meses os robôs estavam no meu lugar na linha. Não reclamam, não almoçam, não adoecem. Mandaram todo mundo embora numa sexta-feira, por mensagem: \"Agradecemos sua contribuição.\" Nem o nome da gente estava escrito certo.
 
-Depois disso a cidade virou isso que está aí. Água racionada, ração entregue por robô, gente doente que não melhora. Todo mundo sabe que a Sinapse manda em tudo. Nos papéis, nas caixas, na lataria dos robôs, sempre aparece uma sigla: D3M. Ninguém sabe direito o que é. Uns dizem que é um setor da empresa. Outros, que é um chefão que ninguém nunca viu. Os mais velhos fazem o sinal da cruz e mudam de assunto.
+Depois disso Porto Cinzal virou isso que está aí, com o mar podre de um lado e a Sinapse do outro. Dizem que o resto da Sulamerica não está melhor: La Brisa, Santa Bruma, Valdesal, tudo na mão deles. Água racionada, ração entregue por robô, gente doente que não melhora. Todo mundo sabe que a Sinapse manda em tudo. Nos papéis, nas caixas, na lataria dos robôs, sempre aparece uma sigla: D3M. Ninguém sabe direito o que é. Uns dizem que é um setor da empresa. Outros, que é um chefão que ninguém nunca viu. Os mais velhos fazem o sinal da cruz e mudam de assunto.
 
 Sem salário, sobrou o que sobra para quem não tem nada: sucata. Ouvi dizer que no Ferro-Velho, longe do centro, ainda dá para fazer uns parafusos. Cobre, peça boa, chip velho. E que tem gente lá que compra sem perguntar de onde veio.
 
@@ -109,6 +109,43 @@ Se der errado, pelo menos fica escrito aqui que eu tentei.
 Primeira coisa: falar com o povo da vila e descobrir quem paga por sucata."
 teaches = Array[String](["sabe_quem_sou"])
 
+[sub_resource type="Resource" id="Resource_perimetro"]
+script = ExtResource("1_20gao")
+id = "ordem_perimetro"
+title = "Ordem de perímetro · Zona de Contenção"
+author = "Chapa plastificada, pregada na barreira"
+text = "ATENÇÃO, EQUIPE DE ESTRADA
+
+Comboio 04 liberado: 31 tanques, 6 caminhões, nenhum registro de saída.
+Destino: fim da estrada, depois da antena. Luz vermelha acesa = perímetro ativo.
+
+A partir de hoje este posto é das unidades autônomas. Funcionário humano deve deixar o crachá na caixa e seguir a pé.
+
+(Embaixo, a lápis: \"Quem deixou o crachá não chegou na vila. Se a luz estiver vermelha, vai pelo canto e não corre. Rafael.\")"
+teaches = Array[String](["bloqueio_sinapse"])
+
+[sub_resource type="Resource" id="Resource_tanques"]
+script = ExtResource("1_20gao")
+id = "ficha_tanques"
+title = "Painel do salão · cultivo_07.log"
+author = "Sinapse · Bioenergia · Laboratório 4"
+text = "> cultivo_07.log
+
+Tanques em operação: 8 de 10.
+Rendimento médio: 212% do previsto. Quanto pior o quadro da amostra, maior a carga.
+
+Tanque 4: rompido por dentro. Amostra não localizada.
+Tanque 6: rompido por dentro. Amostra não localizada.
+
+Origem das amostras: Estação 3, distribuição de água e ração.
+Tempo médio entre o primeiro gole e a coleta: 94 dias.
+
+Observação da operadora H. Vasconcelos:
+\"Eles sonham. O gráfico mostra. Vocês estão tirando energia de gente que ainda sonha.\"
+
+Observação do sistema: comentário arquivado. D3M."
+teaches = Array[String](["lab4_tanques"])
+
 [resource]
 script = ExtResource("3_ydsb4")
-documents = Array[ExtResource("1_20gao")]([SubResource("Resource_io5g6"), SubResource("Resource_noymo"), SubResource("Resource_ordem731"), SubResource("Resource_reglab4"), SubResource("Resource_diariojog")])
+documents = Array[ExtResource("1_20gao")]([SubResource("Resource_io5g6"), SubResource("Resource_noymo"), SubResource("Resource_ordem731"), SubResource("Resource_reglab4"), SubResource("Resource_diariojog"), SubResource("Resource_perimetro"), SubResource("Resource_tanques")])

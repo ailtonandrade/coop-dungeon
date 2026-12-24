@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/rack_servidor.tscn" id="1_ftaw6"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_kdm71"]
+size = Vector3(0.80062515, 2.1601155, 1.1449357)
+
+[node name="ArmárioDeServidores" type="StaticBody3D" unique_id=107294391]
+metadata/prop_def = "res://world/props/rack_servidor.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=1736296238 instance=ExtResource("1_ftaw6")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00016662478, -0.010240659, -0.11219883)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=2105576835]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0800577, 0)
+shape = SubResource("BoxShape3D_kdm71")

@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/porta_cofre.tscn" id="1_6myt5"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_dbfmp"]
+size = Vector3(2.7593536, 2.7805479, 0.57835)
+
+[node name="PortaDeCofre" type="StaticBody3D" unique_id=558145747]
+metadata/prop_def = "res://world/props/porta_cofre.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=1329466759 instance=ExtResource("1_6myt5")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -0.00075888634, -0.009894407, -0.24917501)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=645739940]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.3902739, 0)
+shape = SubResource("BoxShape3D_dbfmp")

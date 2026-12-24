@@ -39,18 +39,18 @@ func _process(_delta: float) -> bool:
 			var everyone: Array = []
 			for region_name: String in groups:
 				everyone.append_array(groups[region_name])
-			_check(groups.size() >= 1 and everyone.has("Dona Alda") and everyone.has("Zé Gato"), "lista de NPCs por região (%s)" % [groups.keys()])
+			_check(groups.size() >= 1 and everyone.has("Alda Quiroga") and everyone.has("Ramiro Salvatierra"), "lista de NPCs por região (%s)" % [groups.keys()])
 			_editor._choose_npc(_editor._fields.giver)
 			for npc in get_nodes_in_group("npcs"):
-				if npc.npc_name == "Zé Gato":
-					get_nodes_in_group("players")[0].teleport_to(npc.global_position + Vector3(0, 0, 1.5))
+				if npc.npc_name == "Ramiro Salvatierra":
+					get_nodes_in_group("players")[0].teleport_to(npc.global_position + Vector3(0, 0, 2.0))
 		SECOND + 10:
 			_editor._new_quest()
 			_editor._fields.id.text = TEMP_ID
 			_editor._fields.title.text = "Recado do Zé"
 			_editor._select(_editor._fields.category, "principal")
 			_editor._pick_npc("giver")
-			_check(_editor._fields.giver.text == "Zé Gato", "\"perto\" pega o NPC do lado (%s)" % _editor._fields.giver.text)
+			_check(_editor._fields.giver.text == "Ramiro Salvatierra", "\"perto\" pega o NPC do lado (%s)" % _editor._fields.giver.text)
 			# A ficha se ajeita ao jeito de começar e ao tipo do objetivo.
 			_editor._select(_editor._fields.start, "npc")
 			_editor._refresh_start_form()
@@ -93,7 +93,7 @@ func _process(_delta: float) -> bool:
 			_check(quest != null and quest.category == "principal" and quest.objectives.size() == 1 \
 					and quest.objectives[0].keywords == PackedStringArray(["radio", "frequencia"]) and quest.reward_gold == 77,
 					"e já vale no jogo, com o que foi preenchido")
-			_check(root.get_node("Quests").offers("Zé Gato").has(quest), "o Zé Gato já oferece a missão nova")
+			_check(root.get_node("Quests").offers("Ramiro Salvatierra").has(quest), "o Ramiro já oferece a missão nova")
 			_editor._load(path)
 			_check(_editor._fields.title.text == "Recado do Zé" and _editor._objective_rows.size() == 1, "abrir de novo mostra a ficha salva")
 			_editor._delete()

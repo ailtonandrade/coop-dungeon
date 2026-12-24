@@ -14,7 +14,7 @@ uniform sampler2D asfalto_normal : hint_normal, filter_linear_mipmap, repeat_ena
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform sampler2D plano : filter_linear, repeat_disable;
 // Canto e tamanho (m) do que o plano cobre.
-uniform vec4 limites = vec4(-64.0, -64.0, 256.0, 256.0);
+uniform vec4 limites = vec4(-64.0, -64.0, 384.0, 256.0);
 uniform float wet : hint_range(0.0, 1.0) = 0.0;
 // Altura (m) em que a praia começa a ficar molhada do mar.
 uniform float mar = -6.0;

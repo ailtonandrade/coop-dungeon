@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/bancada_lab.res" id="1_rfrnu"]
+
+[node name="BancadaLab" type="Node3D" unique_id=1319965448]
+
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=1621326525]
+mesh = ExtResource("1_rfrnu")

@@ -6,5 +6,5 @@
 script = ExtResource("1_fact")
 id = "sabe_lab4"
 title = "O Laboratório 4 foi transferido"
-description = "O Lab 4 foi para as instalações do Lixão Alto, depois do Pátio dos Contêineres. Entra-se pelo portão de serviço, com chave de manutenção."
+description = "O Lab 4 foi levado para a Zona de Contenção, no fim da estrada do leste. A antena de luz vermelha marca o lugar. Entra-se pelo portão de serviço, com chave de manutenção."
 source = "Ofício nº 0731/7, no entulho"

@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/mesa_chips.res" id="1_wv2xr"]
+
+[node name="MesaChips" type="Node3D" unique_id=2003601791]
+
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=677371106]
+mesh = ExtResource("1_wv2xr")

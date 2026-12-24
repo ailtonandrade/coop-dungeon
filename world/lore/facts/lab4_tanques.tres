@@ -1,0 +1,10 @@
+[gd_resource type="Resource" script_class="FactDef" format=3]
+
+[ext_resource type="Script" path="res://world/lore/fact_def.gd" id="1_fact"]
+
+[resource]
+script = ExtResource("1_fact")
+id = "lab4_tanques"
+title = "O que há nos tanques"
+description = "O Laboratório 4 tira energia de gente adoecida pela água e pela ração da Estação 3. Dois tanques foram rompidos por dentro."
+source = "Painel do salão, no Laboratório 4"

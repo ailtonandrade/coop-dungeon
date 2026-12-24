@@ -19,6 +19,8 @@ extends RefCounted
 
 const CELL := 32.0
 const META := "static_batch"
+## Meta de uma malha que muda sozinha (o ícone aceso do letreiro): nunca entra no lote.
+const ALONE_META := "never_batch"
 ## Scripts cujas partes paradas podem ser juntadas: só as que não brilham (o letreiro muda o
 ## brilho dos tubos com a hora e pisca; a moldura e a placa ficam iguais).
 const STATIC_SCRIPTS := ["neon_sign.gd"]
@@ -47,6 +49,9 @@ static func batch(chunk: Node3D, skip_names := {}) -> Vector2i:
 		var center := box.get_center()
 		var cell := Vector2i(floori(center.x / CELL), floori(center.z / CELL))
 		var tier := Graphics.tier_of(maxf(box.size.x, maxf(box.size.y, box.size.z)))
+		if mesh.has_meta(Graphics.TIER_META):
+			# Quem criou a peça já escolheu a faixa (moldura fina de um letreiro grande).
+			tier = mesh.get_meta(Graphics.TIER_META)[0]
 		for surface in mesh.mesh.get_surface_count():
 			var material := mesh.get_active_material(surface)
 			if material == null or not _opaque(material):
@@ -162,7 +167,8 @@ static func unbatch(chunk: Node) -> void:
 
 
 static func _can_batch(mesh: MeshInstance3D, chunk: Node, skip_names: Dictionary) -> bool:
-	if mesh.mesh == null or not mesh.is_visible_in_tree() or mesh.skin != null or mesh.get_parent() is Skeleton3D:
+	if mesh.mesh == null or not mesh.is_visible_in_tree() or mesh.skin != null or mesh.get_parent() is Skeleton3D \
+			or mesh.has_meta(ALONE_META):
 		return false
 	var node: Node = mesh
 	while node and node != chunk:

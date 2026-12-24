@@ -1,7 +1,7 @@
-[gd_resource type="Resource" script_class="WorldMap" format=3 uid="uid://0uni68dkx5k3"]
+[gd_resource type="Resource" script_class="WorldMap" format=3]
 
-[ext_resource type="Script" uid="uid://cqpv8odsd0lyq" path="res://world/region_def.gd" id="1_nc368"]
-[ext_resource type="Script" uid="uid://bb05vuyrm0kye" path="res://world/world_map.gd" id="2_4j5ft"]
+[ext_resource type="Script" path="res://world/region_def.gd" id="1_nc368"]
+[ext_resource type="Script" path="res://world/world_map.gd" id="2_4j5ft"]
 
 [sub_resource type="Resource" id="Resource_5aubx"]
 script = ExtResource("1_nc368")
@@ -43,6 +43,14 @@ danger = 4
 color = Color(1, 0.35, 0.45, 1)
 ground_colors = PackedColorArray(0.12, 0.12, 0.14, 1, 0.18, 0.17, 0.2, 1)
 
+[sub_resource type="Resource" id="Resource_nc368"]
+script = ExtResource("1_nc368")
+id = "contencao"
+display_name = "Zona de Contenção"
+danger = 4
+color = Color(0.55, 0.9, 1, 1)
+ground_colors = PackedColorArray(0.26, 0.27, 0.27, 1, 0.34, 0.34, 0.33, 1)
+
 [resource]
 script = ExtResource("2_4j5ft")
 chunks = {
@@ -61,7 +69,15 @@ Vector2i(1, 2): "res://world/chunks/chunk_1_2.tscn",
 Vector2i(2, -1): "res://world/chunks/chunk_2_-1.tscn",
 Vector2i(2, 0): "res://world/chunks/chunk_2_0.tscn",
 Vector2i(2, 1): "res://world/chunks/chunk_2_1.tscn",
-Vector2i(2, 2): "res://world/chunks/chunk_2_2.tscn"
+Vector2i(2, 2): "res://world/chunks/chunk_2_2.tscn",
+Vector2i(3, -1): "res://world/chunks/chunk_3_-1.tscn",
+Vector2i(3, 0): "res://world/chunks/chunk_3_0.tscn",
+Vector2i(3, 1): "res://world/chunks/chunk_3_1.tscn",
+Vector2i(3, 2): "res://world/chunks/chunk_3_2.tscn",
+Vector2i(4, -1): "res://world/chunks/chunk_4_-1.tscn",
+Vector2i(4, 0): "res://world/chunks/chunk_4_0.tscn",
+Vector2i(4, 1): "res://world/chunks/chunk_4_1.tscn",
+Vector2i(4, 2): "res://world/chunks/chunk_4_2.tscn"
 }
 chunk_regions = {
 Vector2i(-1, -1): "bosque",
@@ -79,9 +95,17 @@ Vector2i(1, 2): "planicie",
 Vector2i(2, -1): "colinas",
 Vector2i(2, 0): "colinas",
 Vector2i(2, 1): "colinas",
-Vector2i(2, 2): "colinas"
+Vector2i(2, 2): "colinas",
+Vector2i(3, -1): "colinas",
+Vector2i(3, 0): "colinas",
+Vector2i(3, 1): "contencao",
+Vector2i(3, 2): "contencao",
+Vector2i(4, -1): "colinas",
+Vector2i(4, 0): "colinas",
+Vector2i(4, 1): "contencao",
+Vector2i(4, 2): "contencao"
 }
-regions = Array[ExtResource("1_nc368")]([SubResource("Resource_5aubx"), SubResource("Resource_i7uye"), SubResource("Resource_ad1dv"), SubResource("Resource_jv6lv"), SubResource("Resource_x8flt")])
+regions = Array[ExtResource("1_nc368")]([SubResource("Resource_5aubx"), SubResource("Resource_i7uye"), SubResource("Resource_ad1dv"), SubResource("Resource_jv6lv"), SubResource("Resource_x8flt"), SubResource("Resource_nc368")])
 interiors = {
 "caverna_velha": {
 "origin": Vector3(4000, 0, 0),

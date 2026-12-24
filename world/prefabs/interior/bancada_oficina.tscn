@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/bancada_oficina.tscn" id="1_kajt4"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_yb64q"]
+size = Vector3(2.1995192, 2.0795798, 0.916)
+
+[node name="BancadaDeMecânico" type="StaticBody3D" unique_id=1298837544]
+metadata/prop_def = "res://world/props/bancada_oficina.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=833410561 instance=ExtResource("1_kajt4")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -4.8160553e-05, -0.0002758387, -0.041999996)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=618239696]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0397899, 0)
+shape = SubResource("BoxShape3D_yb64q")

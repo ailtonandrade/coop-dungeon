@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="QuestDef" format=3]
+
+[ext_resource type="Script" path="res://world/quests/quest_def.gd" id="1_def"]
+[ext_resource type="Script" path="res://world/quests/quest_objective.gd" id="2_obj"]
+
+[sub_resource type="Resource" id="Resource_p0"]
+script = ExtResource("2_obj")
+kind = "chegar"
+target = "casa_da_helena"
+label = "Ir até a ruína da casa da Helena"
+
+[sub_resource type="Resource" id="Resource_p1"]
+script = ExtResource("2_obj")
+kind = "ler"
+target = "diario_helena"
+label = "Achar e ler o caderno vermelho"
+
+[sub_resource type="Resource" id="Resource_p2"]
+script = ExtResource("2_obj")
+kind = "falar"
+npc = "Ramiro Salvatierra"
+keywords = PackedStringArray("código")
+replies = PackedStringArray("70-R-ALFA-9... Hermano, isso é chave de manutenção da Sinapse. Abre portão de serviço. O último lugar que usava essa série era o Laboratório 4. O laboratório da Helena.")
+label = "Mostrar o código do caderno ao Ramiro, na loja de chips a oeste"
+teaches = Array[String](["codigo_ze"])
+
+[resource]
+script = ExtResource("1_def")
+id = "caderno_vermelho"
+title = "O caderno vermelho"
+category = "principal"
+giver = "Alda Quiroga"
+return_to_giver = false
+offer_text = "Já que o Ramiro confia em você, vou pedir uma coisa que não é sucata. A doutora Helena morava naquela ruína de tijolo, do outro lado da avenida. Sumiu faz um ano. Ela andava com um caderno vermelho e nunca largava. Eu não tenho coragem de entrar lá. Vai você."
+progress_text = "Entrou lá? A ruína fica do outro lado da avenida, a sudoeste da vila."
+summary = "Descobrir o que a doutora Helena deixou para trás antes de sumir."
+objectives = Array[ExtResource("2_obj")]([SubResource("Resource_p0"), SubResource("Resource_p1"), SubResource("Resource_p2")])
+after = Array[String](["quem_sucateia"])
+reward_gold = 100
+reward_xp = 150

@@ -24,6 +24,7 @@ var target := 0.0
 var _current := 0.0
 var _meshes: Array[GeometryInstance3D] = []
 var _materials: Array[BaseMaterial3D] = []
+var _by_surface := {}
 
 
 func _ready() -> void:
@@ -35,6 +36,16 @@ func _ready() -> void:
 			var material := (mesh.material_override as BaseMaterial3D).duplicate() as BaseMaterial3D
 			mesh.material_override = material
 			_materials.append(material)
+		elif mesh.material_override == null and mesh is MeshInstance3D and (mesh as MeshInstance3D).mesh:
+			# Malha com vários materiais (construcoes.gd): uma cópia por superfície.
+			var model := mesh as MeshInstance3D
+			for surface in model.mesh.get_surface_count():
+				var skin := model.get_active_material(surface) as BaseMaterial3D
+				if skin:
+					skin = skin.duplicate() as BaseMaterial3D
+					model.set_surface_override_material(surface, skin)
+					_materials.append(skin)
+					_by_surface[mesh] = true
 
 
 ## Troca as peças que somem: tira `old` (escondidas de vez) e passa a apagar as de `new_root`
@@ -64,5 +75,5 @@ func _process(delta: float) -> void:
 		material.albedo_color.a = 1.0 - _current
 	for mesh in _meshes:
 		mesh.visible = _current < 0.99
-		if mesh.material_override not in _materials:
+		if mesh.material_override not in _materials and not _by_surface.has(mesh):
 			mesh.transparency = _current

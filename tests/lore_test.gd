@@ -1,10 +1,10 @@
 extends SceneTree
 ## História escondida (Lore) e conversa estilo Tibia, jogadas como um jogador faria.
-## Caderno da Helena -> Dona Alda puxa assunto e destrava a caixa da Helena -> Zé Gato reconhece
-## o código -> no Lab 4 (longe, no Lixão Alto) o portão de serviço abre digitando a chave no
+## Caderno da Helena -> Alda puxa assunto e destrava a caixa da Helena -> Ramiro reconhece
+## o código -> no Lab 4 (longe, na Zona de Contenção) o portão de serviço abre digitando a chave no
 ## teclado -> terminal do Rafael revela o D3M1URGO -> sala do servidor abre pela invasão (senha) ->
-## Seu Gouveia reage. Na vila, o lugar antigo do laboratório é entulho com o ofício de transferência.
-## Palavra secreta do Zé Gato dá um item (uma vez). Nada avisa na tela.
+## Evaristo reage. Na vila, o lugar antigo do laboratório é entulho com o ofício de transferência.
+## Palavra secreta do Ramiro dá um item (uma vez). Nada avisa na tela.
 ## Rodar: godot --headless --fixed-fps 60 --path coop-dungeon -s tests/lore_test.gd
 ## Sem tipos do jogo aqui: o script de teste compila antes dos serviços globais existirem.
 
@@ -16,8 +16,8 @@ var _lore: Node
 var _gate: Node
 var _box: Node
 var _chat_before := 0
-## Portão do Lab 4 no mundo (bloco 2,2 do Lixão Alto).
-const LAB_DOOR := Vector3(128 + 24, 0, 128 + 48)
+## Portão do Lab 4 no mundo (Zona de Contenção, no fim da estrada do leste).
+const LAB_DOOR := Vector3(288, 0, 102.85)
 
 
 func _process(_delta: float) -> bool:
@@ -48,8 +48,8 @@ func _process(_delta: float) -> bool:
 			_player().health.max_hp = 99999.0
 			_player().health.hp = 99999.0
 			_chat_before = root.get_node("Chat").history.size()
-			# Conversa com a Dona Alda antes de tudo: cumprimento com personalidade, sem Helena.
-			_talk("Dona Alda")
+			# Conversa com a Alda antes de tudo: cumprimento com personalidade, sem Helena.
+			_talk("Alda Quiroga")
 		SECOND + 10:
 			var talk: Node = _hud()._services.get(0)
 			_check(talk != null and talk.has_method("choose"), "LB / F abre a conversa (não a loja)")
@@ -78,11 +78,11 @@ func _process(_delta: float) -> bool:
 			_check(_lore.knows("diario_helena"), "ler o caderno grava o que o grupo descobriu")
 			_check(root.get_node("Chat").history.size() == _chat_before, "sem aviso nenhum na tela (nem no chat)")
 			_hud()._close_service(0)
-			_player().teleport_to(_npc("Dona Alda").global_position + Vector3(0, 0, 1.5))
+			_player().teleport_to(_npc("Alda Quiroga").global_position + Vector3(0, 0, 2.0))
 		SECOND + 65:
-			var bubbles := _npc("Dona Alda").find_children("*", "Label3D", false, false).filter(func(l: Label3D) -> bool: return l.text.contains("caderno vermelho"))
-			_check(bubbles.size() == 1, "Dona Alda puxa assunto quando o grupo chega perto")
-			_talk("Dona Alda")
+			var bubbles := _npc("Alda Quiroga").find_children("*", "Label3D", false, false).filter(func(l: Label3D) -> bool: return l.text.contains("caderno vermelho"))
+			_check(bubbles.size() == 1, "Alda puxa assunto quando o grupo chega perto")
+			_talk("Alda Quiroga")
 		SECOND + 70:
 			var talk: Node = _hud()._services.get(0)
 			_check(_said(talk).contains("leu coisa que não devia"), "o cumprimento muda com o que o grupo sabe")
@@ -97,11 +97,11 @@ func _process(_delta: float) -> bool:
 			_player().teleport_to(_box.global_position + Vector3(0, 0, 1.3))
 		SECOND + 95:
 			_check(_box.open_by(_player()), "a caixa abre")
-			_talk("Zé Gato")
+			_talk("Ramiro Salvatierra")
 		SECOND + 100:
 			var talk: Node = _hud()._services.get(0)
 			_choose(talk, "O código do caderno")
-			_check(_lore.knows("codigo_ze") and not _lore.knows("lab4_portao"), "Zé Gato reconhece o código (o portão continua trancado até digitar)")
+			_check(_lore.knows("codigo_ze") and not _lore.knows("lab4_portao"), "Ramiro reconhece o código (o portão continua trancado até digitar)")
 			_check(not _labels(talk).has("O código do caderno") and _labels(talk).has("Rafael"), "o assunto já falado some e vem o próximo")
 			var before: int = _count("power_ring")
 			talk.say("e o gato?")
@@ -109,13 +109,13 @@ func _process(_delta: float) -> bool:
 			_check(_count("power_ring") == before + 1, "palavra secreta dá o item, uma vez só")
 			_check(_lore.has_item(_player(), "power_ring") and not _lore.has_item(_player(), "life_amulet"), "confere item na mochila (para assunto que exige item)")
 			_hud()._close_service(0)
-			# Viagem até o Lab 4, no Lixão Alto (bloco 2,2: longe da vila).
+			# Viagem até o Lab 4, na Zona de Contenção.
 			get_first_node_in_group("world_streamer").load_now(LAB_DOOR)
 			_player().teleport_to(LAB_DOOR + Vector3(-1.4, 0, 1.6))
 		SECOND + 130:
 			_gate = current_scene.find_child("PortaoLab4", true, false)
 			_check(_gate != null and not _gate.open and _gate.lock == "codigo", "o laboratório fica longe e o portão de serviço tem teclado")
-			_check(_gate.global_position.distance_to(Vector3(30, 0, 30)) > 120.0, "bem longe do centro da vila (%.0f m)" % _gate.global_position.distance_to(Vector3(30, 0, 30)))
+			_check(_gate.global_position.distance_to(Vector3(30, 0, 30)) > 230.0, "bem longe do centro da vila (%.0f m)" % _gate.global_position.distance_to(Vector3(30, 0, 30)))
 			_hud()._try_open_service(0)
 			var lock: Node = _hud()._services.get(0)
 			_check(lock != null and lock.has_method("submit_code"), "LB / F perto do painel abre o teclado")
@@ -149,10 +149,12 @@ func _process(_delta: float) -> bool:
 		SECOND + 185:
 			_check(current_scene.find_child("PortaoServidor", true, false).open, "a grade do servidor abre")
 			_hud()._close_service(0)
-			_talk("Seu Gouveia")
+			# De volta à vila (o bloco dela tinha saído da memória).
+			get_first_node_in_group("world_streamer").load_now(Vector3(14, 0, 14))
+			_talk("Evaristo Montalvo")
 		SECOND + 190:
 			var talk: Node = _hud()._services.get(0)
-			_check(_said(talk).contains("terminal do Rafael"), "Seu Gouveia cumprimenta já sabendo")
+			_check(_said(talk).contains("terminal do Rafael"), "Evaristo cumprimenta já sabendo")
 			_choose(talk, "D-3-M")
 			_check(_said(talk).contains("D-3-M"), "e conta dos depósitos de energia")
 			_hud()._close_service(0)
@@ -161,7 +163,7 @@ func _process(_delta: float) -> bool:
 			var known: Array = _lore.known_facts()
 			_check(known.has("diario_helena") and known.has("codigo_ze") and not known.has("visitou_vila"), "a tela de conhecimento lista os fatos, sem os internos (%s)" % [known])
 			_check(_lore.fact_title("codigo_ze").contains("70-R-ALFA-9"), "título vem da ficha do fato")
-			_check(String(root.get_node("NetService").world.facts.get("codigo_ze")) == "conversa|Zé Gato", "grava de onde veio (conversa com o Zé Gato)")
+			_check(String(root.get_node("NetService").world.facts.get("codigo_ze")) == "conversa|Ramiro Salvatierra", "grava de onde veio (conversa com o Ramiro)")
 			_check(String(root.get_node("NetService").world.facts.get("diario_helena")).begins_with("documento|"), "e de documento lido")
 			_check(_lore.source_text("missao|Ferro de gangue").contains("Ferro de gangue"), "origem de missão em texto")
 			var player: Node = _player()
@@ -178,7 +180,7 @@ func _process(_delta: float) -> bool:
 
 
 func _talk(npc_name: String) -> void:
-	_player().teleport_to(_npc(npc_name).global_position + Vector3(0, 0, 1.5))
+	_player().teleport_to(_npc(npc_name).global_position + Vector3(0, 0, 2.0))
 	_hud()._try_open_service(0)
 
 

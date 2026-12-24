@@ -3,12 +3,12 @@
 [ext_resource type="PackedScene" path="res://assets/proprios/barraco.tscn" id="1_5uit7"]
 [ext_resource type="Shape3D" path="res://assets/proprios/barraco_colisao.res" id="2_c0twe"]
 
-[node name="BarracoDeZinco" type="StaticBody3D" unique_id=1463112982]
+[node name="BarracoDeZinco" type="StaticBody3D" unique_id=407114887]
 metadata/prop_def = "res://world/props/barraco.tres"
 
-[node name="Modelo" type="Node3D" parent="." unique_id=589529482 instance=ExtResource("1_5uit7")]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0247643, 0.00012847898, -0.2742437)
+[node name="Modelo" type="Node3D" parent="." unique_id=1513148266 instance=ExtResource("1_5uit7")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.01987338, -0.00025941274, -0.27256644)
 
-[node name="Collision" type="CollisionShape3D" parent="." unique_id=1942729148]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0247643, 0.00012847898, -0.2742437)
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=932576414]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.01987338, -0.00025941274, -0.27256644)
 shape = ExtResource("2_c0twe")

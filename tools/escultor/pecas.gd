@@ -23,23 +23,31 @@ const PIECES := {
 	"predio_esqueleto": ["Prédio inacabado", "malha"],
 	"predio_rasgado": ["Prédio rasgado", "malha"],
 	"galpao": ["Galpão de zinco", "malha"],
+	"tanque_lab": ["Tanque de cultivo vazio", "caixa", "interior"],
+	"rack_servidor": ["Armário de servidores", "caixa", "interior"],
+	"bancada_lab": ["Bancada de laboratório", "caixa", "interior"],
+	"porta_cofre": ["Porta de cofre", "caixa", "interior"],
+	"prateleira": ["Estante de sucata", "caixa", "interior"],
+	"bancada_oficina": ["Bancada de mecânico", "caixa", "interior"],
+	"balcao": ["Balcão de loja", "caixa", "interior"],
+	"mesa_chips": ["Mesa de monitores", "caixa", "interior"],
 }
 
 
 func _initialize() -> void:
 	for id: String in PIECES:
-		_piece(id, PIECES[id][0], PIECES[id][1])
+		_piece(id, PIECES[id][0], PIECES[id][1], PIECES[id][2] if (PIECES[id] as Array).size() > 2 else "cidade")
 	quit()
 
 
-func _piece(id: String, title: String, collision: String) -> void:
+func _piece(id: String, title: String, collision: String, category: String) -> void:
 	var def: Resource = (load("res://props/prop_def.gd") as GDScript).new()
 	def.id = id
 	def.display_name = title
 	def.model = load(MODELS + id + ".tscn")
 	def.kind = "fixo" if collision != "nenhuma" else "atravessavel"
 	def.collision = "malha" if collision == "malha" else "caixa"
-	var path: String = (load("res://props/prop_builder.gd") as GDScript).save(def, "cidade")
+	var path: String = (load("res://props/prop_builder.gd") as GDScript).save(def, category)
 	if path.is_empty():
 		push_error("Peça %s não saiu" % id)
 		return

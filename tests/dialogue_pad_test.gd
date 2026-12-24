@@ -30,8 +30,8 @@ func _process(_delta: float) -> bool:
 		_pad(JOY_BUTTON_X, false)
 		_check(root.get_node("InputService").device_of(0) == 0, "P1 está no controle")
 		for npc in get_nodes_in_group("npcs"):
-			if npc.npc_name == "Dona Alda":
-				get_nodes_in_group("players")[0].teleport_to(npc.global_position + Vector3(0, 0, 1.5))
+			if npc.npc_name == "Alda Quiroga":
+				get_nodes_in_group("players")[0].teleport_to(npc.global_position + Vector3(0, 0, 2.0))
 	elif _frames == 60:
 		var hud := get_first_node_in_group("hud")
 		hud._try_open_service(0)
