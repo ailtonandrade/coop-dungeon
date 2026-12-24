@@ -360,7 +360,8 @@ const FOCUS_COLOR := Color(0.35, 0.95, 1.0)
 const MARK_COLOR := Color(1.0, 0.8, 0.28)
 
 
-## NPC que a missão rastreada pede agora (pegar com ele ou entregar a ele), ou "".
+## NPC que a missão rastreada pede agora (pegar com ele, entregar a ele ou contar algo a ele), ou "".
+## Sem isto, o "!" amarelo de outra missão do mesmo NPC escondia a marca azul.
 func focus_npc() -> String:
 	var quest := focus()
 	if quest == null:
@@ -370,6 +371,10 @@ func focus_npc() -> String:
 		return quest.giver
 	if state.is_empty() and quest.start == "npc":
 		return quest.giver
+	if state == "ativa":
+		for i in quest.objectives.size():
+			if not objective_done(quest, i):
+				return quest.objectives[i].npc if quest.objectives[i].kind == "falar" else ""
 	return ""
 
 
@@ -380,7 +385,12 @@ func focus_symbol() -> String:
 		return ""
 	if focus_npc().is_empty():
 		return "◆"
-	return "?" if state_of(quest.id) == "pronta" else "!"
+	match state_of(quest.id):
+		"pronta":
+			return "?"
+		"ativa":
+			return "◆"
+	return "!"
 
 
 ## Sinal e cor de um NPC: o da missão rastreada (ciano) vence o amarelo.

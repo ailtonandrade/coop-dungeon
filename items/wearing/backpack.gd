@@ -34,6 +34,8 @@ const BUCKLE := Color(0.34, 0.33, 0.31)
 
 ## Corpo + mochila -> [malha das alças, pele, z das costas]: trocar de roupa de novo é instantâneo.
 static var _cache := {}
+## Corpo + roupa -> pontos do tronco (a mochila e a arma das costas usam os mesmos).
+static var _trunks := {}
 
 
 static func handles(ctx: DressContext, def: Dictionary) -> bool:
@@ -61,16 +63,8 @@ static func dress(ctx: DressContext, def: Dictionary, entry: Dictionary) -> bool
 	straps.set_meta(DressContext.ATTACH_META, true)
 	ctx.skeleton.add_child(straps)
 	straps.skeleton = NodePath("..")
-	ctx.pack = {"back": back, "half": _half_width(pack)}
+	ctx.pack = {"id": String(entry.get("id", "")), "piece": pack, "at": Transform3D(Basis.IDENTITY, back + Vector3(0, 0, -model_depth))}
 	return true
-
-
-static func _half_width(pack: Node3D) -> float:
-	var half := 0.0
-	for mesh: MeshInstance3D in pack.find_children("*", "MeshInstance3D", true, false):
-		var box := mesh.get_aabb()
-		half = maxf(half, maxf(absf(box.position.x), absf(box.end.x)))
-	return clampf(half, 0.15, 0.25)
 
 
 static func _tailor(ctx: DressContext, color: Color) -> Array:
@@ -295,6 +289,17 @@ static func _worn_meshes(skeleton: Skeleton3D) -> Array[MeshInstance3D]:
 
 ## Pontos do tronco na pose da malha e os ossos que mexem cada um: [pontos, [{osso: peso}]].
 static func _trunk_points(ctx: DressContext) -> Array:
+	var key := ""
+	for mesh in _worn_meshes(ctx.skeleton):
+		key += "|%d" % mesh.mesh.get_instance_id()
+	if not _trunks.has(key):
+		if _trunks.size() > 12:
+			_trunks.clear()
+		_trunks[key] = _read_trunk(ctx)
+	return _trunks[key]
+
+
+static func _read_trunk(ctx: DressContext) -> Array:
 	var points := PackedVector3Array()
 	var influences: Array = []
 	for mesh in _worn_meshes(ctx.skeleton):

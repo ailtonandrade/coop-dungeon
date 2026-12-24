@@ -27,6 +27,9 @@ const RUBBLE_PER_CHUNK := {"minima": 8, "baixa": 24, "media": 60, "alta": 120, "
 static var _scenes := {}
 static var _ground_material: ShaderMaterial
 static var _heights := {}
+## Os números do chão (ver chao.gdshader) e a textura que os leva.
+static var _ground_data := {"limites": Vector4(-64, -64, 384, 256), "wet": 0.0, "mar": -6.0}
+static var _ground_texture: ImageTexture
 static var _rubble := {}
 static var _shape_boxes := {}
 
@@ -76,7 +79,29 @@ static func ground_material() -> ShaderMaterial:
 				_ground_material.set_shader_parameter("%s_%s" % [kind, map], load("res://assets/proprios/chao_%s_%s.png" % [kind, map]))
 		for map: String in ["ruido", "plano"]:
 			_ground_material.set_shader_parameter(map, load("res://assets/proprios/chao_%s.png" % map))
+		_send_ground()
 	return _ground_material
+
+
+## Muda um número do chão: "limites", "wet" (chuva) ou "mar".
+static func set_ground(key: String, value: Variant) -> void:
+	if value is float and is_equal_approx(value, _ground_data[key]):
+		return
+	_ground_data[key] = value
+	if _ground_material:
+		_send_ground()
+
+
+static func _send_ground() -> void:
+	var image := Image.create(2, 1, false, Image.FORMAT_RGBAF)
+	var limits: Vector4 = _ground_data.limites
+	image.set_pixel(0, 0, Color(limits.x, limits.y, limits.z, limits.w))
+	image.set_pixel(1, 0, Color(_ground_data.wet, _ground_data.mar, 0.0, 0.0))
+	if _ground_texture == null:
+		_ground_texture = ImageTexture.create_from_image(image)
+	else:
+		_ground_texture.update(image)
+	_ground_material.set_shader_parameter("dados", _ground_texture)
 
 
 ## Entulho espalhado no chão do bloco (cada tipo é uma malha só com várias cópias: poucas

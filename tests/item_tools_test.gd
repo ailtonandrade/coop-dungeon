@@ -139,6 +139,25 @@ func _run() -> void:
 	_check(shown.call("melee", "hand") and shown.call("ranged", "holster") and not shown.call("ranged", "hand"), "espada na mão, arco guardado nas costas")
 	carry.set_drawn(hero, "ranged")
 	_check(shown.call("ranged", "hand") and shown.call("melee", "holster") and not shown.call("melee", "hand"), "sacar o arco guarda a espada")
+	# Arma longa nas costas: deitada e encostada no corpo (boiava de quina, a um palmo dele).
+	var rest: Script = load("res://items/wearing/back_rest.gd")
+	for id: String in ["rifle_de_caca", "escopeta", "hammer"]:
+		var other := "pistola_9mm" if id == "hammer" else "dagger"
+		visuals.dress(hero, [{"id": id, "rarity": "common"}, {"id": other, "rarity": "common"}])
+		var ctx: RefCounted = load("res://items/wearing/dress_context.gd").new(hero.find_children("*", "Skeleton3D", true, false)[0], [] as Array[Transform3D])
+		var bones: Array[Transform3D] = []
+		for i in ctx.skeleton.get_bone_count():
+			bones.append(ctx.skeleton.get_bone_global_rest(i))
+		ctx.pose = bones
+		for held: Node in hero.find_children("*", "BoneAttachment3D", true, false):
+			if held.is_queued_for_deletion() or held.get_meta("weapon_pose", "") != "holster" or held.bone_name != "Chest":
+				continue
+			var model := held.get_child(0) as Node3D
+			var at: Transform3D = ctx.bind()[ctx.skeleton.find_bone("Chest")] * model.transform
+			var wall: Dictionary = rest.surface("teste", func() -> PackedVector3Array: return rest.body_points(ctx, "Chest", rest._standing(ctx, ctx.skeleton.find_bone("Chest"))), Basis.IDENTITY)
+			var room: Array[float] = rest.gap(wall, rest.points_of(id, model), at)
+			var thick: float = rest._box(rest.points_of(id, model), at.basis).size.z
+			_check(room[0] > -0.06 and room[0] < 0.01 and thick < 0.24, "%s encosta deitada nas costas (folga %.1f cm, %.0f cm de grossura)" % [id, room[0] * 100.0, thick * 100.0])
 	hero.free()
 
 	# Modelo gigante e deitado (30 m no eixo X): o ajuste automático põe em pé, no tamanho de uma

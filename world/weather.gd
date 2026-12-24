@@ -240,4 +240,4 @@ func _apply_effects() -> void:
 
 ## Chão molhado: poças e brilho enquanto chove (o shader do chão lê `wet`).
 func _wet_ground() -> void:
-	Dresser.ground_material().set_shader_parameter("wet", level)
+	Dresser.set_ground("wet", level)

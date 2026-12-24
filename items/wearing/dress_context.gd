@@ -16,7 +16,7 @@ var pose: Array[Transform3D]
 var glued: Array[Node] = []
 ## Partes do corpo ("body", "legs", "feet") escondidas por baixo de alguma peça.
 var hidden := {}
-## Mochila já vestida: {back: onde encosta nas costas, half: meia largura}. Vazio = sem mochila
+## Mochila já vestida: {id, piece: o modelo, at: lugar no esqueleto (pose da malha)}. Vazio = sem mochila
 ## (as armas das costas vão para o lado dela).
 var pack := {}
 

@@ -45,8 +45,7 @@ static func holster_of(def: Dictionary) -> Array:
 	var name: String = def.get("holster", "auto")
 	if name == "nenhum":
 		return []
-	if name == "auto" or not HOLSTERS.has(name):
-		name = DEFAULT_HOLSTER.get(def.get("look", ""), "costas" if def.get("slot", "") == "melee" else "costas_cruzado")
+	name = name_of(def)
 	var spot: Array = HOLSTERS[name].duplicate()
 	var adjust: Array = def.get("holster_adjust", [])
 	if adjust.size() == 2:
@@ -55,19 +54,22 @@ static func holster_of(def: Dictionary) -> Array:
 	return spot
 
 
-## Com mochila, a arma das costas vai em pé, presa no lado dela (por dentro ela atravessaria a
-## mochila): [posição no esqueleto (pose da malha), giro]. Vazio = usa o coldre normal.
-static func beside_pack(def: Dictionary, pack: Dictionary) -> Array:
-	if pack.is_empty() or def.has("holster_adjust"):
-		return []
+static func name_of(def: Dictionary) -> String:
 	var name: String = def.get("holster", "auto")
 	if name == "auto" or not HOLSTERS.has(name):
 		name = DEFAULT_HOLSTER.get(def.get("look", ""), "costas" if def.get("slot", "") == "melee" else "costas_cruzado")
-	if not name in ["costas", "costas_cruzado"]:
-		return []
-	var side := -1.0 if name == "costas" else 1.0
-	# Arma longa: o punho fica no meio dela; no alto do ombro, a coronha passaria da cabeça.
-	return [(pack.back as Vector3) + Vector3(side * (float(pack.half) + 0.03), 0.0 if def.get("slot", "") == "ranged" else 0.27, -0.12), Vector3(6, 0, side * 176.0)]
+	return name
+
+
+## Vai nas costas e sem ajuste à mão na ficha: o lugar é medido no corpo (items/wearing/back_rest.gd;
+## da tabela só vale o giro).
+static func on_back(def: Dictionary) -> bool:
+	return name_of(def) in ["costas", "costas_cruzado"] and not def.has("holster_adjust")
+
+
+## Lado do corpo em que a arma das costas vai quando há mochila (-1 direita, 1 esquerda).
+static func side_of(def: Dictionary) -> float:
+	return -1.0 if name_of(def) == "costas" else 1.0
 
 
 ## Giro extra do modelo para o padrão "ponta para +Y" (graus), conforme o tipo.

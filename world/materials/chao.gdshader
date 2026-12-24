@@ -13,11 +13,12 @@ uniform sampler2D asfalto_cor : source_color, filter_linear_mipmap, repeat_enabl
 uniform sampler2D asfalto_normal : hint_normal, filter_linear_mipmap, repeat_enable;
 uniform sampler2D ruido : filter_linear_mipmap, repeat_enable;
 uniform sampler2D plano : filter_linear, repeat_disable;
-// Canto e tamanho (m) do que o plano cobre.
-uniform vec4 limites = vec4(-64.0, -64.0, 384.0, 256.0);
-uniform float wet : hint_range(0.0, 1.0) = 0.0;
-// Altura (m) em que a praia começa a ficar molhada do mar.
-uniform float mar = -6.0;
+// Os números vêm numa textura de 2 pixels (NatureDresser.set_ground), NUNCA em `uniform`: no OpenGL
+// da Intel, com o sol sem sombra (qualidade Mínima e Baixa), um chão com uniform numérico deixava
+// tudo o que é desenhado depois dele cinza chapado, conforme o ângulo da câmera.
+// Pixel 0: canto e tamanho (m) do que o plano cobre. Pixel 1: chuva (0 a 1) e altura (m) em que a
+// praia começa a ficar molhada do mar.
+uniform sampler2D dados : filter_nearest, repeat_disable;
 
 const float TILE = 8.0;
 
@@ -38,6 +39,10 @@ float stripe(float d, float half_wide) {
 }
 
 void fragment() {
+	vec4 limites = texelFetch(dados, ivec2(0, 0), 0);
+	vec2 agua = texelFetch(dados, ivec2(1, 0), 0).rg;
+	float wet = agua.r;
+	float mar = agua.g;
 	vec2 p = world_pos.xz;
 	vec2 uv = p / TILE;
 	vec4 wide = texture(ruido, p / 61.0);

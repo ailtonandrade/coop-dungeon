@@ -4,6 +4,7 @@ extends RefCounted
 
 const DressContext := preload("res://items/wearing/dress_context.gd")
 const MountPoints := preload("res://items/wearing/mount_points.gd")
+const BackRest := preload("res://items/wearing/back_rest.gd")
 const GunGrip := preload("res://items/wearing/gun_grip.gd")
 
 
@@ -33,12 +34,19 @@ static func dress(ctx: DressContext, def: Dictionary, entry: Dictionary) -> bool
 		if fix != Vector3.ZERO:
 			for child in stowed.get_children():
 				(child as Node3D).transform = Transform3D(Basis.from_euler(fix * PI / 180.0), Vector3.ZERO) * (child as Node3D).transform
-		var side := WeaponCarry.beside_pack(def, ctx.pack)
+		# Nas costas, o lugar é medido: encostada no corpo ou, com mochila, em pé no lado dela.
+		var rest: Variant = null
+		if WeaponCarry.on_back(def):
+			var id := String(entry.get("id", ""))
+			if ctx.pack.is_empty():
+				rest = BackRest.seat(ctx, holster[0], id, stowed, holster[2])
+			else:
+				rest = BackRest.beside(ctx.pack, id, stowed, WeaponCarry.side_of(def))
 		var back: BoneAttachment3D = null
-		if side.is_empty():
-			back = ctx.attach(ctx.pose, holster[0], stowed, holster[1], holster[2])
+		if rest is Transform3D:
+			back = ctx.mount_at(holster[0], stowed, rest)
 		else:
-			back = ctx.mount_at(holster[0], stowed, Transform3D(Basis.from_euler((side[1] as Vector3) * PI / 180.0), side[0]))
+			back = ctx.attach(ctx.pose, holster[0], stowed, holster[1], holster[2])
 		if back:
 			back.set_meta("weapon_slot", slot_name)
 			back.set_meta("weapon_pose", "holster")

@@ -49,6 +49,11 @@ func _step(id: String) -> void:
 		if spot is Vector3:
 			print("       %s → %s (%.0f m)" % [here.round(), (spot as Vector3).round(), here.distance_to(spot)])
 			here = spot
+		if objective.kind == "falar":
+			_quests.set_focus(id)
+			_quests._marks = {objective.npc: "!"}
+			_quests._marks_at = Time.get_ticks_msec() / 1000.0
+			_check(_quests.npc_mark_of(objective.npc) == ["◆", _quests.FOCUS_COLOR], "%s: a marca azul vence o ! amarelo de outra missão" % objective.npc)
 		match objective.kind:
 			"falar":
 				for word: String in objective.keywords:

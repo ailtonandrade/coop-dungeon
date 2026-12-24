@@ -100,7 +100,7 @@ func _sea() -> void:
 	var center := _land.get_center()
 	sea.position = Vector3(center.x, SEA_LEVEL, center.y)
 	add_child(sea)
-	Dresser.ground_material().set_shader_parameter("mar", SEA_LEVEL)
+	Dresser.set_ground("mar", SEA_LEVEL)
 
 
 ## Chamado pelo relógio (DayNight) junto com o céu: a água espelha a cor do horizonte.
