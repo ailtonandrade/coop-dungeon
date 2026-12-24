@@ -18,7 +18,6 @@ var _quick: VBoxContainer
 var _typing_slot := -1
 var _quick_slot := -1
 var _quick_cursor := 0
-var _last_dir := 0
 
 
 func _ready() -> void:
@@ -86,7 +85,6 @@ func open_quick(slot: int) -> void:
 		return
 	_quick_slot = slot
 	_quick_cursor = 0
-	_last_dir = 1  # o próprio aperto que abriu não desce a lista
 	InputService.set_blocked(slot, true)
 	_quick.visible = true
 	_render_quick()
@@ -166,13 +164,11 @@ func _unhandled_key_input(event: InputEvent) -> void:
 
 func _physics_process(_delta: float) -> void:
 	if _quick_slot != -1:
-		var raw := InputService.raw_move(_quick_slot)
-		var dir := 0 if absf(raw.y) < 0.5 else signi(roundi(raw.y))
-		if dir != 0 and dir != _last_dir:
+		var dir := InputService.menu_step(_quick_slot).y
+		if dir != 0:
 			_quick_cursor = wrapi(_quick_cursor + dir, 0, Chat.QUICK.size())
 			Sound.play("ui_move")
 			_render_quick()
-		_last_dir = dir
 		if InputService.raw_just_pressed(_quick_slot, InputService.Action.JUMP):
 			var player := _player(_quick_slot)
 			if player:
@@ -216,7 +212,7 @@ func _render() -> void:
 func _render_quick() -> void:
 	for child in _quick.get_children():
 		child.queue_free()
-	_quick.add_child(UiSkin.label("Mensagem rápida (cima/baixo, A manda, B fecha):", 13, UiSkin.DIM, "Regular", 2))
+	_quick.add_child(UiSkin.prompt("Mensagem rápida (cima/baixo, A manda, B fecha):", "Mensagem rápida (cima/baixo, Espaço manda, Shift fecha):", 13, UiSkin.DIM, "Regular", 2, _quick_slot))
 	for i in Chat.QUICK.size():
 		var selected := i == _quick_cursor
 		var label := UiSkin.label(("▶ " if selected else "   ") + Chat.QUICK[i], 16,

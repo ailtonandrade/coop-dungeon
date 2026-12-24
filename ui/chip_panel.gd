@@ -9,8 +9,6 @@ extends PanelContainer
 signal close_requested
 signal switch_requested
 
-const REPEAT_DELAY := 0.3
-const REPEAT_RATE := 0.12
 
 var player: Player
 ## Trocando para o outro painel do mesmo jogador: ao sair, não solta o herói.
@@ -20,8 +18,6 @@ var _rows: Array[Control] = []
 var _header: Label
 var _details: Label
 var _cursor := 0
-var _repeat := 0.0
-var _last_dir := 0
 
 
 func open_for(p_player: Player) -> void:
@@ -95,23 +91,14 @@ func _draw_row(row: Control, id: String) -> void:
 		row.draw_rect(cell.grow(-2), UiSkin.NEON if i < points else Color(0.12, 0.14, 0.16))
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(player):
 		close_requested.emit()
 		return
 	var slot := player.slot
-	var raw := InputService.raw_move(slot)
-	var dir := 0 if absf(raw.y) < 0.5 else signi(roundi(raw.y))
+	var dir := InputService.menu_step(slot).y
 	if dir != 0:
-		if dir != _last_dir:
-			_step(dir)
-			_repeat = REPEAT_DELAY
-		else:
-			_repeat -= delta
-			if _repeat <= 0.0:
-				_step(dir)
-				_repeat = REPEAT_RATE
-	_last_dir = dir
+		_step(dir)
 	if InputService.raw_just_pressed(slot, InputService.Action.JUMP):
 		_install()
 	elif InputService.raw_just_pressed(slot, InputService.Action.ARTIFACT):

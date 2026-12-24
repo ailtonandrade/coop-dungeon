@@ -12,8 +12,6 @@ signal close_requested
 
 const VISIBLE_ROWS := 8
 const ROW_HEIGHT := 44
-const REPEAT_DELAY := 0.3
-const REPEAT_RATE := 0.1
 const TABS := {
 	Services.MERCHANT: ["Comprar", "Vender"],
 	Services.BLACKSMITH: ["Upgrade"],
@@ -29,8 +27,6 @@ var _cursor := 0
 var _rows: Array[Dictionary] = []
 ## Encantador: item escolhido, esperando escolher o encantamento ([] = escolhendo item).
 var _enchant_path: Array = []
-var _repeat := 0.0
-var _last_dir := Vector2i.ZERO
 
 var _tab_label: Label
 var _list: VBoxContainer
@@ -196,23 +192,14 @@ func _describe() -> String:
 
 ## Controles
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(player) or not is_instance_valid(npc):
 		close_requested.emit()
 		return
 	var slot := player.slot
-	var raw := InputService.raw_move(slot)
-	var dir := Vector2i(roundi(raw.x) if absf(raw.x) > 0.5 else 0, roundi(raw.y) if absf(raw.y) > 0.5 else 0)
+	var dir := InputService.menu_step(slot)
 	if dir != Vector2i.ZERO:
-		if dir != _last_dir:
-			_step(dir)
-			_repeat = REPEAT_DELAY
-		else:
-			_repeat -= delta
-			if _repeat <= 0.0:
-				_step(dir)
-				_repeat = REPEAT_RATE
-	_last_dir = dir
+		_step(dir)
 	if InputService.raw_just_pressed(slot, InputService.Action.JUMP):
 		_confirm()
 	elif InputService.back_just_pressed(slot) \

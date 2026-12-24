@@ -26,11 +26,7 @@ var _pending_quest: QuestDef = null
 const QUEST_COLOR := Color(1.0, 0.82, 0.3)
 var _guard := 0.2
 var _cursor := 0
-var _last_dir := Vector2i.ZERO
-var _repeat := 0.0
 
-const REPEAT_DELAY := 0.3
-const REPEAT_RATE := 0.15
 ## Fala do NPC aparece digitando: letras por segundo, e um tique baixinho a cada N letras.
 const TYPE_SPEED := 48.0
 const TYPE_SOUND_EVERY := 2
@@ -339,7 +335,7 @@ func _physics_process(delta: float) -> void:
 	InputService.set_blocked(player.slot, true)
 	if InputService.device_of(player.slot) == InputService.KEYBOARD:
 		return
-	_navigate(delta)
+	_navigate()
 	# A e B esperam um instante: o aperto que abriu a conversa não confirma nem fecha.
 	_guard -= delta
 	if _guard > 0.0:
@@ -356,9 +352,8 @@ func _physics_process(delta: float) -> void:
 		if _cursor < buttons.size():
 			buttons[_cursor].pressed.emit()
 	# Analógico direito rola a conversa.
-	var device := InputService.device_of(player.slot)
-	var scroll := Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y)
-	if absf(scroll) > 0.3:
+	var scroll := InputService.raw_look(player.slot).y
+	if scroll != 0.0:
 		_log.get_v_scroll_bar().value += scroll * 500.0 * delta
 
 
@@ -374,23 +369,10 @@ func _nav_buttons() -> Array[Button]:
 	return result
 
 
-func _navigate(delta: float) -> void:
-	var raw := InputService.raw_move(player.slot)
-	var dir := Vector2i(0 if absf(raw.x) < 0.5 else signi(roundi(raw.x)), 0 if absf(raw.y) < 0.5 else signi(roundi(raw.y)))
-	if dir.y != 0:
-		dir.x = 0
-	if dir == Vector2i.ZERO:
-		_last_dir = dir
-		return
-	if dir != _last_dir:
-		_repeat = REPEAT_DELAY
-	else:
-		_repeat -= delta
-		if _repeat > 0.0:
-			return
-		_repeat = REPEAT_RATE
-	_last_dir = dir
-	_move_cursor(dir)
+func _navigate() -> void:
+	var dir := InputService.menu_step(player.slot)
+	if dir != Vector2i.ZERO:
+		_move_cursor(dir)
 
 
 ## ◀ ▶: anterior/próximo em ordem. ▲ ▼: o botão mais perto na linha de cima/de baixo.

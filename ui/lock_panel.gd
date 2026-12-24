@@ -3,8 +3,9 @@ extends PanelContainer
 ## Terminal de tranca (estilo terminal velho de fósforo verde). Abre pelo LB / F perto de um
 ## portão com tranca de código ou de invasão (LoreGate.lock).
 ##
-## Código: digita a chave (teclado) ou escolhe os caracteres numa grade (controle: direcional
-## anda, A digita, X apaga, Start confirma). Errou 3 vezes: trava uns segundos.
+## Código: digita a chave (teclado) ou escolhe na grade (controle ou mouse; APAGAR e OK ficam nela).
+## Chave que o grupo já leu em algum papel aparece anotada: Y (ou clique) preenche. Zero, O, D e Q
+## valem o mesmo, porque se confundem no papel. Errou 3 vezes: trava uns segundos.
 ## Invasão: despejo de memória com palavras do mesmo tamanho; escolher uma mostra quantas letras
 ## estão no lugar certo ("semelhança"). 4 tentativas; acabou, o terminal tranca por um tempo.
 ## B / Esc sai.
@@ -14,8 +15,11 @@ signal unlocked
 
 const GREEN := Color(0.45, 1.0, 0.6)
 const DIM := Color(0.45, 1.0, 0.6, 0.55)
-const KEYS := "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZ-"
-const KEY_COLUMNS := 10
+const KEY_ROWS := ["0123456789", "ABCDEFGHIJ", "KLMNOPQRST", "UVWXYZ-"]
+const KEY_SIZE := Vector2(58, 50)
+const KEY_GAP := 4
+## Letras que no papel parecem outra.
+const LOOKALIKES := {"O": "0", "D": "0", "Q": "0", "I": "1"}
 const MAX_WRONG := 3
 const LOCKOUT := 8.0
 const HACK_ATTEMPTS := 4
@@ -39,6 +43,8 @@ var _title: Label
 var _status: Label
 var _typed: LineEdit
 var _key_buttons: Array[Button] = []
+var _ok_button: Button
+var _noted := ""
 var _cursor := 0
 var _wrong := 0
 var _words: Array[String] = []
@@ -47,8 +53,6 @@ var _attempts := HACK_ATTEMPTS
 var _word_buttons: Array[Button] = []
 var _attempts_label: Label
 var _log: Label
-var _last_dir := Vector2i.ZERO
-var _repeat := 0.0
 
 
 func open_for(p_slot: int, p_gate: Node) -> void:
@@ -74,9 +78,9 @@ func open_for(p_slot: int, p_gate: Node) -> void:
 		_build_code(column)
 	_status = _mono("", 17, GREEN)
 	column.add_child(_status)
-	var hint := _mono("", 13, DIM, true)
+	var hint := _mono("", 15, Color(GREEN, 0.8), true)
 	column.add_child(hint)
-	var pad := "Direcional escolhe · A tenta · B sai" if mode == "invasao" else "Direcional anda · A digita · X apaga · Start confirma · B sai"
+	var pad := "Direcional escolhe · A tenta · B sai" if mode == "invasao" else ("Direcional anda · A digita · X apaga · Y usa a chave anotada · Start confirma · B sai" if not _noted.is_empty() else "Direcional anda · A digita · X apaga · Start confirma · B sai")
 	var keys := "Clique numa palavra · Esc sai" if mode == "invasao" else "Digite a chave e Enter · Esc sai"
 	var refresh := func() -> void: hint.text = InputService.prompt(Txt.t(pad), Txt.t(keys), slot)
 	refresh.call()
@@ -86,10 +90,17 @@ func open_for(p_slot: int, p_gate: Node) -> void:
 	_refresh_lockout()
 
 
+## Letra de terminal, com o zero cortado (não se confunde com O nem D).
+static func _mono_font() -> SystemFont:
+	var mono := SystemFont.new()
+	mono.font_names = PackedStringArray(["Consolas", "DejaVu Sans Mono", "Menlo", "monospace"])
+	return mono
+
+
 func _mono(text: String, size: int, color: Color, wrap := false) -> Label:
 	var label := Label.new()
 	label.text = text
-	label.add_theme_font_override("font", SystemFont.new())
+	label.add_theme_font_override("font", _mono_font())
 	label.add_theme_font_size_override("font_size", size)
 	label.add_theme_color_override("font_color", color)
 	if wrap:
@@ -114,7 +125,7 @@ func is_locked_out() -> bool:
 func _build_code(column: VBoxContainer) -> void:
 	_title.text = Txt.t("SINAPSE · TERMINAL DE MANUTENÇÃO\n> DIGITE A CHAVE DE SERVIÇO")
 	_typed = LineEdit.new()
-	_typed.add_theme_font_override("font", SystemFont.new())
+	_typed.add_theme_font_override("font", _mono_font())
 	_typed.add_theme_font_size_override("font_size", 30)
 	_typed.add_theme_color_override("font_color", GREEN)
 	_typed.add_theme_color_override("caret_color", GREEN)
@@ -125,6 +136,9 @@ func _build_code(column: VBoxContainer) -> void:
 	field.set_content_margin_all(8)
 	_typed.add_theme_stylebox_override("normal", field)
 	_typed.add_theme_stylebox_override("focus", field)
+	_typed.add_theme_stylebox_override("read_only", field)
+	_typed.add_theme_color_override("font_uneditable_color", GREEN)
+	_typed.alignment = HORIZONTAL_ALIGNMENT_CENTER
 	_typed.max_length = 24
 	_typed.custom_minimum_size = Vector2(0, 54)
 	_typed.text_submitted.connect(func(_text: String) -> void: submit_code())
@@ -135,40 +149,115 @@ func _build_code(column: VBoxContainer) -> void:
 			_typed.text = upper
 			_typed.caret_column = caret)
 	column.add_child(_typed)
-	var keyboard := InputService.device_of(slot) == InputService.KEYBOARD
-	if keyboard:
-		_typed.grab_focus.call_deferred()
+	_noted = _noted_code()
+	if not _noted.is_empty():
+		var note := _key_button(Txt.t("ANOTADO:  %s") % _noted, 0, use_noted)
+		note.add_theme_color_override("font_color", Color(1.0, 0.85, 0.45))
+		column.add_child(note)
+	for row in KEY_ROWS.size():
+		var line := HBoxContainer.new()
+		line.add_theme_constant_override("separation", KEY_GAP)
+		line.alignment = BoxContainer.ALIGNMENT_CENTER
+		column.add_child(line)
+		for character: String in KEY_ROWS[row]:
+			_add_key(line, character, 1, _type.bind(character))
+		if row == KEY_ROWS.size() - 1:
+			_add_key(line, "←", 1, _erase)
+			_ok_button = _add_key(line, "OK", 2, submit_code)
+	InputService.prompts_changed.connect(_sync_device)
+	tree_exiting.connect(func() -> void: InputService.prompts_changed.disconnect(_sync_device))
+	_sync_device()
+
+
+func _key_button(text: String, cells: int, action: Callable) -> Button:
+	var button := Button.new()
+	button.text = text
+	button.focus_mode = Control.FOCUS_NONE
+	button.custom_minimum_size = Vector2(KEY_SIZE.x * cells + KEY_GAP * maxi(cells - 1, 0), KEY_SIZE.y)
+	button.add_theme_font_override("font", _mono_font())
+	button.add_theme_font_size_override("font_size", 22)
+	button.add_theme_color_override("font_color", GREEN)
+	for state: String in ["normal", "hover", "pressed"]:
+		button.add_theme_stylebox_override(state, _key_style(state != "normal"))
+	button.pressed.connect(action)
+	return button
+
+
+func _add_key(line: Container, text: String, cells: int, action: Callable) -> Button:
+	var button := _key_button(text, cells, action)
+	line.add_child(button)
+	_key_buttons.append(button)
+	return button
+
+
+static func _key_style(lit: bool) -> StyleBoxFlat:
+	var style := StyleBoxFlat.new()
+	style.bg_color = Color(GREEN, 0.9) if lit else Color(0.05, 0.13, 0.08, 0.9)
+	style.border_color = Color(GREEN, 1.0 if lit else 0.25)
+	style.set_border_width_all(1)
+	return style
+
+
+func _on_pad() -> bool:
+	return InputService.device_of(slot) != InputService.KEYBOARD
+
+
+## Trocou entre teclado e controle com o painel aberto: o campo de digitar e o cursor acompanham.
+func _sync_device() -> void:
+	if mode != "codigo" or _typed == null:
 		return
-	# Controle: grade de caracteres.
-	_typed.editable = false
-	var grid := GridContainer.new()
-	grid.columns = KEY_COLUMNS
-	grid.add_theme_constant_override("h_separation", 4)
-	grid.add_theme_constant_override("v_separation", 4)
-	column.add_child(grid)
-	for character in KEYS:
-		var button := Button.new()
-		button.text = character
-		button.custom_minimum_size = Vector2(52, 44)
-		button.focus_mode = Control.FOCUS_NONE
-		button.add_theme_font_override("font", SystemFont.new())
-		button.add_theme_font_size_override("font_size", 20)
-		button.pressed.connect(_type.bind(character))
-		grid.add_child(button)
-		_key_buttons.append(button)
+	_typed.editable = not _on_pad()
+	if _on_pad():
+		_typed.release_focus()
+	else:
+		_typed.grab_focus.call_deferred()
 	_show_cursor()
+
+
+## A chave deste portão, se o grupo já sabe algum fato em que ela está escrita.
+func _noted_code() -> String:
+	var code := String(gate.get("code"))
+	if code.is_empty():
+		return ""
+	var whole := RegEx.create_from_string("(?<!\\w)" + code.replace("-", "\\-") + "(?!\\w)")
+	for id in Lore.known_facts():
+		if whole.search(Lore.fact_title(id) + " " + Lore.fact_description(id)):
+			return code
+	return ""
+
+
+## Preenche a chave anotada; falta só confirmar.
+func use_noted() -> void:
+	if _noted.is_empty() or is_locked_out():
+		return
+	_typed.text = _noted
+	_typed.caret_column = _noted.length()
+	_cursor = _key_buttons.find(_ok_button)
+	Sound.play("ui_type")
+	_show_cursor()
+
+
+func _erase() -> void:
+	if not _typed.text.is_empty():
+		_typed.text = _typed.text.left(-1)
+		_typed.caret_column = _typed.text.length()
+		Sound.play("ui_back")
 
 
 func _type(character: String) -> void:
 	if is_locked_out() or _typed.text.length() >= _typed.max_length:
 		return
 	_typed.text += character
+	_typed.caret_column = _typed.text.length()
 	Sound.play("ui_type")
 
 
-## Tira espaços e tracinhos, maiúsculo: "70 r alfa 9" vale "70-R-ALFA-9".
+## Tira espaços e tracinhos, maiúsculo, e junta as letras que se confundem: "7d r alfa 9" vale "70-R-ALFA-9".
 static func normalize(code: String) -> String:
-	return code.to_upper().replace(" ", "").replace("-", "").replace("_", "")
+	var plain := code.to_upper().replace(" ", "").replace("-", "").replace("_", "")
+	for letter: String in LOOKALIKES:
+		plain = plain.replace(letter, LOOKALIKES[letter])
+	return plain
 
 
 func submit_code() -> bool:
@@ -224,7 +313,7 @@ func _build_hack(column: VBoxContainer) -> void:
 		button.text = word
 		button.flat = true
 		button.focus_mode = Control.FOCUS_NONE
-		button.add_theme_font_override("font", SystemFont.new())
+		button.add_theme_font_override("font", _mono_font())
 		button.add_theme_font_size_override("font_size", 17)
 		button.add_theme_color_override("font_color", GREEN)
 		button.add_theme_color_override("font_hover_color", Color.BLACK)
@@ -318,12 +407,14 @@ func _buttons() -> Array[Button]:
 func _show_cursor() -> void:
 	var list := _buttons()
 	for i in list.size():
-		list[i].modulate = Color(1, 1, 1, 1) if i == _cursor else Color(1, 1, 1, 0.55)
-		list[i].add_theme_color_override("font_color", Color.BLACK if i == _cursor and mode == "invasao" else GREEN)
+		var on := i == _cursor and _on_pad()
+		list[i].add_theme_color_override("font_color", Color.BLACK if on else GREEN)
 		if mode == "invasao":
 			var style := StyleBoxFlat.new()
-			style.bg_color = GREEN if i == _cursor else Color(0, 0, 0, 0)
+			style.bg_color = GREEN if on else Color(0, 0, 0, 0)
 			list[i].add_theme_stylebox_override("normal", style)
+		else:
+			list[i].add_theme_stylebox_override("normal", _key_style(on))
 
 
 func _physics_process(delta: float) -> void:
@@ -346,24 +437,16 @@ func _physics_process(delta: float) -> void:
 	var list := _buttons()
 	if list.is_empty():
 		return
-	var raw := InputService.raw_move(slot)
-	var dir := Vector2i(0 if absf(raw.x) < 0.5 else signi(roundi(raw.x)), 0 if absf(raw.y) < 0.5 else signi(roundi(raw.y)))
+	var dir := InputService.menu_step(slot)
 	if dir != Vector2i.ZERO:
-		if dir != _last_dir:
-			_move(dir)
-			_repeat = 0.3
-		else:
-			_repeat -= delta
-			if _repeat <= 0.0:
-				_move(dir)
-				_repeat = 0.14
-	_last_dir = dir
+		_move(dir)
 	if InputService.raw_just_pressed(slot, InputService.Action.JUMP):
 		list[_cursor].pressed.emit()
 	if mode == "codigo":
-		if InputService.raw_just_pressed(slot, InputService.Action.MELEE) and not _typed.text.is_empty():
-			_typed.text = _typed.text.left(-1)
-			Sound.play("ui_back")
+		if InputService.raw_just_pressed(slot, InputService.Action.MELEE):
+			_erase()
+		if InputService.raw_just_pressed(slot, InputService.Action.POTION):
+			use_noted()
 		if InputService.raw_just_pressed(slot, InputService.Action.PAUSE):
 			submit_code()
 
@@ -373,9 +456,25 @@ func _move(dir: Vector2i) -> void:
 	if mode == "invasao":
 		_cursor = wrapi(_cursor + dir.y + dir.x, 0, list.size())
 	else:
-		_cursor = wrapi(_cursor + dir.x + dir.y * KEY_COLUMNS, 0, list.size())
+		_cursor = _next_key(dir)
 	Sound.play("ui_move")
 	_show_cursor()
+
+
+## Tecla ao lado (dando a volta na linha) ou a mais próxima na linha de cima/baixo (dando a volta).
+func _next_key(dir: Vector2i) -> int:
+	var here := _key_buttons[_cursor]
+	var lines := here.get_parent().get_parent().get_children().filter(func(node: Node) -> bool: return node is HBoxContainer)
+	var line := here.get_parent()
+	if dir.x != 0:
+		return _key_buttons.find(line.get_child(wrapi(here.get_index() + dir.x, 0, line.get_child_count())))
+	var target: Node = lines[wrapi(lines.find(line) + dir.y, 0, lines.size())]
+	var best: Button = target.get_child(0)
+	var center := here.get_global_rect().get_center().x
+	for key: Button in target.get_children():
+		if absf(key.get_global_rect().get_center().x - center) < absf(best.get_global_rect().get_center().x - center):
+			best = key
+	return _key_buttons.find(best)
 
 
 ## Depois do bloqueio, a memória embaralha: palavras e senha novas.

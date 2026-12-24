@@ -544,7 +544,7 @@ func _accept(id: String, player: Node = null) -> void:
 	if quest.start != "npc":
 		Chat.system(Txt.t("Nova missão: %s") % Txt.t(quest.title))
 		if not quest.offer_text.is_empty():
-			Chat.system(Txt.t(quest.offer_text))
+			Chat.system(InputService.pickup_text(Txt.t(quest.offer_text)))
 	if not quest.start_item.is_empty():
 		_give_item(quest.start_item, player)
 	_announce(id, "ativa")

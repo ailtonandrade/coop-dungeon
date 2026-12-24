@@ -1481,7 +1481,7 @@ func _update_gait() -> void:
 	if _input.on_gamepad():
 		if _input.just_pressed(InputService.Action.RUN):
 			_sprint_latch = true
-		elif _input.move.length() < 0.3:
+		elif _input.move.length() < 0.5:
 			_sprint_latch = false
 
 

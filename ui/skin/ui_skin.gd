@@ -86,6 +86,18 @@ static func prompt(pad: String, keys: String, size: int, color := TEXT, weight :
 	return result
 
 
+## Lista que também troca com ◀ ▶ quando está marcada (o A/Enter continua abrindo todas as opções).
+static func step_with_sides(picker: OptionButton) -> void:
+	picker.gui_input.connect(func(event: InputEvent) -> void:
+		var side := int(event.is_action_pressed("ui_right", true)) - int(event.is_action_pressed("ui_left", true))
+		if side == 0 or picker.disabled or picker.item_count == 0:
+			return
+		picker.accept_event()
+		var next := wrapi(picker.selected + side, 0, picker.item_count)
+		picker.select(next)
+		picker.item_selected.emit(next))
+
+
 static func title(text: String, size: int, color := AMBER) -> Label:
 	var result := label(text, size, color, "Bold", 8)
 	result.add_theme_font_override("font", title_font())

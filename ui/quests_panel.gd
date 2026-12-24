@@ -10,8 +10,6 @@ extends PanelContainer
 signal close_requested
 signal switch_requested
 
-const REPEAT_DELAY := 0.3
-const REPEAT_RATE := 0.12
 
 var player: Player
 ## Trocando para outro painel do mesmo jogador: ao sair, não solta o herói.
@@ -23,8 +21,6 @@ var _header: Label
 ## Linhas que dá para rastrear: [id da missão, painel].
 var _choices: Array = []
 var _cursor := 0
-var _repeat := 0.0
-var _last_dir := 0
 
 
 func open_for(p_player: Player) -> void:
@@ -166,23 +162,14 @@ func _row(quest: QuestDef, finished: bool, focused := false) -> Control:
 	return box
 
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(player):
 		close_requested.emit()
 		return
 	var slot := player.slot
-	var move := InputService.raw_move(slot).y
-	var dir := (1 if move > 0.5 else (-1 if move < -0.5 else 0))
+	var dir := InputService.menu_step(slot).y
 	if dir != 0:
-		if dir != _last_dir:
-			_step(dir)
-			_repeat = REPEAT_DELAY
-		else:
-			_repeat -= delta
-			if _repeat <= 0.0:
-				_step(dir)
-				_repeat = REPEAT_RATE
-	_last_dir = dir
+		_step(dir)
 	if InputService.raw_just_pressed(slot, InputService.Action.JUMP):
 		_track()
 	if InputService.raw_just_pressed(slot, InputService.Action.ARTIFACT):

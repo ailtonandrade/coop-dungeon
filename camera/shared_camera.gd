@@ -36,6 +36,12 @@ var _behind := false
 var _yaw := 0.0
 var _pitch := -0.3
 var _behind_player: Player
+## Analógico direito: giro suavizado, tempo no fundo, tempo parado e a volta para trás do herói (R3).
+var _look := Vector2.ZERO
+var _look_full := 0.0
+var _look_idle := 0.0
+var _look_follow := 0.0
+var _resetting := false
 ## Inclinação a mais para olhar por cima de uma parede (rad, negativa) e distância até o herói.
 var _over := 0.0
 var _reach := GameConfig.BEHIND_DISTANCE
@@ -166,12 +172,8 @@ func _follow_behind(delta: float) -> void:
 		return
 	var slot := _behind_player.slot
 	# Analógico direito gira a câmera (o mouse gira em _unhandled_input).
-	var device := InputService.device_of(slot)
-	if device >= 0 and not InputService.is_blocked(slot):
-		var stick := Vector2(Input.get_joy_axis(device, JOY_AXIS_RIGHT_X), Input.get_joy_axis(device, JOY_AXIS_RIGHT_Y))
-		if stick.length() > GameConfig.AIM_DEADZONE:
-			var speed := GameConfig.BEHIND_STICK_SPEED * Settings.look_sensitivity * delta
-			_turn(-stick.x * speed, -stick.y * speed)
+	if InputService.device_of(slot) >= 0:
+		_look_with_stick(slot, delta)
 	var target := _behind_player.global_position + Vector3.UP * GameConfig.BEHIND_HEIGHT
 	# A distância já é a do ângulo para onde ela está indo: enquanto sobe, passa por cima da
 	# quina em vez de entrar no corpo dele.
@@ -188,6 +190,41 @@ func _follow_behind(delta: float) -> void:
 	InputService.view_forward = -Vector3(look.z.x, 0.0, look.z.z).normalized()
 	InputService.view_pitch = _aim_pitch(look, target)
 	InputService.set_aim_anchor(slot, _behind_player.global_position)
+
+
+func _look_with_stick(slot: int, delta: float) -> void:
+	var stick := InputService.look_stick(slot)
+	_look = _look.lerp(stick, 1.0 - exp(-GameConfig.LOOK_SMOOTH * delta))
+	if stick == Vector2.ZERO and _look.length() < 0.01:
+		_look = Vector2.ZERO
+	_look_full = _look_full + delta if stick.length() > 0.95 else 0.0
+	if InputService.look_reset_pressed(slot):
+		_resetting = true
+	if stick != Vector2.ZERO:
+		_look_idle = 0.0
+		_resetting = false
+	else:
+		_look_idle += delta
+	var speed := GameConfig.BEHIND_STICK_SPEED * Settings.pad_look_sensitivity * delta
+	speed *= lerpf(1.0, GameConfig.LOOK_BOOST, clampf(_look_full / GameConfig.LOOK_BOOST_TIME, 0.0, 1.0))
+	if InputService.aim_on_enemy:
+		speed *= GameConfig.LOOK_ON_ENEMY
+	var up := -1.0 if Settings.pad_invert_y else 1.0
+	_turn(-_look.x * speed, -_look.y * speed * GameConfig.LOOK_PITCH_SHARE * up)
+	if _resetting:
+		var facing: Vector3 = _behind_player.get("_facing")
+		var back := atan2(-facing.x, -facing.z)
+		var ease_in := 1.0 - exp(-GameConfig.LOOK_RESET_SPEED * delta)
+		_yaw = lerp_angle(_yaw, back, ease_in)
+		_pitch = lerpf(_pitch, BEHIND_PITCH_LEVEL, ease_in)
+		_resetting = absf(angle_difference(_yaw, back)) > 0.02
+		return
+	# Andando de lado sem mexer na câmera, ela acompanha a curva.
+	var follow := 0.0
+	if Settings.camera_follow and _look_idle > GameConfig.LOOK_FOLLOW_AFTER and not InputService.is_pressed(slot, InputService.Action.RANGED):
+		follow = -InputService.get_move(slot).x * GameConfig.LOOK_FOLLOW_SPEED
+	_look_follow = lerpf(_look_follow, follow, 1.0 - exp(-3.0 * delta))
+	_turn(_look_follow * delta, 0.0)
 
 
 ## Do herói até onde a câmera fica, sem nada no caminho.

@@ -75,7 +75,19 @@ const BEHIND_PITCH_MIN := -1.15
 const BEHIND_PITCH_MAX := 0.45
 ## Radianos por pixel do mouse e por segundo no analógico (vezes a sensibilidade).
 const BEHIND_MOUSE_SPEED := 0.0035
-const BEHIND_STICK_SPEED := 2.6
+const BEHIND_STICK_SPEED := 2.9
+## Analógico: subir e descer é mais lento que girar; no fundo, acelera até LOOK_BOOST depois de um tempo;
+## em cima de uma criatura, segura (LOOK_ON_ENEMY). LOOK_SMOOTH tira o tranco (1/s).
+const LOOK_PITCH_SHARE := 0.62
+const LOOK_BOOST := 1.45
+const LOOK_BOOST_TIME := 0.5
+const LOOK_ON_ENEMY := 0.6
+const LOOK_SMOOTH := 22.0
+## Sem mexer no analógico direito por este tempo (s), a câmera acompanha quem anda de lado (rad/s).
+const LOOK_FOLLOW_AFTER := 0.9
+const LOOK_FOLLOW_SPEED := 0.85
+## R3: rapidez com que a câmera volta para trás do herói (1/s).
+const LOOK_RESET_SPEED := 9.0
 
 # Co-op
 ## Sofá: distância máxima entre jogadores da mesma tela (parede invisível).
@@ -88,7 +100,18 @@ const KILL_Y := -14.0
 const FIRE_DAMAGE := 2.0
 const SEA_DAMAGE := 2.0
 const HAZARD_INTERVAL := 0.8
-const STICK_DEADZONE := 0.2
+const STICK_DEADZONE := 0.24
+## Analógico: já andando, só para abaixo disto; daqui para cima vale tudo (muito controle não chega a 1).
+const STICK_STOP := 0.18
+const STICK_FULL := 0.9
+## Andar vira trote acima do primeiro e volta a andar abaixo do segundo.
+const STICK_TROT_AT := 0.62
+const STICK_WALK_AT := 0.5
+## Soltando o analógico de uma vez, a mola passa do meio por este tempo (s): não conta como virada.
+const STICK_BOUNCE_TIME := 0.09
+## Câmera no analógico direito: zona morta e curva (maior = mais fino perto do centro).
+const LOOK_DEADZONE := 0.14
+const LOOK_CURVE := 1.7
 ## Mouse: o herói olha para o cursor enquanto o mouse foi mexido há menos que isso
 ## (ou com um botão do mouse apertado). Só no teclado, ele olha para onde anda.
 const MOUSE_AIM_TIMEOUT := 3.0

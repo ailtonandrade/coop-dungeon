@@ -15,6 +15,13 @@ var minimap_mode := "camera"
 var camera_mode := "behind"
 ## Sensibilidade da câmera atrás do herói (mouse e analógico).
 var look_sensitivity := 1.0
+## Só no controle: sensibilidade do analógico direito, subir/descer invertido, e a câmera acompanhando
+## quem anda de lado.
+var pad_look_sensitivity := 1.0
+var pad_invert_y := false
+var camera_follow := true
+## Desenho dos botões nas dicas: "auto" (pelo controle), "xbox" ou "playstation".
+var pad_buttons := "auto"
 ## Idioma ("pt_BR", "en"); vazio = o do sistema (português se for português, senão inglês).
 var language := ""
 ## Qualidade gráfica: um de Graphics.LEVELS ("minima" a "ultra").
@@ -78,6 +85,10 @@ func _load() -> void:
 		minimap_mode = config.get_value("hud", "minimap_mode_v2", minimap_mode)
 		camera_mode = config.get_value("camera", "mode", camera_mode)
 		look_sensitivity = config.get_value("camera", "look_sensitivity", look_sensitivity)
+		pad_look_sensitivity = config.get_value("pad", "look_sensitivity", look_sensitivity)
+		pad_invert_y = config.get_value("pad", "invert_y", pad_invert_y)
+		camera_follow = config.get_value("pad", "camera_follow", camera_follow)
+		pad_buttons = config.get_value("pad", "buttons", pad_buttons)
 		ui_scale = config.get_value("display", "ui_scale", ui_scale)
 		world_text_scale = config.get_value("display", "world_text_scale", world_text_scale)
 		graphics_quality = config.get_value("display", "graphics", Graphics.suggested_quality())
@@ -87,10 +98,6 @@ func _load() -> void:
 		language = config.get_value("display", "language", language)
 		if not Graphics.LEVELS.has(graphics_quality):
 			graphics_quality = "media"
-	# Primeira vez (ou arquivo apagado): grava o modo de desenho da qualidade, e se a placa pede
-	# outro que o desta abertura, vale na próxima.
-	if not FileAccess.file_exists(Graphics.RENDERER_FILE):
-		Graphics.write_renderer(graphics_quality)
 		for key in ["voice_mode", "mic_device", "mic_threshold", "radio_voice", "voice_volume", "voice_proximity",
 				"voice_peer_volume", "voice_peer_muted"]:
 			set(key, config.get_value("voice", key, get(key)))
@@ -101,6 +108,10 @@ func _load() -> void:
 		# Antes era um volume só para música e ambiente: sem o novo, herda o antigo.
 		ambience_volume = config.get_value("audio", "ambience", music_volume)
 		sfx_volume = config.get_value("audio", "sfx", sfx_volume)
+	# Primeira vez (ou arquivo apagado): grava o modo de desenho da qualidade, e se a placa pede
+	# outro que o desta abertura, vale na próxima.
+	if not FileAccess.file_exists(Graphics.RENDERER_FILE):
+		Graphics.write_renderer(graphics_quality)
 
 
 func toggle_minimap_mode() -> void:
@@ -165,6 +176,12 @@ func set_peer_voice(name: String, volume: float, muted: bool) -> void:
 
 func set_look_sensitivity(value: float) -> void:
 	look_sensitivity = clampf(value, 0.3, 3.0)
+	_save()
+	changed.emit()
+
+
+func set_pad_look_sensitivity(value: float) -> void:
+	pad_look_sensitivity = clampf(value, 0.3, 3.0)
 	_save()
 	changed.emit()
 
@@ -340,8 +357,11 @@ func set_choice(key: String, value: Variant) -> void:
 		"vsync":
 			vsync = value
 			apply_display()
-		"camera_mode", "minimap_mode":
+		"camera_mode", "minimap_mode", "pad_invert_y", "camera_follow":
 			set(key, value)
+		"pad_buttons":
+			pad_buttons = value
+			InputService.prompts_changed.emit()
 	_save()
 	changed.emit()
 
@@ -359,6 +379,10 @@ func _save() -> void:
 	config.set_value("hud", "minimap_mode_v2", minimap_mode)
 	config.set_value("camera", "mode", camera_mode)
 	config.set_value("camera", "look_sensitivity", look_sensitivity)
+	config.set_value("pad", "look_sensitivity", pad_look_sensitivity)
+	config.set_value("pad", "invert_y", pad_invert_y)
+	config.set_value("pad", "camera_follow", camera_follow)
+	config.set_value("pad", "buttons", pad_buttons)
 	config.set_value("display", "ui_scale", ui_scale)
 	config.set_value("display", "world_text_scale", world_text_scale)
 	config.set_value("display", "graphics", graphics_quality)

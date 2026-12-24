@@ -435,6 +435,18 @@ Digite o nome · ↑ ↓ escolhe · ← → muda · Enter entra · Esc volta,Typ
 Digite o nome · ↑ ↓ escolhe · ← → muda · Enter salva e entra · Esc volta,Type the name · ↑ ↓ select · ← → change · Enter save and enter · Esc back
 "Digite uma palavra e Enter (ex.: trabalho, água, nome)","Type a word and Enter (e.g. work, water, name)"
 Direcional anda · A digita · X apaga · Start confirma · B sai,D-pad moves · A types · X deletes · Start confirms · B exits
+Direcional anda · A digita · X apaga · Y usa a chave anotada · Start confirma · B sai,D-pad moves · A types · X deletes · Y uses the noted key · Start confirms · B exits
+ANOTADO:  %s,NOTED:  %s
+Direcional anda · A escolhe · ◀ ▶ muda a opção · B volta,D-pad moves · A selects · ◀ ▶ changes the option · B goes back
+Setas andam · Enter escolhe · ◀ ▶ muda a opção · Esc volta,Arrows move · Enter selects · ◀ ▶ changes the option · Esc goes back
+Câmera atrás do herói,Camera behind the hero
+Sensibilidade da câmera (mouse),Camera sensitivity (mouse)
+Sensibilidade da câmera (controle),Camera sensitivity (gamepad)
+Câmera acompanha a curva (controle),Camera follows turns (gamepad)
+Subir e descer a câmera (controle),Camera up and down (gamepad)
+Invertido,Inverted
+Botões nas dicas,Buttons shown in hints
+Automático,Automatic
 Direcional escolhe · A confirma · B tchau · analógico direito rola a conversa,D-pad choose · A confirm · B goodbye · right stick scrolls the conversation
 Direcional escolhe · A tenta · B sai,D-pad picks · A tries · B exits
 Disparo,Shooting
@@ -467,7 +479,7 @@ Equipamento,Equipment
 Esc,
 Escada,Ladder
 Escasso,Scarce
-"Escolha qual rastrear na tela de missões (inventário, RB/Q)","Choose which to track on the quests screen (inventory, RB/Q)"
+"Escolha qual rastrear na tela de missões (inventário, RB / Q)","Choose which to track on the quests screen (inventory, RB / Q)"
 Escombros,
 Escopeta de cano serrado,Sawed-off shotgun
 "Escrito a lápis, nas folhas que sobraram","Written in pencil, on the pages that were left"
@@ -654,6 +666,7 @@ Material desconhecido.,Unknown material.
 Mecânico (upgrade),Mechanic (upgrade)
 "Mensagem para a sala (Enter manda, Esc fecha)","Message to the room (Enter sends, Esc closes)"
 "Mensagem rápida (cima/baixo, A manda, B fecha):","Quick message (up/down, A sends, B closes):"
+"Mensagem rápida (cima/baixo, Espaço manda, Shift fecha):","Quick message (up/down, Space sends, Shift closes):"
 Menu,
 Mesh,
 Lata,Tin
@@ -743,7 +756,7 @@ NPC que dá / recebe,
 NPC que oferece e recebe,
 NPC que recebe (vazio = conclui sozinha),
 "Na janela, escolhe o tamanho. Nas telas cheias é a do monitor; para aliviar o PC, baixe os Gráficos.","In window mode, picks the size. Fullscreen uses the monitor's; to lighten the load, lower Graphics."
-Na mão: %s (solte com A),Holding: %s (drop with A)
+Na mão: %s (solte com %s),Holding: %s (drop with %s)
 Nada ainda. Leia documentos e terminais e converse com o povo da vila.,Nothing yet. Read documents and terminals and talk to the village folk.
 Nada aqui.,Nothing here.
 Nada perto para reagir.,
@@ -991,7 +1004,6 @@ Senha do mundo (vazio = sem senha),World password (empty = none)
 Senha errada.,Wrong password.
 Senha para entrar (vazio = sem senha),Password to join (empty = none)
 Sensibilidade,Sensitivity
-Sensibilidade da câmera atrás,Behind camera sensitivity
 Seringa turbinada,Turbo syringe
 Servidor do Lab 4,Lab 4 server
 Servidor do Lab 4 · registro_transferencia.log,Lab 4 server · transfer_log.log

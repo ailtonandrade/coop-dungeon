@@ -30,6 +30,7 @@ Regra do dono: **carro nunca em cima de carro** (contêiner empilhado pode).
 Rode sempre com `< /dev/null` (ou `< NUL` no Windows): um erro de script deixa o Godot headless parado no prompt do depurador.
 
 ```
+godot --headless --fixed-fps 60 --path . -s tests/pad_test.gd        -> "CONTROLE: OK" (controle do menu ao portão; core/pad_reader.gd ignora a cópia do DS4Windows/Steam)
 godot --headless --fixed-fps 60 --path . -s tests/smoke_test.gd      -> "SMOKE TEST: OK"
 godot --headless --fixed-fps 60 --path . -s tests/world_test.gd      -> "MUNDO: OK"
 godot --headless --fixed-fps 60 --path . -s tests/character_test.gd  -> "PERSONAGENS: OK"

@@ -41,6 +41,7 @@ func _ready() -> void:
 		if device == Settings.mic_device:
 			_devices.select(_devices.item_count - 1)
 	_devices.item_selected.connect(func(index: int) -> void: Settings.set_voice("mic_device", _devices.get_item_metadata(index)))
+	UiSkin.step_with_sides(_devices)
 	left.add_child(_devices)
 
 	_modes = OptionButton.new()
@@ -51,6 +52,7 @@ func _ready() -> void:
 		if entry[0] == Settings.voice_mode:
 			_modes.select(_modes.item_count - 1)
 	_modes.item_selected.connect(func(index: int) -> void: Settings.set_voice("voice_mode", MODES[index][0]))
+	UiSkin.step_with_sides(_modes)
 	left.add_child(_modes)
 
 	# Medidor do microfone com a barra da sensibilidade: a voz abre quando passa da marca.

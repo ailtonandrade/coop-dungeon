@@ -55,7 +55,7 @@ func _on_quest_event(id: String, state: String) -> void:
 					var titles := PackedStringArray()
 					for step in next:
 						titles.append("★ " + Txt.t(step.title))
-					_queue.append([Txt.t("PRÓXIMOS PASSOS"), " · ".join(titles), Txt.t("Escolha qual rastrear na tela de missões (inventário, RB/Q)"), AMBER])
+					_queue.append([Txt.t("PRÓXIMOS PASSOS"), " · ".join(titles), InputService.pickup_text(Txt.t("Escolha qual rastrear na tela de missões (inventário, RB / Q)")), AMBER])
 			).call_deferred()
 
 

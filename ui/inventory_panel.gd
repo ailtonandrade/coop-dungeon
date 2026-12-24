@@ -14,8 +14,6 @@ signal switch_requested
 signal use_requested(path: Array)
 
 const COLUMNS := 4
-const REPEAT_DELAY := 0.3
-const REPEAT_RATE := 0.11
 const PLACEHOLDERS := {
 	"amulet": "chip", "head": "helmet", "bag": "backpack", "melee": "sword", "chest": "vest",
 	"ranged": "bow", "ring": "wristdev", "legs": "legs", "feet": "boots",
@@ -34,12 +32,11 @@ var _section := "bag"  # "eq" ou "bag"
 var _cursor := 0
 var _container_path: Array = ["bag"]
 var _held: Array = []  # casa do item que está "na mão" do cursor
-var _repeat := 0.0
-var _last_dir := Vector2i.ZERO
 
 
 func open_for(p_player: Player) -> void:
 	player = p_player
+	InputService.prompts_changed.connect(_refresh)
 	player.inventory_updated.connect(_refresh)
 	InputService.set_blocked(player.slot, true)
 	_build()
@@ -96,7 +93,7 @@ func _build() -> void:
 	column.add_child(_details)
 	# Legenda das ações no aparelho de quem abriu (teclado ou controle).
 	var hint_label := UiSkin.prompt("A pega/solta · Y equipa/abre/lê · X larga no chão · RB próxima tela · B volta · Back fecha",
-			"Espaço pega/solta · E equipa/abre/lê · J larga no chão · Q próxima tela · Shift volta · I fecha", 13, Color(1, 1, 1, 0.6), "Regular", 3, player.slot)
+			"Espaço pega/solta · E equipa/abre/lê · J larga no chão · Q próxima tela · Shift volta · I fecha", 15, Color(1, 1, 1, 0.82), "SemiBold", 3, player.slot)
 	hint_label.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 	column.add_child(hint_label)
 
@@ -152,7 +149,7 @@ func _paint(icon: ItemIcon, path: Array, selected: bool) -> void:
 func _describe() -> String:
 	var lines := PackedStringArray()
 	if not _held.is_empty():
-		lines.append(Txt.t("Na mão: %s (solte com A)") % ItemDB.display_name(player.inventory.get_item(_held)))
+		lines.append(Txt.t("Na mão: %s (solte com %s)") % [ItemDB.display_name(player.inventory.get_item(_held)), InputService.button_name(InputService.Action.JUMP, player.slot)])
 	var item: Variant = player.inventory.get_item(_cursor_path())
 	if item == null:
 		if _section == "eq":
@@ -190,23 +187,14 @@ func _comparison(item: Dictionary) -> String:
 
 ## Controles
 
-func _physics_process(delta: float) -> void:
+func _physics_process(_delta: float) -> void:
 	if not is_instance_valid(player):
 		close_requested.emit()
 		return
 	var slot := player.slot
-	var raw := InputService.raw_move(slot)
-	var dir := Vector2i(roundi(raw.x) if absf(raw.x) > 0.5 else 0, roundi(raw.y) if absf(raw.y) > 0.5 else 0)
+	var dir := InputService.menu_step(slot)
 	if dir != Vector2i.ZERO:
-		if dir != _last_dir:
-			_step(dir)
-			_repeat = REPEAT_DELAY
-		else:
-			_repeat -= delta
-			if _repeat <= 0.0:
-				_step(dir)
-				_repeat = REPEAT_RATE
-	_last_dir = dir
+		_step(dir)
 
 	if InputService.raw_just_pressed(slot, InputService.Action.JUMP):
 		_confirm()

@@ -24,8 +24,12 @@ func _ready() -> void:
 	_slider("Ambiente (vento, máquinas)", 0.0, 1.0, 0.05, Settings.ambience_volume, func(v: float) -> void: Settings.set_volume("ambience", v), _percent)
 	_slider("Efeitos", 0.0, 1.0, 0.05, Settings.sfx_volume, func(v: float) -> void: Settings.set_volume("sfx", v), _percent)
 	_choice("Câmera jogando sozinho", "camera_mode", [["Terceira pessoa", "behind"], ["De cima (isométrica)", "iso"]])
-	_slider("Sensibilidade da câmera atrás", 0.3, 3.0, 0.1, Settings.look_sensitivity, Settings.set_look_sensitivity,
-			func(v: float) -> String: return "%.1fx" % v)
+	var times := func(v: float) -> String: return "%.1fx" % v
+	_slider("Sensibilidade da câmera (mouse)", 0.3, 3.0, 0.1, Settings.look_sensitivity, Settings.set_look_sensitivity, times)
+	_slider("Sensibilidade da câmera (controle)", 0.3, 3.0, 0.1, Settings.pad_look_sensitivity, Settings.set_pad_look_sensitivity, times)
+	_choice("Câmera acompanha a curva (controle)", "camera_follow", [["Ligado", true], ["Desligado", false]])
+	_choice("Subir e descer a câmera (controle)", "pad_invert_y", [["Normal", false], ["Invertido", true]])
+	_choice("Botões nas dicas", "pad_buttons", [["Automático", "auto"], ["Xbox", "xbox"], ["PlayStation", "playstation"]])
 	_choice("Minimapa", "minimap_mode", [["Gira com a câmera", "camera"], ["Fixo (norte pra cima)", "fixed"]])
 	var qualities := []
 	for level: String in Graphics.LEVELS:
@@ -57,6 +61,7 @@ func _choice(text: String, key: String, options: Array) -> void:
 	row.add_child(label)
 	var picker := OptionButton.new()
 	picker.custom_minimum_size = Vector2(250, 40)
+	UiSkin.step_with_sides(picker)
 	picker.add_theme_font_size_override("font_size", 16)
 	picker.fit_to_longest_item = false
 	for option: Array in options:
@@ -66,8 +71,16 @@ func _choice(text: String, key: String, options: Array) -> void:
 		Sound.play("ui_confirm")
 		Settings.set_choice(key, picker.get_item_metadata(index)))
 	row.add_child(picker)
+	_light_up(picker, label)
 	add_child(row)
 	_choices[key] = picker
+
+
+## O nome da linha acende com o item marcado (na barra de volume a marca quase não aparece).
+func _light_up(item: Control, label: Label) -> void:
+	var color := label.get_theme_color("font_color")
+	item.focus_entered.connect(func() -> void: label.add_theme_color_override("font_color", UiSkin.NEON))
+	item.focus_exited.connect(func() -> void: label.add_theme_color_override("font_color", color))
 
 
 ## Marca em cada lista a opção em uso agora.
@@ -80,6 +93,9 @@ func _update_texts() -> void:
 		"window_mode": Settings.window_mode if Settings.window_mode in Settings.WINDOW_MODES else "janela",
 		"window_resolution": Settings.current_resolution(),
 		"vsync": Settings.vsync,
+		"camera_follow": Settings.camera_follow,
+		"pad_invert_y": Settings.pad_invert_y,
+		"pad_buttons": Settings.pad_buttons,
 	}
 	for key: String in _choices:
 		var picker: OptionButton = _choices[key]
@@ -105,7 +121,7 @@ func _slider(text: String, low: float, high: float, step: float, value: float, a
 	var row := HBoxContainer.new()
 	add_child(row)
 	var label := UiSkin.label(text, 16, UiSkin.TEXT, "SemiBold", 3)
-	label.custom_minimum_size = Vector2(250, 0)
+	label.custom_minimum_size = Vector2(370, 0)
 	row.add_child(label)
 	var slider := HSlider.new()
 	slider.min_value = low
@@ -117,6 +133,7 @@ func _slider(text: String, low: float, high: float, step: float, value: float, a
 	slider.size_flags_vertical = Control.SIZE_SHRINK_CENTER
 	slider.focus_mode = Control.FOCUS_ALL
 	row.add_child(slider)
+	_light_up(slider, label)
 	var readout := UiSkin.label(show.call(value), 15, UiSkin.AMBER, "Bold", 3)
 	readout.custom_minimum_size = Vector2(56, 0)
 	row.add_child(readout)

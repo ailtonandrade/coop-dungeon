@@ -13,6 +13,7 @@ const CONTROLS := [
 	["Pular / escalar", "A", "Espaço"],
 	["Andar", "analógico pouco inclinado", "Ctrl (alterna)"],
 	["Correr", "L3 (até soltar o analógico)", "Shift (segure)"],
+	["Câmera atrás do herói", "R3", "—"],
 	["Rolar", "B", "C"],
 	["Poção", "Y", "E"],
 	["Granada", "RB", "Q"],
@@ -317,7 +318,7 @@ func _input(event: InputEvent) -> void:
 
 func _unhandled_input(event: InputEvent) -> void:
 	# B no controle fecha a pausa (o Esc já fecha pelo comando de menu).
-	if _pause.visible and event is InputEventJoypadButton and event.is_action_pressed("ui_cancel"):
+	if _pause.visible and event is InputEventAction and event.is_action_pressed("ui_cancel"):
 		_toggle_pause()
 		get_viewport().set_input_as_handled()
 		return
@@ -696,6 +697,12 @@ func _build_pause_menu() -> void:
 
 	for page_name: String in pages:
 		_pause_pages.add_page(page_name, pages[page_name])
+	InputService.menu_focus_wanted.connect(func() -> void:
+		if _pause.visible:
+			_pause_pages.focus_page())
+	var hint := UiSkin.prompt("Direcional anda · A escolhe · ◀ ▶ muda a opção · B volta", "Setas andam · Enter escolhe · ◀ ▶ muda a opção · Esc volta", 14, UiSkin.DIM, "Regular", 3)
+	hint.horizontal_alignment = HORIZONTAL_ALIGNMENT_CENTER
+	column.add_child(hint)
 
 
 ## Host: senha do mundo (vazia = sem senha). Vale para quem entrar pela rede local ou internet.

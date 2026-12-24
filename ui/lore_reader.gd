@@ -62,9 +62,9 @@ func _physics_process(delta: float) -> void:
 	_guard -= delta
 	if _guard > 0.0:
 		return
-	var move := InputService.raw_move(slot)
-	if absf(move.y) > 0.3:
-		_text.get_v_scroll_bar().value += move.y * 600.0 * delta
+	var move := clampf(InputService.raw_move(slot).y + InputService.raw_look(slot).y, -1.0, 1.0)
+	if move != 0.0:
+		_text.get_v_scroll_bar().value += move * 600.0 * delta
 	if InputService.back_just_pressed(slot) or InputService.raw_just_pressed(slot, InputService.Action.PICKUP) \
 			or InputService.raw_just_pressed(slot, InputService.Action.PAUSE):
 		close_requested.emit()

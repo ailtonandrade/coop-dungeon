@@ -63,12 +63,19 @@ func _ready() -> void:
 	for screen: Control in _screens.values():
 		column.add_child(screen)
 	_show("main")
+	InputService.menu_focus_wanted.connect(_focus_current)
 
 
 func _unhandled_input(event: InputEvent) -> void:
 	if event.is_action_pressed("ui_cancel") and not _screens.main.visible:
 		_show("main")
 		get_viewport().set_input_as_handled()
+
+
+func _focus_current() -> void:
+	for key: String in _screens:
+		if _screens[key].visible:
+			_show_focus(key)
 
 
 func _show(screen_name: String) -> void:
@@ -83,7 +90,11 @@ func _show(screen_name: String) -> void:
 			_refresh_worlds()
 		"characters":
 			_refresh_characters()
-	# Na tela principal, com mundo para continuar, o "Continuar" já vem marcado (A entra direto).
+	_show_focus(screen_name)
+
+
+## Marca o primeiro item da tela. Na principal, com mundo para continuar, o "Continuar" (A entra direto).
+func _show_focus(screen_name: String) -> void:
 	if screen_name == "main" and _continue_button and _continue_button.visible:
 		_continue_button.grab_focus.call_deferred()
 	else:
@@ -290,6 +301,7 @@ func _build_characters() -> Control:
 		_char_model.add_item(Txt.t(Characters.MODELS[model]))
 	_char_model.custom_minimum_size = Vector2(0, 48)
 	_char_model.item_selected.connect(func(index: int) -> void: _edit_character("model", Characters.MODELS.keys()[index]))
+	UiSkin.step_with_sides(_char_model)
 	editor.add_child(_char_model)
 	# Aparência: cabelo, barba, pele e cor do cabelo (◀ ▶ em cada linha).
 	_char_look = _vbox()
@@ -479,6 +491,7 @@ func _build_worlds() -> Control:
 	box.add_child(_label("Meus mundos", 34))
 	var scroll := ScrollContainer.new()
 	scroll.custom_minimum_size = Vector2(0, 380)
+	scroll.follow_focus = true
 	box.add_child(scroll)
 	_worlds_box = _vbox()
 	_worlds_box.size_flags_horizontal = Control.SIZE_EXPAND_FILL

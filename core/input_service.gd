@@ -9,7 +9,10 @@ signal device_changed(slot: int, device: int)
 ## O jeito de mostrar os botões mudou (teclado e mouse, Xbox ou PlayStation): as dicas na tela
 ## se refazem (ui/prompt_label.gd escuta isto).
 signal prompts_changed
+## Direcional num menu sem nada marcado (o mouse tirou a marca): o menu aberto marca o primeiro item.
+signal menu_focus_wanted
 
+const PadReader := preload("res://core/pad_reader.gd")
 const KEYBOARD := -1
 const NO_DEVICE := -2
 
@@ -34,9 +37,11 @@ const MOUSE_BUTTONS := {
 	Action.MELEE: MOUSE_BUTTON_LEFT,
 	Action.RANGED: MOUSE_BUTTON_RIGHT,
 }
-## Menus no controle (qualquer controle conectado): A confirma como o Enter e B volta como o
-## Esc. O Godot só liga teclas nessas ações; os botões entram aqui na partida.
+## Menus no controle: A confirma como o Enter e B volta como o Esc. Quem manda essas ações é
+## _update_menu_pads (um passo por vez, repetindo se segurar), não o Godot: o dele andava solto com o
+## analógico e contava em dobro o controle repetido por outro programa.
 const MENU_JOY_BUTTONS := {"ui_accept": JOY_BUTTON_A, "ui_cancel": JOY_BUTTON_B}
+const MENU_DIRECTIONS := {Vector2i.UP: "ui_up", Vector2i.DOWN: "ui_down", Vector2i.LEFT: "ui_left", Vector2i.RIGHT: "ui_right"}
 ## Trocar de aba nos menus: LB/RB no controle, Q/E no teclado (-1 volta, +1 avança).
 const MENU_TAB_JOY := {JOY_BUTTON_LEFT_SHOULDER: -1, JOY_BUTTON_RIGHT_SHOULDER: 1}
 const MENU_TAB_KEYS := {KEY_Q: -1, KEY_E: 1}
@@ -101,6 +106,21 @@ var _blocked: Array[bool] = []
 ## Bitmask das ações pressionadas por slot, neste frame e no anterior.
 var _down: Array[int] = []
 var _prev: Array[int] = []
+var _pads := PadReader.new()
+## Passo de menu de cada vaga neste quadro (menu_step) e a memória dele.
+var _steps: Array[Vector2i] = []
+var _step_memory: Array[PadReader.MenuStep] = []
+## Navegação da interface por controle: memória da direção e botões segurados.
+var _menu_memory := {}
+var _menu_held := {}
+## Vaga -> passo do analógico (andar ou trote) e o último empurrão forte, para o tranco de soltar.
+var _trotting: Array[bool] = []
+var _last_push: Array[Vector2] = []
+var _last_push_at: Array[float] = []
+var _look_reset_was := {}
+## Teclas e botões do mouse apertados desde a última leitura (ver PadReader._taps).
+var _key_taps := {}
+var _mouse_taps := {}
 
 
 func _ready() -> void:
@@ -110,17 +130,55 @@ func _ready() -> void:
 		_aim_anchor.append(Vector3.ZERO)
 		_down.append(0)
 		_prev.append(0)
+		_steps.append(Vector2i.ZERO)
+		_step_memory.append(PadReader.MenuStep.new())
+		_trotting.append(false)
+		_last_push.append(Vector2.ZERO)
+		_last_push_at.append(-INF)
 	Input.joy_connection_changed.connect(_on_joy_connection_changed)
-	_bind_menu_buttons()
+	_pads.refresh()
+	# Tira os controles das ações de interface do Godot: quem manda é _update_menu_pads.
+	for action: String in MENU_JOY_BUTTONS.keys() + MENU_DIRECTIONS.values():
+		for event in InputMap.action_get_events(action):
+			if event is InputEventJoypadButton or event is InputEventJoypadMotion:
+				InputMap.action_erase_event(action, event)
 
 
-func _bind_menu_buttons() -> void:
-	for action: String in MENU_JOY_BUTTONS:
-		var button := InputEventJoypadButton.new()
-		button.button_index = MENU_JOY_BUTTONS[action]
-		button.device = -1  # qualquer controle
-		if not InputMap.action_has_event(action, button):
-			InputMap.action_add_event(action, button)
+## Controles na interface comum (menu principal, pausa): direção com repetição, A e B.
+func _update_menu_pads(delta: float) -> void:
+	for device in _pads.usable():
+		if not _menu_memory.has(device):
+			_menu_memory[device] = PadReader.MenuStep.new()
+		var value := _pads.dpad(device)
+		if value == Vector2.ZERO:
+			value = PadReader.left(device)
+		var step: Vector2i = (_menu_memory[device] as PadReader.MenuStep).read(value, delta)
+		if step != Vector2i.ZERO:
+			var focus := get_viewport().gui_get_focus_owner()
+			if (screen_menu_open or not joining_enabled) and (focus == null or not focus.is_visible_in_tree()):
+				menu_focus_wanted.emit()
+			else:
+				_send_menu(MENU_DIRECTIONS[step], true)
+				_send_menu(MENU_DIRECTIONS[step], false)
+		for action: String in MENU_JOY_BUTTONS:
+			var down := _pads.is_down(device, MENU_JOY_BUTTONS[action])
+			var key := [device, action]
+			if down != _menu_held.get(key, false):
+				_menu_held[key] = down
+				_send_menu(action, down)
+
+
+func _send_menu(action: String, pressed: bool) -> void:
+	var event := InputEventAction.new()
+	event.action = action
+	event.pressed = pressed
+	event.strength = float(pressed)
+	Input.parse_input_event(event)
+
+
+## Passo de menu desta vaga neste quadro: uma direção, sem diagonal; segurando, repete.
+func menu_step(slot: int) -> Vector2i:
+	return _steps[slot]
 
 
 ## Este evento troca de aba num menu? -1 (anterior), +1 (próxima) ou 0.
@@ -133,6 +191,17 @@ func menu_tab_step(event: InputEvent) -> int:
 
 
 func _input(event: InputEvent) -> void:
+	if event is InputEventJoypadButton and event.pressed:
+		_pads.note_press(event.device, event.button_index, Time.get_ticks_msec() / 1000.0)
+	if (event is InputEventJoypadButton or event is InputEventJoypadMotion) and _pads.is_copy(event.device):
+		get_viewport().set_input_as_handled()
+		return
+	if event is InputEventJoypadButton and event.pressed:
+		_pads.note_tap(event.device, event.button_index)
+	elif event is InputEventKey and event.pressed and not event.echo:
+		_key_taps[event.physical_keycode] = true
+	elif event is InputEventMouseButton and event.pressed:
+		_mouse_taps[event.button_index] = true
 	if event is InputEventMouseMotion:
 		_mouse_moved_at = Time.get_ticks_msec() / 1000.0
 		_mouse_position = event.position
@@ -209,9 +278,9 @@ func _update_couch_join(delta: float) -> void:
 	if not joining_enabled or not couch_join_open:
 		_join_hold.clear()
 		return
-	var candidates: Array = Input.get_connected_joypads()
+	var candidates: Array = Input.get_connected_joypads().filter(func(pad: int) -> bool: return not _pads.is_copy(pad))
 	for device: int in _y_held:
-		if not candidates.has(device):
+		if not candidates.has(device) and not _pads.is_copy(device):
 			candidates.append(device)
 	candidates.append(KEYBOARD)
 	for device: int in candidates:
@@ -230,10 +299,16 @@ func _update_couch_join(delta: float) -> void:
 
 
 func _physics_process(_delta: float) -> void:
+	_pads.check_copies(Time.get_ticks_msec() / 1000.0)
 	_update_couch_join(_delta)
 	for slot in _devices.size():
 		_prev[slot] = _down[slot]
 		_down[slot] = _poll(_devices[slot])
+		_steps[slot] = _step_memory[slot].read(raw_move(slot), _delta) if is_active(slot) else Vector2i.ZERO
+	_update_menu_pads(_delta)
+	_pads.clear_taps()
+	_key_taps.clear()
+	_mouse_taps.clear()
 
 
 func is_active(slot: int) -> bool:
@@ -274,6 +349,10 @@ func get_pressed_mask(slot: int) -> int:
 
 ## Bloqueia (ou libera) os comandos de jogo de um slot enquanto ele usa um menu.
 func set_blocked(slot: int, blocked: bool) -> void:
+	# Abriu com o analógico inclinado (vinha andando): o cursor só anda depois de soltar.
+	if blocked and not _blocked[slot]:
+		_step_memory[slot].hold = true
+		_steps[slot] = Vector2i.ZERO  # o toque que abriu não conta como passo
 	_blocked[slot] = blocked
 
 
@@ -315,7 +394,57 @@ func reset() -> void:
 
 ## Direção do analógico esquerdo (ou WASD) em coordenadas de tela, comprimento 0..1.
 func get_move(slot: int) -> Vector2:
-	return Vector2.ZERO if is_blocked(slot) else raw_move(slot)
+	if is_blocked(slot):
+		return Vector2.ZERO
+	var device := _devices[slot]
+	return _pad_move(slot, PadReader.left(device)) if device >= 0 else raw_move(slot)
+
+
+## Analógico esquerdo no jogo: dois passos firmes, andar e trote (corrida é L3). No meio dos dois as
+## pernas não batiam com o chão e ele parecia se arrastar. O direcional não anda: é do mapa e do chat.
+func _pad_move(slot: int, stick: Vector2) -> Vector2:
+	var amount := stick.length()
+	var now := Time.get_ticks_msec() / 1000.0
+	# Com o jogo engasgado a volta da mola chega um ou dois quadros depois.
+	var bounce := maxf(GameConfig.STICK_BOUNCE_TIME, get_process_delta_time() * 2.5)
+	var moving := _last_push[slot] != Vector2.ZERO
+	if amount < (GameConfig.STICK_STOP if moving else GameConfig.STICK_DEADZONE):
+		_trotting[slot] = false
+		if now - _last_push_at[slot] > bounce:
+			_last_push[slot] = Vector2.ZERO
+		return Vector2.ZERO
+	# Soltou de uma vez e a mola passou do meio: não é uma virada de verdade.
+	if moving and amount < 0.5 and stick.normalized().dot(_last_push[slot]) < 0.0 \
+			and now - _last_push_at[slot] < bounce:
+		return Vector2.ZERO
+	_trotting[slot] = amount > (GameConfig.STICK_WALK_AT if _trotting[slot] else GameConfig.STICK_TROT_AT)
+	_last_push[slot] = stick / amount
+	if amount >= 0.5 or _last_push_at[slot] == -INF or now - _last_push_at[slot] > bounce:
+		_last_push_at[slot] = now
+	return _last_push[slot] * (1.0 if _trotting[slot] else GameConfig.PLAYER_WALK_SPEED / GameConfig.PLAYER_SPEED)
+
+
+## Analógico direito girando a câmera: fino perto do centro, rápido no fim.
+func look_stick(slot: int) -> Vector2:
+	var device := _devices[slot]
+	if device < 0 or is_blocked(slot):
+		return Vector2.ZERO
+	return PadReader.shape(PadReader.right(device), GameConfig.LOOK_DEADZONE, GameConfig.STICK_FULL, GameConfig.LOOK_CURVE)
+
+
+## Analógico direito para rolar textos nos menus (ignora o bloqueio).
+func raw_look(slot: int) -> Vector2:
+	var device := _devices[slot]
+	return PadReader.shape(PadReader.right(device), GameConfig.STICK_DEADZONE, GameConfig.STICK_FULL) if device >= 0 else Vector2.ZERO
+
+
+## R3: a câmera volta para trás do herói.
+func look_reset_pressed(slot: int) -> bool:
+	var device := _devices[slot]
+	var down := device >= 0 and not is_blocked(slot) and Input.is_joy_button_pressed(device, JOY_BUTTON_RIGHT_STICK)
+	var once: bool = down and not _look_reset_was.get(slot, false)
+	_look_reset_was[slot] = down
+	return once
 
 
 ## Direção de andar já no chão do mundo (x, z), comprimento 0..1, conforme a câmera desta tela.
@@ -369,7 +498,9 @@ var _pad_words: RegEx
 
 ## Família do controle: STYLE_PLAYSTATION ou STYLE_XBOX (o resto usa os nomes do Xbox).
 func pad_family(device: int) -> String:
-	if device < 0:
+	if Settings.pad_buttons != "auto":
+		return Settings.pad_buttons
+	if device < 0 or not Input.get_connected_joypads().has(device):
 		return STYLE_XBOX
 	var info := Input.get_joy_info(device)
 	if int(info.get("vendor_id", 0)) == SONY_VENDOR:
@@ -392,7 +523,8 @@ func prompt_style(slot := -1) -> String:
 
 ## Família do último controle usado (para a coluna do controle na tela de controles).
 func last_pad_family() -> String:
-	return pad_family(_last_pad if _last_pad != NO_DEVICE else (Input.get_connected_joypads()[0] if not Input.get_connected_joypads().is_empty() else NO_DEVICE))
+	var pads := _pads.usable()
+	return pad_family(_last_pad if _last_pad != NO_DEVICE else (pads[0] if not pads.is_empty() else NO_DEVICE))
 
 
 ## Texto de dica certo para o aparelho: `pad` escrito com botões do Xbox, `keys` com teclas.
@@ -449,9 +581,14 @@ func hint(action: Action) -> String:
 	return prompt(String(PAD_NAMES.get(action, "?")), String(KEY_NAMES.get(action, "?")))
 
 
-## Troca "LB / F" (o texto escrito com os dois) pelo certo para quem está jogando agora.
+## Troca "LB / F" (texto escrito com o botão do controle e a tecla) pelo certo para quem joga agora.
+const PAIRS := {"LB / F": Action.PICKUP, "Back / I": Action.INVENTORY, "Y / E": Action.POTION, "RB / Q": Action.ARTIFACT}
+
+
 func pickup_text(text: String) -> String:
-	return text.replace("LB / F", hint(Action.PICKUP))
+	for pair: String in PAIRS:
+		text = text.replace(pair, hint(PAIRS[pair]))
+	return text
 
 
 ## Mira (twin-stick) já no chão do mundo: Vector2(x, z) de comprimento 1, ou zero se não mira.
@@ -508,16 +645,10 @@ func raw_move(slot: int) -> Vector2:
 					- float(Input.is_physical_key_pressed(KEY_W) or Input.is_physical_key_pressed(KEY_UP)))
 		return v.limit_length(1.0)
 	if device >= 0:
-		var dpad := Vector2(
-			float(Input.is_joy_button_pressed(device, JOY_BUTTON_DPAD_RIGHT)) - float(Input.is_joy_button_pressed(device, JOY_BUTTON_DPAD_LEFT)),
-			float(Input.is_joy_button_pressed(device, JOY_BUTTON_DPAD_DOWN)) - float(Input.is_joy_button_pressed(device, JOY_BUTTON_DPAD_UP)))
+		var dpad := _pads.dpad(device)
 		if dpad != Vector2.ZERO:
 			return dpad.normalized()
-		var v := Vector2(Input.get_joy_axis(device, JOY_AXIS_LEFT_X), Input.get_joy_axis(device, JOY_AXIS_LEFT_Y))
-		var mag := v.length()
-		if mag < GameConfig.STICK_DEADZONE:
-			return Vector2.ZERO
-		return v / mag * inverse_lerp(GameConfig.STICK_DEADZONE, 1.0, minf(mag, 1.0))
+		return PadReader.shape(PadReader.left(device), GameConfig.STICK_DEADZONE, GameConfig.STICK_FULL)
 	return Vector2.ZERO
 
 
@@ -572,18 +703,45 @@ func _poll(device: int) -> int:
 
 func _read(device: int, action: int) -> bool:
 	if device == KEYBOARD:
-		return (KEYS.has(action) and Input.is_physical_key_pressed(KEYS[action])) \
-				or (MOUSE_BUTTONS.has(action) and Input.is_mouse_button_pressed(MOUSE_BUTTONS[action]))
+		return (KEYS.has(action) and (Input.is_physical_key_pressed(KEYS[action]) or _key_taps.has(KEYS[action]))) \
+				or (MOUSE_BUTTONS.has(action) and (Input.is_mouse_button_pressed(MOUSE_BUTTONS[action]) or _mouse_taps.has(MOUSE_BUTTONS[action])))
 	if JOY_BUTTONS.has(action):
-		return Input.is_joy_button_pressed(device, JOY_BUTTONS[action])
+		return _pads.is_down(device, JOY_BUTTONS[action])
 	if JOY_TRIGGERS.has(action):
 		return Input.get_joy_axis(device, JOY_TRIGGERS[action]) > 0.5
 	return false
 
 
 func _on_joy_connection_changed(device: int, connected: bool) -> void:
+	_pads.forget(device)
+	_pads.refresh()
 	if connected:
+		# O programa que copia o controle abriu com o jogo rodando: quem estava na cópia passa ao original.
+		for slot in active_slots():
+			if _pads.is_copy(_devices[slot]):
+				for pad in _pads.usable():
+					if not _devices.has(pad):
+						_switch(slot, pad)
+						break
 		return
+	_menu_memory.erase(device)
+	if last_device == device:
+		last_device = KEYBOARD
+		prompts_changed.emit()
 	var slot := _devices.find(device)
-	if slot != -1:
+	if slot == -1:
+		return
+	# Sozinho, o controle que caiu (bateria) não tira o herói do mundo: segue no outro controle ou no
+	# teclado, e volta no primeiro toque quando ligar de novo.
+	if active_slots().size() == 1:
+		var others := Input.get_connected_joypads().filter(func(pad: int) -> bool: return not _pads.is_copy(pad))
+		_switch(slot, others[0] if not others.is_empty() else KEYBOARD)
+	else:
 		leave(slot)
+
+
+func _switch(slot: int, device: int) -> void:
+	_devices[slot] = device
+	last_device = device
+	device_changed.emit(slot, device)
+	prompts_changed.emit()

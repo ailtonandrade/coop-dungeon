@@ -234,12 +234,14 @@ func _physics_process(delta: float) -> void:
 			taken = now
 			_refresh_cards()
 	var typing := _creating and _name_edit.has_focus()
-	var raw := InputService.raw_move(slot)
-	var dir := 0 if absf(raw.x) < 0.5 else signi(roundi(raw.x))
+	var step := InputService.menu_step(slot)
+	var dir := step.x
 	# Digitando o nome no teclado, A/D são letras: só as setas mudam o visual.
 	if typing:
 		dir = int(Input.is_physical_key_pressed(KEY_RIGHT)) - int(Input.is_physical_key_pressed(KEY_LEFT))
-	if dir != 0:
+	if not typing and dir != 0:
+		_step(dir)
+	elif dir != 0:
 		if dir != _last_dir:
 			_step(dir)
 			_repeat = REPEAT_DELAY
@@ -250,10 +252,10 @@ func _physics_process(delta: float) -> void:
 				_repeat = REPEAT_RATE
 	_last_dir = dir
 	if _creating:
-		var vertical := 0 if absf(raw.y) < 0.5 else signi(roundi(raw.y))
+		var vertical := step.y
 		if typing:
 			vertical = int(Input.is_physical_key_pressed(KEY_DOWN)) - int(Input.is_physical_key_pressed(KEY_UP))
-		if vertical != 0 and vertical != _last_vertical:
+		if vertical != 0 and (not typing or vertical != _last_vertical):
 			_field = wrapi(_field + vertical, 0, FIELDS.size())
 			Sound.play("ui_move")
 			_refresh_create()

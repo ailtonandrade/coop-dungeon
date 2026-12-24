@@ -92,7 +92,7 @@ func _physics_process(delta: float) -> void:
 		close_requested.emit()
 		return
 	var slot := player.slot
-	var move := InputService.raw_move(slot).y
+	var move := clampf(InputService.raw_move(slot).y + InputService.raw_look(slot).y, -1.0, 1.0)
 	if absf(move) > 0.2:
 		_scroll.scroll_vertical += roundi(move * SCROLL_SPEED * delta)
 	if InputService.raw_just_pressed(slot, InputService.Action.ARTIFACT):

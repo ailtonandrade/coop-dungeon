@@ -4,10 +4,14 @@ extends VBoxContainer
 ## (InputService.menu_tab_step). Ao trocar, o foco vai para o primeiro item da página: o
 ## direcional anda por ela e o A confirma sem precisar do mouse.
 
+## Altura (px) que o resto do menu ocupa em volta da página (título, abas, botão de voltar).
+const PAGE_MARGIN := 330.0
+
 var current := ""
 var _bar: HBoxContainer
 var _pages := {}  # nome -> página
 var _tabs := {}  # nome -> botão da aba
+var _scrolls := {}  # nome -> rolagem da página
 
 
 func _init() -> void:
@@ -22,7 +26,16 @@ func _init() -> void:
 
 ## Põe uma página; a primeira fica aberta.
 func add_page(title: String, page: Control) -> void:
-	add_child(page)
+	var scroll := ScrollContainer.new()
+	scroll.horizontal_scroll_mode = ScrollContainer.SCROLL_MODE_DISABLED
+	scroll.follow_focus = true
+	page.size_flags_horizontal = Control.SIZE_EXPAND_FILL
+	scroll.add_child(page)
+	add_child(scroll)
+	_scrolls[title] = scroll
+	var fit := func() -> void: _fit(scroll, page)
+	page.minimum_size_changed.connect(fit)
+	page.resized.connect(fit)
 	var tab := Button.new()
 	tab.text = title
 	tab.toggle_mode = true
@@ -34,17 +47,40 @@ func add_page(title: String, page: Control) -> void:
 	_bar.move_child(tab, _bar.get_child_count() - 2)
 	_pages[title] = page
 	_tabs[title] = tab
+	scroll.visible = current.is_empty()
 	if current.is_empty():
 		show_page(title, false)
 
 
 func show_page(title: String, focus := true) -> void:
 	for key: String in _pages:
-		(_pages[key] as Control).visible = key == title
+		(_scrolls[key] as Control).visible = key == title
 		(_tabs[key] as Button).set_pressed_no_signal(key == title)
 	current = title
+	(_scrolls[title] as ScrollContainer).scroll_vertical = 0
 	if focus:
 		focus_page()
+
+
+## A página usa a altura dela até o que cabe na tela; passou disso, rola (o item marcado fica à vista).
+func _fit(scroll: ScrollContainer, page: Control) -> void:
+	if is_inside_tree():
+		scroll.custom_minimum_size.y = minf(page.get_combined_minimum_size().y, maxf(get_viewport().get_visible_rect().size.y - PAGE_MARGIN, 220.0))
+
+
+func _enter_tree() -> void:
+	_fit_all.call_deferred()
+	if not get_viewport().size_changed.is_connected(_fit_all):
+		get_viewport().size_changed.connect(_fit_all)
+
+
+func _exit_tree() -> void:
+	get_viewport().size_changed.disconnect(_fit_all)
+
+
+func _fit_all() -> void:
+	for key: String in _pages:
+		_fit(_scrolls[key], _pages[key])
 
 
 ## Próxima (+1) ou anterior (-1), dando a volta.
