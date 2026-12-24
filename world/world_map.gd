@@ -8,6 +8,9 @@ extends Resource
 ## Coordenadas: o bloco (x, z) ocupa de (x, z) * chunk_size até o bloco seguinte.
 ## Interiores ficam longe do mapa de fora (em `origin`) e carregam do mesmo jeito.
 
+## Até quantos metros além da borda ainda se anda (praia).
+const SHORE := 40.0
+
 @export var chunk_size := 64.0
 ## Vector2i(x, z) -> caminho da cena do bloco.
 @export var chunks: Dictionary = {}
@@ -18,9 +21,28 @@ extends Resource
 @export var interiors: Dictionary = {}
 @export var spawn_point := Vector3.ZERO
 
+var _land := Rect2()
+var _land_of := -1
+
 
 func chunk_at(position: Vector3) -> Vector2i:
-	return Vector2i(floori(position.x / chunk_size), floori(position.z / chunk_size))
+	var coords := Vector2i(floori(position.x / chunk_size), floori(position.z / chunk_size))
+	# Na praia (logo depois da borda) vale o bloco vizinho: é ele que está carregado.
+	if not chunks.has(coords) and land().grow(SHORE).has_point(Vector2(position.x, position.z)):
+		var low := Vector2i(land().position / chunk_size)
+		return coords.clamp(low, Vector2i(land().end / chunk_size) - Vector2i.ONE)
+	return coords
+
+
+## O continente: retângulo (x, z em metros) que os blocos ocupam.
+func land() -> Rect2:
+	if _land_of != chunks.size():
+		_land_of = chunks.size()
+		_land = Rect2()
+		for coords: Vector2i in chunks:
+			var cell := Rect2(Vector2(coords) * chunk_size, Vector2.ONE * chunk_size)
+			_land = cell if _land.size == Vector2.ZERO else _land.merge(cell)
+	return _land
 
 
 func chunk_origin(coords: Vector2i) -> Vector3:

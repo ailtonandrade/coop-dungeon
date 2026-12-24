@@ -77,7 +77,11 @@ const BEHIND_STICK_SPEED := 2.6
 const COUCH_LEASH := 13.0
 ## Reserva: quem passar disso do companheiro da mesma tela (queda, empurrão) é teleportado.
 const TETHER_DISTANCE := 16.0
-const KILL_Y := -10.0
+const KILL_Y := -14.0
+## Vida perdida a cada HAZARD_INTERVAL segundos encostado no fogo ou dentro do mar contaminado.
+const FIRE_DAMAGE := 2.0
+const SEA_DAMAGE := 2.0
+const HAZARD_INTERVAL := 0.8
 const STICK_DEADZONE := 0.2
 ## Mouse: o herói olha para o cursor enquanto o mouse foi mexido há menos que isso
 ## (ou com um botão do mouse apertado). Só no teclado, ele olha para onde anda.

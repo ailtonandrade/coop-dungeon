@@ -51,6 +51,11 @@ func _build(id: String, size: Vector3, tint: Color) -> void:
 	# Casa da escada no telhado.
 	_box(Vector3(half.x * 0.35, top, -half.z * 0.3), Vector3(3.2, 2.7, 3.0))
 	_box(Vector3(half.x * 0.35, top + 2.7, -half.z * 0.3), Vector3(3.6, 0.16, 3.4))
+	_finish(id, tint)
+
+
+## Fecha a malha, grava e monta a cena do modelo.
+func _finish(id: String, tint: Color) -> void:
 	var mesh := ArrayMesh.new()
 	for skin: String in _tools:
 		var tool: SurfaceTool = _tools[skin]

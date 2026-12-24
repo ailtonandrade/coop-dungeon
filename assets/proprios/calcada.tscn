@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/calcada.res" id="1_o2eav"]
+
+[node name="Calcada" type="Node3D" unique_id=1193496306]
+
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=1046782826]
+mesh = ExtResource("1_o2eav")

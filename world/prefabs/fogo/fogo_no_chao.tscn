@@ -1,0 +1,13 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/fire.gd" id="1"]
+
+[node name="FogoNoChao" type="Node3D"]
+
+[node name="Fogo" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, 0)
+script = ExtResource("1")
+size = Vector2(0.8, 0.95)
+flames = 3
+spread = Vector2(0.28, 0.28)
+burn = Vector3(0.55, 0.45, 0.55)

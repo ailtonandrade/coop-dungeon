@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/poste_fios.tscn" id="1_o5su7"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_slsxt"]
+
+[resource]
+script = ExtResource("2_slsxt")
+id = "poste_fios"
+display_name = "Poste da rede elétrica"
+model = ExtResource("1_o5su7")
+collision = "caixa"

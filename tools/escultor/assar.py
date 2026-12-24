@@ -104,5 +104,5 @@ def bake(model, pos, nor, tan, uv, idx, size, out, reach):
         Image.fromarray((np.clip(_spread(img, valid), 0, 1) * 255 + 0.5).astype(np.uint8)).save(f'{out}_{name}.png')
     write('cor', srgb(color * getattr(model, 'TOM', 1.0)))
     write('normal', tn * 0.5 + 0.5)
-    write('orm', np.stack([0.25 + 0.75 * ao, rough, metal], 1))
+    write('orm', np.stack([np.maximum(0.25 + 0.75 * ao, getattr(model, 'SOMBRA', 0.0)), rough, metal], 1))
     print(f'texturas {size}px, {valid.mean() * 100:.0f}% usado, {lost.sum()} texels sem projeção')

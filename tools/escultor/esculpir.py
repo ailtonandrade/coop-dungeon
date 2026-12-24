@@ -4,6 +4,7 @@ O modelo é um arquivo em tools/escultor/modelos/ com:
   LO, HI (caixa em metros), GRID (m), TRIS, SIZE (textura), FINE, EDGE, AO_STEPS
   ENCAIXE (opcional: eixos em que a peça emenda com a vizinha)
   TOM (opcional: clareia ou escurece a pintura inteira)
+  SOMBRA (opcional: piso da sombra assada; para quina de peça de chão não virar risco preto)
   shape(P, detail) -> (distância, material)   paint(P, N, mat, ao, curv) -> (cor, aspereza, metal)
 Sai em assets/proprios/<modelo>.res com as texturas do lado. GODOT aponta o executável."""
 import importlib

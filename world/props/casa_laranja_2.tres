@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/casa_laranja_2.tscn" id="1_hdqgj"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_bhhg7"]
+
+[resource]
+script = ExtResource("2_bhhg7")
+id = "casa_laranja_2"
+display_name = "Casa de tijolo, 3 andares"
+model = ExtResource("1_hdqgj")
+collision = "malha"

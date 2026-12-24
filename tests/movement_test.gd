@@ -3,7 +3,7 @@ extends SceneTree
 ## empurrado de volta), sobe no que é largo, e criatura distante dorme e acorda.
 ## godot --headless --fixed-fps 60 --path . -s tests/movement_test.gd
 
-const PLACE := Vector3(30, 0, 34)
+const PLACE := Vector3(30, 0, 40)
 ## peça, de onde vem, movimento esperado.
 const CASES := [
 	["pickup", Vector3(0, 0, -3.1), "passar_por_cima"],
@@ -30,7 +30,7 @@ func _initialize() -> void:
 func _run() -> void:
 	await _frames(90)
 	var hero: Node3D = get_first_node_in_group("players")
-	hero.call("teleport_to", PLACE + Vector3(0, 0.5, 6))
+	hero.call("teleport_to", PLACE + Vector3(0, 0.5, 0))
 	await _frames(30)
 	var ground := hero.global_position.y
 	for case: Array in CASES:

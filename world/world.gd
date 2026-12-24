@@ -6,6 +6,9 @@ extends Node3D
 ## Arquivo que o editor de mapa escreve para "Jogar a partir daqui".
 const DEBUG_SPAWN_FILE := "user://debug_spawn.json"
 
+const Coast := preload("res://world/coast.gd")
+const SkyDome := preload("res://world/sky_dome.gd")
+
 @export var world_map: WorldMap
 
 @onready var _streamer: WorldStreamer = $WorldStreamer
@@ -22,6 +25,10 @@ func _ready() -> void:
 	_build_environment()
 	_add_god_mode()
 	_streamer.world_map = world_map
+	var coast := Coast.new()
+	coast.name = "Costa"
+	add_child(coast)
+	coast.build(world_map.land())
 	# Abrigos dos jogadores (terminal, área segura e o que construíram).
 	add_child(BaseManager.new())
 	Quests.attach(_streamer)
@@ -129,7 +136,7 @@ func _build_environment() -> void:
 	env.adjustment_brightness = 0.97
 	var grade := Gradient.new()
 	grade.set_color(0, Color(0.02, 0.04, 0.035))
-	grade.set_color(1, Color(0.93, 0.9, 0.8))
+	grade.set_color(1, Color(0.96, 0.94, 0.88))
 	grade.add_point(0.45, Color(0.4, 0.42, 0.37))
 	var grade_texture := GradientTexture1D.new()
 	grade_texture.gradient = grade
@@ -152,6 +159,7 @@ func _build_environment() -> void:
 	clock.name = "DayNight"
 	add_child(clock)
 	clock.setup(env, sun)
+	add_child(SkyDome.new())
 	# Clima: chuva que vem e vai.
 	var weather := Weather.new()
 	weather.name = "Weather"

@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/barraca_feira.tscn" id="1_3ibyo"]
+[ext_resource type="Shape3D" path="res://assets/proprios/barraca_feira_colisao.res" id="2_r1pgh"]
+
+[node name="BarracaDeFeira" type="StaticBody3D" unique_id=757493792]
+metadata/prop_def = "res://world/props/barraca_feira.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=1306367076 instance=ExtResource("1_3ibyo")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0003490448, 0.02274879, -0.046715617)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1425972899]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0003490448, 0.02274879, -0.046715617)
+shape = ExtResource("2_r1pgh")

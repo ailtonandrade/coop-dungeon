@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/onibus.tscn" id="1_npy27"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_audu1"]
+
+[resource]
+script = ExtResource("2_audu1")
+id = "onibus"
+display_name = "Ônibus queimado"
+model = ExtResource("1_npy27")
+collision = "caixa"

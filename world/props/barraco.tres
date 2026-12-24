@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/barraco.tscn" id="1_bdsry"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_afycf"]
+
+[resource]
+script = ExtResource("2_afycf")
+id = "barraco"
+display_name = "Barraco de zinco"
+model = ExtResource("1_bdsry")
+collision = "caixa"

@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/orelhao.tscn" id="1_a0ihf"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_wr5n2"]
+
+[resource]
+script = ExtResource("2_wr5n2")
+id = "orelhao"
+display_name = "Telefone público"
+model = ExtResource("1_a0ihf")
+collision = "caixa"

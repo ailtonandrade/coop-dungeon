@@ -1,0 +1,12 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/calcada_rampa.tscn" id="1_c2gcn"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_47sxf"]
+
+[resource]
+script = ExtResource("2_47sxf")
+id = "calcada_rampa"
+display_name = "Rampa de calçada"
+model = ExtResource("1_c2gcn")
+kind = "atravessavel"
+collision = "caixa"

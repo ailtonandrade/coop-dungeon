@@ -7,6 +7,7 @@ extends Node
 ## molhado (brilha nas luzes), luz mais fechada (o relógio lê `level`).
 ## Dentro de casa/caverna (interiores) a chuva some e o som fica abafado.
 
+const Dresser := preload("res://world/nature_dresser.gd")
 ## Duração de cada trecho (segundos de verdade) e a chance de o próximo ser de chuva.
 const SPELL_MIN := 180.0
 const SPELL_MAX := 480.0
@@ -237,20 +238,6 @@ func _apply_effects() -> void:
 		_wet_ground()
 
 
-## Chão molhado: o chão dos blocos fica mais liso (brilha com as luzes) enquanto chove.
+## Chão molhado: poças e brilho enquanto chove (o shader do chão lê `wet`).
 func _wet_ground() -> void:
-	var streamer := get_tree().get_first_node_in_group("world_streamer")
-	if streamer == null:
-		return
-	for chunk: Node in streamer.get_children():
-		for path: String in ["Navigation/Ground/Mesh", "Navigation/Floor/Mesh"]:
-			var mesh := chunk.get_node_or_null(path) as MeshInstance3D
-			if mesh == null or not mesh.material_override is BaseMaterial3D:
-				continue
-			var material := mesh.material_override as BaseMaterial3D
-			if not material.has_meta("dry_roughness"):
-				material.set_meta("dry_roughness", material.roughness)
-				material.set_meta("dry_specular", material.metallic_specular)
-			var dry := float(material.get_meta("dry_roughness"))
-			material.roughness = lerpf(dry, minf(dry, 0.32), level)
-			material.metallic_specular = lerpf(float(material.get_meta("dry_specular")), 0.8, level)
+	Dresser.ground_material().set_shader_parameter("wet", level)

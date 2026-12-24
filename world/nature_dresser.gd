@@ -25,12 +25,7 @@ const GROUND_SHADER := preload("res://world/materials/chao.gdshader")
 const RUBBLE_PER_CHUNK := {"minima": 8, "baixa": 24, "media": 60, "alta": 120, "ultra": 200}
 
 static var _scenes := {}
-static var _ground_materials := {}
-## Cor média do chão por bloco (Vector2i -> Color) e o mapa dela que os materiais do chão leem.
-static var _chunk_colors := {}
-static var _blend_texture: ImageTexture
-static var _blend_origin := Vector2i.ZERO
-static var _blend_size := Vector2i.ONE
+static var _ground_material: ShaderMaterial
 static var _heights := {}
 
 
@@ -52,89 +47,28 @@ static func dress(chunk: Node3D) -> int:
 	return count
 
 
-## Chão do bloco: o material liso vira o do shader com manchas, misturado nas divisas com o
-## chão dos blocos vizinhos; chão verde ganha capim.
+## Chão do bloco: o material liso vira o do shader (terra, laje e as ruas do plano da cidade), que
+## sai da posição do mundo: um material só para todos os blocos.
 static func _dress_ground(ground: MeshInstance3D) -> bool:
 	var material := ground.get_active_material(0) as StandardMaterial3D
 	if material == null or material.albedo_texture == null or not material.albedo_texture.resource_path.contains("/ground_"):
 		return false
-	var average := _average_color(material.albedo_texture)
-	var cell := Vector2i(floori(ground.global_position.x / 64.0), floori(ground.global_position.z / 64.0))
-	_chunk_colors[cell] = _dry(average)
-	_rebuild_blend_map()
-	var key := material.albedo_texture.resource_path + str(material.uv1_scale)
-	if not _ground_materials.has(key):
-		var shader := ShaderMaterial.new()
-		shader.shader = GROUND_SHADER
-		shader.set_shader_parameter("base_texture", material.albedo_texture)
-		shader.set_shader_parameter("uv_scale", Vector2(material.uv1_scale.x, material.uv1_scale.y))
-		var linear := average.srgb_to_linear()
-		shader.set_shader_parameter("own_color", Vector3(linear.r, linear.g, linear.b))
-		_ground_materials[key] = shader
-	_apply_blend(_ground_materials[key])
-	ground.material_override = _ground_materials[key]
+	ground.material_override = ground_material()
 	ground.set_meta(META, true)
 	_scatter_rubble(ground)
 	return true
 
 
-## Chão seco: verde vira mato morto (não tem água no mundo), puxado para poeira cinza-oliva.
-static func _dry(color: Color) -> Color:
-	var gray := (color.r + color.g + color.b) / 3.0
-	var dust := Color(gray * 1.1, gray * 1.04, gray * 0.88)
-	var green := color.g > color.r * 1.1 and color.g > color.b * 1.1
-	return dust.lerp(color, 0.12 if green else 0.5)
-
-
-static func _average_color(texture: Texture2D) -> Color:
-	var image := texture.get_image()
-	if image == null:
-		return Color(0.5, 0.5, 0.5)
-	image = image.duplicate() as Image
-	if image.is_compressed():
-		image.decompress()
-	image.resize(1, 1, Image.INTERPOLATE_BILINEAR)
-	return image.get_pixel(0, 0)
-
-
-## Mapa de cores dos blocos conhecidos; bloco ainda não carregado pega a cor do vizinho
-## conhecido mais perto (a divisa com ele não escurece).
-static func _rebuild_blend_map() -> void:
-	var low := Vector2i(1 << 20, 1 << 20)
-	var high := -low
-	for cell: Vector2i in _chunk_colors:
-		low = Vector2i(mini(low.x, cell.x), mini(low.y, cell.y))
-		high = Vector2i(maxi(high.x, cell.x), maxi(high.y, cell.y))
-	low -= Vector2i.ONE
-	high += Vector2i.ONE
-	var size := high - low + Vector2i.ONE
-	var image := Image.create(size.x, size.y, false, Image.FORMAT_RGB8)
-	for y in size.y:
-		for x in size.x:
-			var cell := low + Vector2i(x, y)
-			var color: Color = _chunk_colors.get(cell, Color(-1, 0, 0))
-			if color.r < 0.0:
-				var best := INF
-				for known: Vector2i in _chunk_colors:
-					var dist := Vector2(known - cell).length_squared()
-					if dist < best:
-						best = dist
-						color = _chunk_colors[known]
-			image.set_pixel(x, y, color)
-	if _blend_texture == null or _blend_size != size:
-		_blend_texture = ImageTexture.create_from_image(image)
-	else:
-		_blend_texture.update(image)
-	_blend_origin = low
-	_blend_size = size
-	for material: ShaderMaterial in _ground_materials.values():
-		_apply_blend(material)
-
-
-static func _apply_blend(material: ShaderMaterial) -> void:
-	material.set_shader_parameter("blend_map", _blend_texture)
-	material.set_shader_parameter("blend_origin", Vector2(_blend_origin))
-	material.set_shader_parameter("blend_size", Vector2(_blend_size))
+static func ground_material() -> ShaderMaterial:
+	if _ground_material == null:
+		_ground_material = ShaderMaterial.new()
+		_ground_material.shader = GROUND_SHADER
+		for kind: String in ["terra", "laje", "asfalto"]:
+			for map: String in ["cor", "normal"]:
+				_ground_material.set_shader_parameter("%s_%s" % [kind, map], load("res://assets/proprios/chao_%s_%s.png" % [kind, map]))
+		for map: String in ["ruido", "plano"]:
+			_ground_material.set_shader_parameter(map, load("res://assets/proprios/chao_%s.png" % map))
+	return _ground_material
 
 
 ## Entulho espalhado no chão do bloco (cada tipo é uma malha só com várias cópias: poucas

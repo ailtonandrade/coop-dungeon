@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/calcada.tscn" id="1_qt578"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_kbccj"]
+
+[resource]
+script = ExtResource("2_kbccj")
+id = "calcada"
+display_name = "Calçada com meio-fio"
+model = ExtResource("1_qt578")
+collision = "caixa"

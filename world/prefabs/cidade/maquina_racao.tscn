@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/maquina_racao.tscn" id="1_61m1p"]
+
+[sub_resource type="BoxShape3D" id="BoxShape3D_28egv"]
+size = Vector3(1.1006618, 2.0050828, 0.869084)
+
+[node name="MáquinaDeRação" type="StaticBody3D" unique_id=679582935]
+metadata/prop_def = "res://world/props/maquina_racao.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=791439288 instance=ExtResource("1_61m1p")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, -1.1980534e-05, 0.0048275115, -0.014551103)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1718566827]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 1.0025414, 0)
+shape = SubResource("BoxShape3D_28egv")

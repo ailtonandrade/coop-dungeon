@@ -22,17 +22,19 @@ const SYNC_EVERY := 15.0
 const SUNRISE := 5.5
 const SUNSET := 19.5
 
+## Sol forte e quente contra sombra fria: é o contraste que dá volume. DAY_AMBIENT = ambiente do dia.
 ## Pontos da luz ao longo do dia (hora, cor do céu, luz ambiente, força do ambiente,
 ## cor do sol/lua, força do sol/lua, brilho do neon). Entre dois pontos a luz vai misturando.
+const DAY_AMBIENT := 0.47
 const KEYS := [
 	[0.0, Color(0.015, 0.02, 0.04), Color(0.34, 0.38, 0.6), 0.22, Color(0.55, 0.65, 1.0), 0.2, 1.3],
 	[4.5, Color(0.02, 0.025, 0.05), Color(0.34, 0.38, 0.58), 0.23, Color(0.55, 0.65, 1.0), 0.18, 1.3],
-	[5.5, Color(0.08, 0.06, 0.1), Color(0.45, 0.42, 0.55), 0.36, Color(0.85, 0.65, 0.6), 0.12, 1.15],
-	[6.5, Color(0.3, 0.22, 0.24), Color(0.66, 0.58, 0.58), 0.45, Color(1.0, 0.75, 0.58), 0.5, 1.0],
-	[9.0, Color(0.32, 0.36, 0.42), Color(0.62, 0.64, 0.7), 0.47, Color(1.0, 0.93, 0.84), 0.78, 0.85],
-	[16.0, Color(0.34, 0.35, 0.4), Color(0.64, 0.63, 0.66), 0.47, Color(1.0, 0.9, 0.78), 0.76, 0.85],
-	[18.0, Color(0.4, 0.26, 0.22), Color(0.7, 0.58, 0.54), 0.48, Color(1.0, 0.72, 0.5), 0.7, 0.95],
-	[19.5, Color(0.09, 0.06, 0.12), Color(0.44, 0.4, 0.58), 0.38, Color(0.72, 0.6, 0.85), 0.12, 1.15],
+	[5.5, Color(0.08, 0.06, 0.1), Color(0.42, 0.42, 0.58), 0.32, Color(0.85, 0.65, 0.6), 0.14, 1.15],
+	[6.5, Color(0.3, 0.22, 0.24), Color(0.56, 0.55, 0.66), 0.42, Color(1.0, 0.70, 0.48), 0.75, 1.0],
+	[9.0, Color(0.32, 0.36, 0.42), Color(0.55, 0.61, 0.72), 0.47, Color(1.0, 0.91, 0.80), 1.3, 0.85],
+	[16.0, Color(0.34, 0.35, 0.4), Color(0.57, 0.60, 0.71), 0.47, Color(1.0, 0.87, 0.74), 1.3, 0.85],
+	[18.0, Color(0.42, 0.26, 0.20), Color(0.58, 0.54, 0.65), 0.46, Color(1.0, 0.66, 0.40), 1.25, 0.95],
+	[19.5, Color(0.09, 0.06, 0.12), Color(0.42, 0.4, 0.60), 0.33, Color(0.72, 0.6, 0.85), 0.12, 1.15],
 	[21.0, Color(0.02, 0.025, 0.05), Color(0.35, 0.38, 0.6), 0.23, Color(0.55, 0.65, 1.0), 0.2, 1.3],
 	[24.0, Color(0.015, 0.02, 0.04), Color(0.34, 0.38, 0.6), 0.22, Color(0.55, 0.65, 1.0), 0.2, 1.3],
 ]
@@ -138,19 +140,20 @@ func _apply() -> void:
 	# Chuva fecha o céu: menos sol, céu e névoa cinza, neblina mais perto.
 	var weather := get_tree().get_first_node_in_group("weather")
 	var rain: float = float(weather.get("level")) if weather else 0.0
-	var grey: Color = Color(0.16, 0.17, 0.19) * (0.35 + 0.65 * float(light.ambient_energy) / 0.5)
+	var grey: Color = Color(0.16, 0.17, 0.19) * (0.35 + 0.65 * float(light.ambient_energy) / DAY_AMBIENT)
 	light.sky = (light.sky as Color).lerp(grey, rain * 0.6)
 	environment.background_color = light.sky
 	environment.ambient_light_color = light.ambient
 	environment.ambient_light_energy = light.ambient_energy * (1.0 - 0.18 * rain)
 	# Neblina de poluição: poeira amarelada misturada com a cor do céu da hora.
-	var smog: Color = Color(0.42, 0.39, 0.32) * (0.25 + 0.75 * clampf(float(light.ambient_energy) / 0.47, 0.0, 1.0))
+	var smog: Color = Color(0.41, 0.39, 0.35) * (0.25 + 0.75 * clampf(float(light.ambient_energy) / DAY_AMBIENT, 0.0, 1.0))
 	environment.fog_light_color = (light.sky as Color).lerp(smog, 0.55)
 	environment.fog_density = FOG_DENSITY * (1.0 + 0.6 * rain) * float(environment.get_meta("fog_factor", 1.0))
 	environment.glow_intensity = _base_glow * light.neon
 	sun.light_color = light.sun
 	sun.light_energy = light.sun_energy * (1.0 - 0.55 * rain)
 	sun.rotation_degrees = sun_angles(hour)
+	get_tree().call_group("sky_dome", "paint", light.sky, environment.fog_light_color, sun, 1.0 - smoothstep(0.24, 0.40, float(light.ambient_energy)), rain)
 	var level := street_lights_level(hour)
 	if absf(level - _lights_on) > 0.01:
 		_lights_on = level

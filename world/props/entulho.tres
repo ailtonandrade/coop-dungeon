@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/entulho.tscn" id="1_s2nr0"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_le6b5"]
+
+[resource]
+script = ExtResource("2_le6b5")
+id = "entulho"
+display_name = "Monte de entulho"
+model = ExtResource("1_s2nr0")
+collision = "caixa"

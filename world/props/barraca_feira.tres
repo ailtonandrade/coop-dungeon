@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/barraca_feira.tscn" id="1_kbap3"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_lysx1"]
+
+[resource]
+script = ExtResource("2_lysx1")
+id = "barraca_feira"
+display_name = "Barraca de feira"
+model = ExtResource("1_kbap3")
+collision = "caixa"

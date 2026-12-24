@@ -3,6 +3,7 @@ extends SceneTree
 ## (tools/bench/<nome>.gd), que só é carregado depois dos serviços do jogo.
 ## Uso: Godot [--headless] --fixed-fps 60 --path . -s tools/bench/run.gd -- <nome> [chave=valor ...]
 ## `corpo=Woman` usa o corpo feminino. Sem --headless, `tag=x` salva as fotos (cam=behind|iso).
+## `qualidade=minima|baixa|media` mede nesse nível de gráfico; `hora=17` e `chuva=1` fixam o clima.
 ## `ficha=<cópia do .json>` joga com esse personagem em vez do de teste.
 ## Cenários: pulo, subida, descida, rifle, giro, parede, puxar, vestir, bacia, morte, tiroteio, fps, desgaste,
 ## mapa (volta por 6 lugares, foto e FPS), arsenal (cada arma na mão), piloto (modelos na rua).
@@ -25,6 +26,8 @@ func _initialize() -> void:
 	var saves := root.get_node("SaveService")
 	saves.call("use_test_storage", "test_saves_bench_" + body.to_lower())
 	for arg in OS.get_cmdline_user_args():
+		if arg.begins_with("qualidade="):
+			root.get_node("Settings").set("graphics_quality", arg.get_slice("=", 1))
 		if arg.begins_with("ficha="):
 			var file: Dictionary = JSON.parse_string(FileAccess.get_file_as_string(arg.get_slice("=", 1)))
 			saves.call("save_character", file.data)
@@ -45,5 +48,13 @@ func _process(_delta: float) -> bool:
 		_bench = script.new()
 		for arg in args.slice(1):
 			_bench.options[arg.get_slice("=", 0)] = arg.get_slice("=", 1)
+		if _bench.options.has("qualidade"):
+			Graphics.apply(self, String(_bench.options.qualidade))
+		if _bench.options.has("hora"):
+			get_first_node_in_group("day_night").call("set_hour", float(_bench.options.hora))
+		if _bench.options.has("chuva"):
+			var weather := get_first_node_in_group("weather")
+			weather.set("target", 1.0)
+			weather.set("level", 1.0)
 		root.add_child(_bench)
 	return false

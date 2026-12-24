@@ -1,0 +1,14 @@
+[gd_scene format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/orelhao.tscn" id="1_0qv4b"]
+[ext_resource type="Shape3D" path="res://assets/proprios/orelhao_colisao.res" id="2_c7u81"]
+
+[node name="TelefonePúblico" type="StaticBody3D" unique_id=1800538557]
+metadata/prop_def = "res://world/props/orelhao.tres"
+
+[node name="Modelo" type="Node3D" parent="." unique_id=1071562987 instance=ExtResource("1_0qv4b")]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0001872778, -0.00047389398, 0.075687826)
+
+[node name="Collision" type="CollisionShape3D" parent="." unique_id=1572712767]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0.0001872778, -0.00047389398, 0.075687826)
+shape = ExtResource("2_c7u81")

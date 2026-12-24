@@ -1,0 +1,8 @@
+[gd_scene format=3]
+
+[ext_resource type="ArrayMesh" path="res://assets/proprios/poste_fios.res" id="1_hglb1"]
+
+[node name="PosteFios" type="Node3D" unique_id=1749010766]
+
+[node name="Malha" type="MeshInstance3D" parent="." unique_id=1645524360]
+mesh = ExtResource("1_hglb1")

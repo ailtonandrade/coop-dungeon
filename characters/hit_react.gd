@@ -43,7 +43,7 @@ func _process_modification_with_delta(delta: float) -> void:
 	_angle += _speed * delta
 	if _angle.length() > MAX_ANGLE:
 		_angle = _angle.normalized() * MAX_ANGLE
-	if _angle.length_squared() < 0.00001 and _speed.length_squared() < 0.0001:
+	if _angle.length_squared() < 0.00001:
 		return
 	var axis := _angle.normalized()
 	var total := _angle.length()

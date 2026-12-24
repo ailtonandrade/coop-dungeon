@@ -141,8 +141,8 @@ func _process(_delta: float) -> bool:
 			_key(KEY_J, false)
 			_check(_player(0).state == 2, "pausa fechada: J volta a atacar")
 		13 * SECOND:
-			# Borda do mapa (posta pelo jogo, não pelos blocos): empurrar para fora não passa.
-			_teleport_group(Vector3(-62, 0, 32))
+			# Fim do continente: a praia desce até o mar e a barreira (Coast) fica 25 m depois da borda.
+			_teleport_group(Vector3(-84, -3, 32))
 		13 * SECOND + 30:
 			_axis(JOY_AXIS_LEFT_X, -1.0)
 			_axis(JOY_AXIS_LEFT_Y, -1.0)
@@ -150,7 +150,7 @@ func _process(_delta: float) -> bool:
 			_axis(JOY_AXIS_LEFT_X, 0.0)
 			_axis(JOY_AXIS_LEFT_Y, 0.0)
 			var p2 := _player(1)
-			_check(p2.global_position.x > -64.3 and p2.is_on_floor(), "borda do mapa segura o jogador (x = %.1f)" % p2.global_position.x)
+			_check(p2.global_position.x > -89.3 and p2.global_position.x < -84.0 and p2.is_on_floor(), "o mar segura o jogador na barreira (x = %.1f)" % p2.global_position.x)
 			print("MUNDO: ", "FALHOU" if _failed else "OK")
 			quit(1 if _failed else 0)
 	return false

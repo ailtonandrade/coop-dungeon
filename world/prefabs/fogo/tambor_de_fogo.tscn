@@ -1,0 +1,22 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/fire.gd" id="1"]
+[ext_resource type="PackedScene" path="res://assets/proprios/tambor_fogo.tscn" id="2"]
+
+[sub_resource type="CylinderShape3D" id="s"]
+height = 0.9
+radius = 0.32
+
+[node name="TamborDeFogo" type="StaticBody3D"]
+
+[node name="Modelo" parent="." instance=ExtResource("2")]
+
+[node name="Collision" type="CollisionShape3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.45, 0)
+shape = SubResource("s")
+
+[node name="Fogo" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.62, 0)
+script = ExtResource("1")
+size = Vector2(0.62, 1.05)
+burn = Vector3(0.42, 0.55, 0.42)

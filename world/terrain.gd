@@ -15,6 +15,8 @@ const FLAT := [[32.0, 32.0, 40.0, 75.0], [152.0, 168.0, 26.0, 50.0], [160.0, 92.
 ## Lado da célula da malha do chão (m).
 const STEP := 2.0
 const CHUNK := 64.0
+## Grupos do bloco cujas peças descem uma a uma (o grupo em si fica parado).
+const GROUPS := ["Cenario", "Escombros", "Cidade"]
 
 static var _noise: FastNoiseLite
 
@@ -53,7 +55,7 @@ static func shape_chunk(chunk: Node3D) -> void:
 		if child == ground or child is GridMap:
 			continue
 		if child.scene_file_path.is_empty() and child.get_child_count() > 0 and not (child is CollisionObject3D) \
-				and (String(child.name) == "Cenario" or String(child.name) == "Escombros"):
+				and GROUPS.has(String(child.name)):
 			for piece in child.get_children():
 				_drop(piece as Node3D, origin)
 		else:
@@ -73,7 +75,8 @@ static func _drop(piece: Node3D, origin: Vector3) -> void:
 	if dy == 0.0:
 		return
 	piece.position.y += dy
-	if piece.scene_file_path.contains("street") or piece.scene_file_path.contains("sidewalk"):
+	if piece.scene_file_path.contains("street") or piece.scene_file_path.contains("sidewalk") \
+			or piece.scene_file_path.contains("calcada"):
 		var up := normal(at.x, at.z)
 		var tilt := Quaternion(Vector3.UP, up)
 		piece.basis = Basis(tilt) * piece.basis

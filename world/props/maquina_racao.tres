@@ -1,0 +1,11 @@
+[gd_resource type="Resource" script_class="PropDef" format=3]
+
+[ext_resource type="PackedScene" path="res://assets/proprios/maquina_racao.tscn" id="1_pq6bb"]
+[ext_resource type="Script" path="res://props/prop_def.gd" id="2_41j8w"]
+
+[resource]
+script = ExtResource("2_41j8w")
+id = "maquina_racao"
+display_name = "Máquina de ração"
+model = ExtResource("1_pq6bb")
+collision = "caixa"

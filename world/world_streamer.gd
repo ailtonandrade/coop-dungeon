@@ -5,8 +5,8 @@ extends Node3D
 ## - Cliente: só em volta dos jogadores desta máquina (o resto ele não precisa desenhar).
 ## Interiores (masmorras) carregam quando alguém está dentro deles.
 ##
-## Borda do mapa: lado de bloco sem vizinho ganha uma parede invisível alta ao carregar.
-## Assim os blocos não guardam borda nenhuma, e o mapa cresce só criando blocos novos ao lado.
+## Buraco no mapa: lado de bloco sem vizinho ganha uma parede invisível alta ao carregar (em volta
+## do continente quem fecha é o mar, coast.gd). Assim os blocos não guardam borda nenhuma, e o mapa cresce só criando blocos novos ao lado.
 ##
 ## Garantia: o bloco onde um jogador está fica pronto antes da física rodar nele.
 ## O primeiro carregamento e o destino de um teleporte são carregados na hora (load_now);
@@ -316,7 +316,8 @@ func _add_edge_walls(chunk: Node3D, key: String) -> void:
 		Vector2i(0, 1): [Vector3(size / 2, 0, size + 0.5), Vector3(size, 0, 1)],
 	}
 	for side: Vector2i in sides:
-		if world_map.chunks.has(coords + side):
+		# Do lado de fora do continente quem segura é o mar (coast.gd); a parede é para buraco no mapa.
+		if world_map.chunks.has(coords + side) or not world_map.land().has_point((Vector2(coords + side) + Vector2(0.5, 0.5)) * size):
 			continue
 		var shape := BoxShape3D.new()
 		shape.size = sides[side][1] + Vector3(0, EDGE_WALL_HEIGHT, 0)

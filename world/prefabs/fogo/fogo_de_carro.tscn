@@ -1,0 +1,16 @@
+[gd_scene format=3]
+
+[ext_resource type="Script" path="res://world/fire.gd" id="1"]
+
+[node name="FogoDeCarro" type="Node3D"]
+
+[node name="Fogo" type="Node3D" parent="."]
+transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 0, 0.0, 0)
+script = ExtResource("1")
+size = Vector2(1.2, 1.7)
+flames = 4
+spread = Vector2(0.55, 0.7)
+smoke_height = 13.0
+light_range = 12.0
+light_energy = 3.4
+burn = Vector3(1.15, 0.8, 1.15)

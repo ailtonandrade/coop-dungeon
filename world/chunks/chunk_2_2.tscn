@@ -8,9 +8,11 @@
 [ext_resource type="Script" path="res://world/creature_spawner.gd" id="6_bsqge"]
 [ext_resource type="MeshLibrary" path="res://world/tiles/tiles.meshlib" id="6_g37gj"]
 [ext_resource type="Material" path="res://world/materials/parede.tres" id="7_bro8w"]
-[ext_resource type="PackedScene" path="res://world/prefabs/zombie/street_straight.tscn" id="8_0y58v"]
+[ext_resource type="PackedScene" path="res://world/prefabs/cidade/entulho.tscn" id="8_g0x7c"]
 [ext_resource type="Script" path="res://world/lore/lore_gate.gd" id="9_g0x7c"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/trashbag_1.tscn" id="9_ulptm"]
 [ext_resource type="Script" path="res://world/lore/lore_note.gd" id="10_ulptm"]
+[ext_resource type="PackedScene" path="res://world/prefabs/zombie/pallet_broken.tscn" id="10_wo1hb"]
 [ext_resource type="PackedScene" path="res://world/prefabs/bau_de_saque.tscn" id="11_wo1hb"]
 [ext_resource type="PackedScene" path="res://world/prefabs/letreiro_neon.tscn" id="12_ph60n"]
 
@@ -137,17 +139,11 @@ albedo_color = Color(0.16, 0.4616171, 0.16, 1)
 [sub_resource type="BoxMesh" id="BoxMesh_ldlgm"]
 size = Vector3(2, 1.6, 2)
 
-[sub_resource type="BoxShape3D" id="BoxShape3D_5yigl"]
-size = Vector3(2.4958735, 1.9345632, 2.8735507)
+[sub_resource type="BoxShape3D" id="BoxShape3D_hti4u"]
+size = Vector3(2.0913103, 2.3823097, 2.379137)
 
 [sub_resource type="StandardMaterial3D" id="StandardMaterial3D_7pgtq"]
 albedo_color = Color(0.5, 0.5, 0.52, 1)
-
-[sub_resource type="BoxMesh" id="BoxMesh_inaou"]
-size = Vector3(2.4958735, 1.9345632, 2.8735507)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_hti4u"]
-size = Vector3(2.0913103, 2.3823097, 2.379137)
 
 [sub_resource type="BoxMesh" id="BoxMesh_v3xd0"]
 size = Vector3(2.0913103, 2.3823097, 2.379137)
@@ -163,12 +159,6 @@ size = Vector3(1.4335854, 1.7856891, 2.8285823)
 
 [sub_resource type="BoxMesh" id="BoxMesh_vuqcp"]
 size = Vector3(1.4335854, 1.7856891, 2.8285823)
-
-[sub_resource type="BoxShape3D" id="BoxShape3D_g0c30"]
-size = Vector3(2.4730203, 2.2181363, 2.7378554)
-
-[sub_resource type="BoxMesh" id="BoxMesh_ac6bu"]
-size = Vector3(2.4730203, 2.2181363, 2.7378554)
 
 [sub_resource type="BoxShape3D" id="BoxShape3D_yapql"]
 size = Vector3(0.892535, 0.14004704, 1.2169636)
@@ -614,16 +604,6 @@ shape = SubResource("BoxShape3D_skhv8")
 material_override = SubResource("StandardMaterial3D_ph60n")
 mesh = SubResource("BoxMesh_ldlgm")
 
-[node name="Rock_0" type="StaticBody3D" parent="Navigation" unique_id=791371553]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 31.92429, 0.9672816, 31.637817)
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Rock_0" unique_id=270273127]
-shape = SubResource("BoxShape3D_5yigl")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Rock_0" unique_id=1228048284]
-material_override = SubResource("StandardMaterial3D_7pgtq")
-mesh = SubResource("BoxMesh_inaou")
-
 [node name="Rock_2" type="StaticBody3D" parent="Navigation" unique_id=1066876994]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 52.686024, 1.1911548, 36.515797)
 
@@ -653,16 +633,6 @@ shape = SubResource("BoxShape3D_seyc3")
 [node name="Mesh" type="MeshInstance3D" parent="Navigation/Rock_4" unique_id=969267595]
 material_override = SubResource("StandardMaterial3D_7pgtq")
 mesh = SubResource("BoxMesh_vuqcp")
-
-[node name="Rock_5" type="StaticBody3D" parent="Navigation" unique_id=546718488]
-transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 15.724103, 1.1090682, 48.95147)
-
-[node name="Collision" type="CollisionShape3D" parent="Navigation/Rock_5" unique_id=404097799]
-shape = SubResource("BoxShape3D_g0c30")
-
-[node name="Mesh" type="MeshInstance3D" parent="Navigation/Rock_5" unique_id=227536619]
-material_override = SubResource("StandardMaterial3D_7pgtq")
-mesh = SubResource("BoxMesh_ac6bu")
 
 [node name="Pallet_24_9" type="StaticBody3D" parent="Navigation" unique_id=1380162466]
 transform = Transform3D(-0.88554823, 0, 0.4645474, 0, 1, 0, -0.4645474, 0, -0.88554823, 24.32527, 0, 9.06887)
@@ -1061,11 +1031,19 @@ shape = SubResource("BoxShape3D_yecox")
 
 [node name="Cenario" type="Node3D" parent="Navigation" unique_id=639128609]
 
-[node name="StreetStraight_44" parent="Navigation/Cenario" unique_id=538976007 instance=ExtResource("8_0y58v")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 3.5, 0.1, 24.5)
+[node name="Cidade" type="Node3D" parent="Navigation" unique_id=99721252]
 
-[node name="StreetStraight_45" parent="Navigation/Cenario" unique_id=78605687 instance=ExtResource("8_0y58v")]
-transform = Transform3D(-4.371139e-08, 0, -1, 0, 1, 0, 1, 0, -4.371139e-08, 11.5, 0.1, 24.5)
+[node name="Entulho_721" parent="Navigation/Cidade" unique_id=1280959408 instance=ExtResource("8_g0x7c")]
+transform = Transform3D(-0.99797654, 0, 0.063583516, 0, 1, 0, -0.063583516, 0, -0.99797654, 56.286606, -0.05, 43.314163)
+
+[node name="Trashbag1_722" parent="Navigation/Cidade" unique_id=1348117293 instance=ExtResource("9_ulptm")]
+transform = Transform3D(-0.5879606, 0, -0.80888957, 0, 1, 0, 0.80888957, 0, -0.5879606, 53.59868, 0, 42.11656)
+
+[node name="PalletBroken_723" parent="Navigation/Cidade" unique_id=1132858179 instance=ExtResource("10_wo1hb")]
+transform = Transform3D(0.16595758, 0, -0.9861329, 0, 1, 0, 0.9861329, 0, 0.16595758, 57.574432, 0, 40.154297)
+
+[node name="PalletBroken_724" parent="Navigation/Cidade" unique_id=24771962 instance=ExtResource("10_wo1hb")]
+transform = Transform3D(0.98377794, 0, -0.17939046, 0, 1, 0, 0.17939046, 0, 0.98377794, 58.322235, 0, 40.364548)
 
 [node name="Spawner_0" type="Marker3D" parent="." unique_id=1327686753]
 transform = Transform3D(1, 0, 0, 0, 1, 0, 0, 0, 1, 41.581898, 0, 38.21301)
