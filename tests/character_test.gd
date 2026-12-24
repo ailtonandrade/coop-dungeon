@@ -91,6 +91,13 @@ func _process(_delta: float) -> bool:
 			_check(_hud()._selects.is_empty(), "escolha fechada")
 			# Aparência: fica salva, volta saneada e monta o corpo certo.
 			var C: GDScript = load("res://core/characters.gd")
+			var names_ok := true
+			for i in 60:
+				var random: Dictionary = C.create()
+				names_ok = names_ok and random.name in C.names_for(random.model)
+			_check(names_ok, "nome sugerido combina com o corpo (60 sorteios)")
+			_check(C.name_after_swap("Jussara Cabo", "Adventurer") in C.NAMES_MALE and C.name_after_swap("Ana", "Adventurer") == "Ana",
+					"trocar o corpo troca o nome sugerido, mas não o que o jogador escreveu")
 			var woman: Dictionary = C.create("Ana", "Woman")
 			woman.look = {"hair": 3, "beard": 2, "skin": 5, "hair_color": 4}
 			save.save_character(woman)

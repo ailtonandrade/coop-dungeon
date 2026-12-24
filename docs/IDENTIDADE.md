@@ -101,7 +101,8 @@ Corrompidos, o muro da Cidade Alta e, no fim, a torre.
   boneco (o jogo já faz isso).
 - **Robôs:** formas simples e blocadas (combinam com a câmera isométrica), olhos de neon, partes
   faltando, placas de outra cor parafusadas.
-- **Corrompidos:** silhueta humana com cabos, placas e um brilho vermelho do chip na cabeça.
+- **Corrompidos:** silhueta humana com cabos, placas e um brilho vermelho do chip na cabeça. Pele cinza com veia preta em volta do metal, antebraço esquerdo e canela direita de máquina, camisa em farrapo. Uns têm o chip queimado para fora do crânio; outros, os óculos de realidade virtual derretidos no rosto.
+- **Androides da Sinapse:** carcaça branca encardida e lascada sobre corpo preto de junta e pistão, visor vermelho fino e canhão de laser no antebraço direito.
 - **Cenário:** contêineres, carcaças de carro, postes caídos, barracos de chapa, placas de neon
   quebradas, fumaça, poças com reflexo.
 - **Peças CC0 para o protótipo:** procurar pacotes sci-fi, de robôs e de cidade pós-apocalíptica

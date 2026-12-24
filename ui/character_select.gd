@@ -265,7 +265,7 @@ func _physics_process(delta: float) -> void:
 	elif InputService.back_just_pressed(slot):
 		_back()
 	elif _creating and InputService.raw_just_pressed(slot, InputService.Action.MELEE):
-		_draft.name = Characters.random_name()
+		_draft.name = Characters.random_name(_draft.model)
 		_name_edit.text = _draft.name
 		Sound.play("ui_move")
 
@@ -275,7 +275,10 @@ func _step(dir: int) -> void:
 	if _creating:
 		var look: Dictionary = _draft.get("look", {})
 		match _field:
-			0: _draft.model = Characters.step_model(_draft.model, dir)
+			0:
+				_draft.model = Characters.step_model(_draft.model, dir)
+				_draft.name = Characters.name_after_swap(_draft.name, _draft.model)
+				_name_edit.text = _draft.name
 			1: look.hair = int(look.get("hair", 0)) + dir
 			2: look.beard = wrapi(int(look.get("beard", 0)) + dir, 0, Characters.BEARDS.size())
 			3: look.skin = wrapi(int(look.get("skin", 0)) + dir, 0, Characters.SKIN_TONES.size())

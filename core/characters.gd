@@ -53,10 +53,14 @@ const CHIP_COLORS: Array[Color] = [
 	Color(0.4, 1.0, 0.45), Color(1.0, 0.25, 0.2), Color(0.65, 0.4, 1.0),
 ]
 const CHIP_COLOR_NAMES := ["ciano", "magenta", "âmbar", "verde", "vermelho", "roxo"]
-const NAMES := [
-	"Zé Parafuso", "Nina Solda", "Tico Fusível", "Dandara Chip", "Biu Gambiarra", "Lia Faísca",
-	"Juca Sucata", "Rita Neon", "Tonho Prego", "Mari Curto", "Kiko Rebite", "Jussara Cabo",
-	"Neno Pistão", "Cris Ferrugem", "Duda Bateria", "Lelo Antena",
+## Nomes sugeridos, por corpo.
+const NAMES_MALE := [
+	"Zé Parafuso", "Tico Fusível", "Biu Gambiarra", "Juca Sucata", "Tonho Prego", "Kiko Rebite",
+	"Neno Pistão", "Cris Ferrugem", "Lelo Antena", "Ramón Bujía", "Chico Radiador", "Nico Alicate",
+]
+const NAMES_FEMALE := [
+	"Nina Solda", "Dandara Chip", "Lia Faísca", "Rita Neon", "Mari Curto", "Jussara Cabo",
+	"Duda Bateria", "Lola Tornillo", "Inés Válvula", "Tina Bobina", "Bela Resistor", "Carmen Turbina",
 ]
 const NAME_MAX := 20
 
@@ -71,10 +75,11 @@ static func set_auto_pick(on: bool) -> void:
 
 ## Ficha nova (ainda sem inventário: o jogo dá o kit inicial ao nascer).
 static func create(name := "", model := "", chip_color := -1) -> Dictionary:
+	var body: String = model if model else String(MODELS.keys().pick_random())
 	return sanitize({
 		"id": "%08x%06x" % [Time.get_unix_time_from_system(), randi() % 0x1000000],
-		"name": name if name else random_name(),
-		"model": model if model else MODELS.keys().pick_random(),
+		"name": name if name else random_name(body),
+		"model": body,
 		"chip_color": chip_color if chip_color >= 0 else randi() % CHIP_COLORS.size(),
 		"look": {"hair": randi() % 32, "beard": randi() % BEARDS.size(), "skin": randi() % SKIN_TONES.size(), "hair_color": 0},
 		"created_at": Time.get_unix_time_from_system(),
@@ -223,8 +228,18 @@ static func _painted(base: StandardMaterial3D, color: Color) -> StandardMaterial
 	return _paint_cache[key]
 
 
-static func random_name() -> String:
-	return NAMES.pick_random()
+static func names_for(model: String) -> Array:
+	return NAMES_FEMALE if is_female(model) else NAMES_MALE
+
+
+static func random_name(model: String) -> String:
+	return names_for(model).pick_random()
+
+
+## Trocou o corpo: o nome sugerido troca junto. O que o jogador escreveu fica como está.
+static func name_after_swap(name: String, model: String) -> String:
+	var other := NAMES_MALE if is_female(model) else NAMES_FEMALE
+	return random_name(model) if name in other else name
 
 
 static func model_scene(model: String) -> PackedScene:

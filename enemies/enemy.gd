@@ -24,7 +24,7 @@ signal died(enemy: Enemy)
 enum Kind { MELEE, RANGED, CORRUPTED, ANDROID, RIFLEMAN }
 enum State { CHASE, WINDUP, RECOVER, STAGGER, DEAD }
 
-const RaiderLook := preload("res://enemies/raider_look.gd")
+const EnemyLook := preload("res://enemies/enemy_look.gd")
 
 const STATS := {
 	Kind.MELEE: {
@@ -46,16 +46,15 @@ const STATS := {
 		"ranged": true, "gun": "rifle_de_caca", "bullet_speed": 30.0,
 	},
 	Kind.CORRUPTED: {
-		"id": "corrompido", "xp": 18, "model": "res://assets/characters/Casual_2.glb", "name_color": Color(1.0, 0.45, 0.3), "scale": 1.05,
+		"id": "corrompido", "xp": 18, "look": {"body": "corrompido_corpo", "heads": ["corrompido_chip", "corrompido_visor"]}, "name_color": Color(1.0, 0.45, 0.3), "scale": 1.05,
 		"hp": 22.0, "speed": 5.0, "attack_range": 1.5, "windup": 0.3, "recover": 0.5,
 		"damage": 9.0, "knockback": 4.0, "attack": "punch", "anims": "zombie",
-		"chip": Color(1.0, 0.1, 0.05),
 	},
 	Kind.ANDROID: {
-		"id": "androide", "xp": 26, "model": "res://assets/characters/Swat.glb", "name_color": Color(0.65, 0.8, 0.95), "scale": 1.08,
+		"id": "androide", "xp": 26, "look": {"body": "androide_corpo", "heads": ["androide_cabeca"]}, "name_color": Color(0.65, 0.8, 0.95), "scale": 1.08,
 		"hp": 48.0, "speed": 2.5, "attack_range": 11.0, "windup": 0.9, "recover": 1.3,
 		"damage": 13.0, "knockback": 3.0, "attack": "shoot", "anims": "humanoid",
-		"ranged": true, "eyes": Color(1.0, 0.08, 0.05), "chip": Color(1.0, 0.08, 0.05), "laser": Color(1.0, 0.15, 0.1),
+		"ranged": true, "laser": Color(1.0, 0.15, 0.1),
 	},
 }
 ## Um a cada tantos atiradores dos geradores vem de rifle.
@@ -182,16 +181,12 @@ func _ready() -> void:
 	pivot.rotation.y = PI  # modelos olham para +Z; o jogo usa -Z como frente
 	pivot.scale = Vector3.ONE * _stats.scale
 	add_child(pivot)
-	_model = RaiderLook.build(_stats.look, name) if _stats.has("look") else (load(_stats.model) as PackedScene).instantiate()
+	_model = EnemyLook.build(_stats.look, name)
 	pivot.add_child(_model)
 	if _stats.has("gun"):
 		# Arma de verdade na mão: a mesma ficha do item que o herói usa.
 		_model.set_meta("drawn_weapon", "ranged")
 		ItemVisuals.dress(_model, [ItemDB.make(_stats.gun)])
-	if _stats.has("eyes"):
-		_add_eyes(pivot, _stats.eyes)
-	elif _stats.has("chip"):
-		_add_chip(pivot, _stats.chip)
 	_add_name(pivot)
 	# Conjunto de animação pela ficha (characters/anims/<id>.tres).
 	_animator = CharacterAnimator.new(_model, AnimSets.get_set(_stats.anims))
@@ -214,38 +209,6 @@ func _add_name(pivot: Node3D) -> void:
 func _show_windup(on: bool) -> void:
 	if _name_label:
 		_name_label.modulate = WINDUP_NAME_COLOR if on else (_stats.name_color as Color)
-
-
-## Androide: dois olhos vermelhos acesos no capacete.
-func _add_eyes(pivot: Node3D, color: Color) -> void:
-	var material := StandardMaterial3D.new()
-	material.shading_mode = BaseMaterial3D.SHADING_MODE_UNSHADED
-	material.albedo_color = color * 2.2
-	for x: float in [-0.055, 0.055]:
-		var eye := MeshInstance3D.new()
-		var box := BoxMesh.new()
-		box.size = Vector3(0.05, 0.022, 0.02)
-		eye.mesh = box
-		eye.material_override = material
-		eye.position = Vector3(x, 1.62, 0.16)
-		pivot.add_child(eye)
-
-
-## O chip queimado: um brilho na cabeça (marca visual dos Corrompidos).
-func _add_chip(pivot: Node3D, color: Color) -> void:
-	var box := BoxMesh.new()
-	box.size = Vector3(0.12, 0.08, 0.12)
-	var material := StandardMaterial3D.new()
-	material.albedo_color = color
-	material.emission_enabled = true
-	material.emission = color
-	material.emission_energy_multiplier = 4.0
-	var chip := MeshInstance3D.new()
-	chip.name = "Chip"
-	chip.mesh = box
-	chip.material_override = material
-	chip.position = Vector3(0.0, 1.78, 0.0)
-	pivot.add_child(chip)
 
 
 func is_targetable() -> bool:

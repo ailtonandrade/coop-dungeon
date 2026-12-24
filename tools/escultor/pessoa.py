@@ -162,7 +162,7 @@ def corpo(P, detail):
     return b.done()
 
 
-def cabeca(P, detail):
+def cabeca(P, detail, pelo=True):
     M = mirror(P)
     x, y, z = M.T
     b = Build(P)
@@ -238,8 +238,9 @@ def cabeca(P, detail):
     if detail:
         strands = (noise(P, (900, 110, 900), 17) - 0.5) * 0.0024
         hair, beard, brow = hair + strands, beard + strands * 0.8, brow + strands * 0.5
-    b.add(hair.astype(F), HAIR)
-    b.add(beard.astype(F), HAIR)
+    if pelo:
+        b.add(hair.astype(F), HAIR)
+        b.add(beard.astype(F), HAIR)
     b.add(brow.astype(F), HAIR)
     return b.done()
 

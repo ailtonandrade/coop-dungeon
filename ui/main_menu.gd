@@ -309,7 +309,7 @@ func _build_characters() -> Control:
 	var actions := HBoxContainer.new()
 	editor.add_child(actions)
 	_button(actions, "Sortear nome", func() -> void:
-		_char_name.text = Characters.random_name()
+		_char_name.text = Characters.random_name(String(_editing.get("model", "")))
 		_edit_character("name", _char_name.text))
 	_char_delete = _button(actions, "Apagar", _delete_character)
 	_char_save = _button(editor, "Salvar", _save_character)
@@ -380,6 +380,9 @@ func _edit_character(field: String, value: Variant) -> void:
 	if _editing.is_empty():
 		return
 	_editing[field] = value
+	if field == "model":
+		_editing.name = Characters.name_after_swap(String(_editing.name), String(value))
+		_char_name.text = _editing.name
 	SaveService.save_character(_editing)
 	_editing = SaveService.load_character(_editing.id)
 	_char_preview.show_character(_editing)

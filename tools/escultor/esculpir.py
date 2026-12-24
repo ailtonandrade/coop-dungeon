@@ -15,6 +15,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 import numpy as np
@@ -55,7 +56,7 @@ def sculpt(name, quick):
     """Esculpe e assa; devolve a pasta de trabalho para a montagem."""
     model = importlib.import_module(name)
     start = time.time()
-    clock = lambda what: print(f'[{time.time() - start:5.1f} s] {what}', flush=True)
+    clock = lambda what: print(f'[{time.time() - start:5.1f} s] {name}: {what}', flush=True)
     base = lambda P: model.shape(P, False)
     work = Path(tempfile.gettempdir()) / f'escultor_{name}'
     work.mkdir(exist_ok=True)
@@ -96,11 +97,11 @@ def sculpt(name, quick):
 
 if __name__ == '__main__':
     quick = 'rapido' in sys.argv[2:]
-    done = []
-    for name in sys.argv[1:]:
-        if name != 'rapido':
-            print(f'== {name}')
-            done.append((name, sculpt(name, quick)))
+    names = [n for n in sys.argv[1:] if n != 'rapido']
+    print('==', *names, flush=True)
+    # Até três de cada vez: cada modelo tem a própria pasta de trabalho.
+    with ProcessPoolExecutor(min(3, len(names))) as pool:
+        done = list(zip(names, pool.map(sculpt, names, [quick] * len(names))))
     # Importar é o que mais demora: uma vez só para todos.
     godot('--import', script=False)
     for name, work in done:
